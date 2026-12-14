@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { Button } from "./components/ui/button";
+import { SegmentedControl } from "./components/ui/segmented-control";
 import { MoxfieldLogo } from "./components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink, faList } from "@fortawesome/free-solid-svg-icons";
@@ -14,40 +14,44 @@ interface Props {
   setSearchType: (type: SearchType) => void;
 }
 
-const buttonVariant = (type: SearchType, currentType: SearchType) => {
-  if (type === currentType) {
-    return "activeTab";
-  }
-  return "tab";
-};
 export const SearchTypeSelector: FC<Props> = ({
   searchType,
   setSearchType,
 }) => {
   return (
-    <div className="flex flex-col justify-start gap-0.5 sm:flex-row sm:gap-2">
-      <Button
-        variant={buttonVariant(searchType, SearchType.MOXFIELD_USER)}
-        className="flex items-center justify-center"
-        onClick={() => setSearchType(SearchType.MOXFIELD_USER)}
-      >
-        <MoxfieldLogo className="rounded-full bg-white/20" />
-        <span>Moxfield User</span>
-      </Button>
-      <Button
-        variant={buttonVariant(searchType, SearchType.DECK)}
-        onClick={() => setSearchType(SearchType.DECK)}
-      >
-        <FontAwesomeIcon icon={faLink} />
-        Deck URL
-      </Button>
-      <Button
-        variant={buttonVariant(searchType, SearchType.PASTE)}
-        onClick={() => setSearchType(SearchType.PASTE)}
-      >
-        <FontAwesomeIcon icon={faList} />
-        Card List
-      </Button>
-    </div>
+    <SegmentedControl
+      className="mx-auto max-w-full flex-col rounded-3xl sm:flex-row sm:rounded-full"
+      value={searchType}
+      onChange={setSearchType}
+      items={[
+        {
+          value: SearchType.MOXFIELD_USER,
+          label: (
+            <>
+              <MoxfieldLogo className="rounded-full bg-white/20" />
+              <span>Moxfield User</span>
+            </>
+          ),
+        },
+        {
+          value: SearchType.DECK,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faLink} />
+              Deck URL
+            </>
+          ),
+        },
+        {
+          value: SearchType.PASTE,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faList} />
+              Card List
+            </>
+          ),
+        },
+      ]}
+    />
   );
 };

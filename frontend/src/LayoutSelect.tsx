@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button } from "./components/ui/button";
+import { SegmentedControl } from "./components/ui/segmented-control";
 import { faBorderAll, faList } from "@fortawesome/free-solid-svg-icons";
 
 export enum Layout {
@@ -15,26 +15,29 @@ export function LayoutSelect({
   setLayout: (layout: Layout) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-xs font-bold uppercase text-zinc-300">
-        view combos as
-      </p>
-      <div>
-        <Button
-          variant={layout === Layout.GRID ? "primary" : "outline"}
-          onClick={() => setLayout(Layout.GRID)}
-          className="rounded-r-none"
-        >
-          <FontAwesomeIcon icon={faBorderAll} /> Grid
-        </Button>
-        <Button
-          variant={layout === Layout.LIST ? "primary" : "outline"}
-          onClick={() => setLayout(Layout.LIST)}
-          className="rounded-l-none"
-        >
-          <FontAwesomeIcon icon={faList} /> List
-        </Button>
-      </div>
-    </div>
+    <SegmentedControl
+      size="sm"
+      className="w-fit"
+      value={layout}
+      onChange={setLayout}
+      items={[
+        {
+          value: Layout.GRID,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faBorderAll} /> Grid
+            </>
+          ),
+        },
+        {
+          value: Layout.LIST,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faList} /> List
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

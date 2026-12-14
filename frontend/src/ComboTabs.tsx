@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { CardFilter, ViewMode } from "./CardFilter";
-import { Button } from "./components/ui/button";
+import { Segment, SegmentedControl } from "./components/ui/segmented-control";
 import { Input } from "./components/ui/input";
 import { useFilteredCombos } from "./hooks/useComboData";
 import { Loading } from "./Loading";
@@ -16,7 +16,7 @@ import { useState } from "react";
 export function ComboTabs({ deckData }: { deckData: DeckData }) {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "combos";
-  
+
   const getTabLink = (tab: string) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", tab);
@@ -51,69 +51,62 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     return <Loading size="lg" message="Loading combos" />;
   }
 
+  const tabs: Segment<string>[] = [
+    {
+      value: "combos",
+      label: "Combos",
+      badge: allCombos?.included?.length ?? 0,
+      to: getTabLink("combos"),
+    },
+    ...((allCombos?.almostIncluded?.length ?? -1) > 0
+      ? [
+          {
+            value: "add-1",
+            label: "Add 1",
+            badge: allCombos?.almostIncluded.length,
+            to: getTabLink("add-1"),
+          },
+        ]
+      : []),
+    {
+      value: "search",
+      label: (
+        <>
+          Cards <FontAwesomeIcon icon={faMagnifyingGlass} />
+        </>
+      ),
+      to: getTabLink("search"),
+    },
+  ];
+
   return (
-    <div className="flex flex-col">
-      <div className="grid">
-        <div className="inline-flex flex-wrap gap-2">
-          <Link to={getTabLink("combos")} replace>
-            <Button
-              variant={activeTab === "combos" ? "activeTab" : "tab"}
-              size="tab"
-              className="inline-flex items-start"
+    <div className="flex flex-col gap-5">
+      <SegmentedControl items={tabs} value={activeTab} />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:max-w-md">
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+          />
+          <Input
+            className="pl-9 pr-8"
+            placeholder="search by keyword, type line, or card name"
+            value={filter}
+            onChange={({ target }) => setFilter(target.value)}
+          />
+          {filter && (
+            <button
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+              onClick={() => setFilter("")}
             >
-              Combos
-              <span className="align-super text-sm">
-                {allCombos?.included?.length ?? 0}
-              </span>
-            </Button>
-          </Link>
-          {(allCombos?.almostIncluded?.length ?? -1) > 0 && (
-            <Link to={getTabLink("add-1")} replace>
-              <Button
-                size="tab"
-                variant={activeTab === "add-1" ? "activeTab" : "tab"}
-                className="inline-flex items-start"
-              >
-                Add 1
-                <span className="align-super text-sm">
-                  {allCombos?.almostIncluded.length}
-                </span>
-              </Button>
-            </Link>
+              <FontAwesomeIcon icon={faXmark} />
+            </button>
           )}
-          <Link to={getTabLink("search")} replace>
-            <Button
-              size="tab"
-              variant={activeTab === "search" ? "activeTab" : "tab"}
-            >
-              Cards <FontAwesomeIcon icon={faMagnifyingGlass} />
-            </Button>
-          </Link>
         </div>
-        <hr className="border-zinc-700" />
+        {(activeTab === "combos" || activeTab === "add-1") && <ListControls />}
       </div>
-      <div className={"flex flex-col gap-6"}>
-        <div className="flex flex-col gap-3 rounded-b-lg border border-zinc-700 bg-zinc-800 px-4 py-6">
-          {(activeTab === "combos" || activeTab === "add-1") && (
-            <ListControls />
-          )}
-          <div className="relative sm:max-w-lg">
-            <Input
-              className="pr-8"
-              placeholder="search by keyword, type line, or card name"
-              value={filter}
-              onChange={({ target }) => setFilter(target.value)}
-            />
-            {filter && (
-              <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-                onClick={() => setFilter("")}
-              >
-                <FontAwesomeIcon icon={faXmark} />
-              </button>
-            )}
-          </div>
-        </div>
+      <div className="flex flex-col gap-6">
         {activeTab === "combos" && (
           <Combos
             noCombos={noCombos}

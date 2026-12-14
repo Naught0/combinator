@@ -91,7 +91,7 @@ export const Combo = memo(function Combo({
   }, [initialExpanded]);
 
   return (
-    <div className="z-10 flex flex-grow flex-col gap-3 rounded border border-zinc-600 bg-zinc-800 p-6 text-sm sm:min-w-80 sm:text-base">
+    <div className="z-10 flex flex-grow flex-col gap-3 rounded-xl border border-zinc-700 bg-zinc-800 p-6 shadow-md shadow-black/20 text-sm sm:min-w-80 sm:text-base">
       <div className="flex flex-col gap-1">
         {missingCard && (
           <ComboCardHeading

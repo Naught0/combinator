@@ -5,6 +5,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Hyperlink } from "./Hyperlink";
 import { toast } from "sonner";
+import { Button } from "./components/ui/button";
 
 export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
   const doShareUrl = () => {
@@ -40,13 +41,10 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
           )}
         </p>
         {meta.url && (
-          <button
-            className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-950 dark:hover:bg-zinc-700 dark:hover:text-zinc-50"
-            onClick={doShareUrl}
-          >
+          <Button size="sm" onClick={doShareUrl}>
             <FontAwesomeIcon icon={faShare} />
             Share
-          </button>
+          </Button>
         )}
       </div>
     </div>

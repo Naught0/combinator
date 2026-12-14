@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HoverableCard } from "./HoverableCard";
 import { replaceManaSymbols } from "./Combo";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
@@ -18,7 +18,7 @@ export function ComboTable({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded border border-zinc-700 bg-zinc-900",
+        "overflow-x-auto rounded-xl border border-zinc-700 bg-zinc-900",
         className,
       )}
     >
@@ -59,20 +59,19 @@ export function ComboListItem({
   const { alwaysExpandSteps } = useAlwaysExpandSteps();
   const [isOpen, setIsOpen] = useState(alwaysExpandSteps);
 
-  // Sync with prop changes
-  if (alwaysExpandSteps !== isOpen) {
+  useEffect(() => {
     setIsOpen(alwaysExpandSteps);
-  }
+  }, [alwaysExpandSteps]);
 
   const deckCards = combo.uses
     .map((comboCard) => cards.find((c) => c.name === comboCard.card?.name))
     .filter((c) => !!c);
 
-  const prerequisites = combo.otherPrerequisites
-    .split(".")
-    .filter((p) => p.trim());
-
-  const steps = combo.description.split(".").filter((t) => t.trim().length > 0);
+  // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
+  const splitSentences = (text: string) =>
+    text.split(/\.(?:\s+|$)/).filter((t) => t.trim().length > 0);
+  const prerequisites = splitSentences(combo.otherPrerequisites);
+  const steps = splitSentences(combo.description);
 
   return (
     <tr className="border-b border-zinc-700 bg-zinc-800 transition-colors odd:bg-zinc-800/70 hover:bg-zinc-700/50">
@@ -88,9 +87,8 @@ export function ComboListItem({
               </li>
             )}
             {deckCards.map((c) => (
-              <li>
+              <li key={c.id}>
                 <HoverableCard
-                  key={c.id}
                   cardName={c.name}
                   image={c.image}
                   className="inline-flex items-center text-xs text-zinc-100 sm:text-sm"
@@ -101,18 +99,18 @@ export function ComboListItem({
         </div>
       </td>
       <td className="px-2 py-3 align-top">
-        <ul className="list space list-disc pl-4 text-xs sm:text-sm">
+        <ul className="list space text-xs sm:text-sm">
           {prerequisites.map((p, idx) => (
-            <li className="mb-1.5" key={idx}>
+            <li key={idx}>
               {replaceManaSymbols(p)}
             </li>
           ))}
         </ul>
       </td>
       <td className="px-2 py-3 align-top">
-        <ul className="list space list-disc pl-4 text-xs sm:text-sm">
+        <ul className="list space text-xs sm:text-sm">
           {combo.produces.map((produces) => (
-            <li className="mb-1.5" key={produces.feature.id}>
+            <li key={produces.feature.id}>
               {produces.feature.name}
             </li>
           ))}
@@ -126,9 +124,9 @@ export function ComboListItem({
           <summary className="cursor-pointer rounded border border-zinc-600 px-2 py-1 text-sm hover:border-zinc-400">
             {steps.length} steps
           </summary>
-          <ol className="list space mt-2 list-decimal pl-4 text-xs sm:text-sm">
+          <ol className="list space mt-2 text-xs sm:text-sm">
             {steps.map((s, idx) => (
-              <li className="mb-1.5" key={idx}>
+              <li key={idx}>
                 {replaceManaSymbols(s)}
               </li>
             ))}

@@ -25,7 +25,7 @@ export function CollapsibleGroup({
 
   return (
     <div
-      className={`h-fit overflow-hidden rounded-md border border-zinc-700 ${expanded ? "col-span-2" : ""}`}
+      className={`h-fit overflow-hidden rounded-xl border border-zinc-700 ${expanded ? "col-span-2" : ""}`}
     >
       <button
         className="flex w-full cursor-pointer items-center justify-between gap-4 bg-zinc-950 px-4 py-3 font-serif text-lg font-bold hover:bg-zinc-950/50"

@@ -123,8 +123,8 @@ export function Search() {
       {!hasResults && (
         <header className="relative mb-8 flex max-w-xl flex-col items-center gap-3 text-center">
           <p className="text-base text-zinc-300 sm:text-lg">
-            Pull in a Moxfield profile, a deck link, or a raw card list and
-            we&apos;ll dig up every combo it already plays.
+            Pull in your Moxfield decks, a deck link, or a raw card list to dig
+            up the combos it plays &ndash; and ones it could
           </p>
         </header>
       )}

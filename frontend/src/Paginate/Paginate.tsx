@@ -7,7 +7,6 @@ import {
   PaginationEllipsis,
   PaginationNext,
 } from "@/components/ui/pagination";
-import { useSearchParams } from "react-router";
 
 interface props {
   totalPages: number;
@@ -20,45 +19,36 @@ export const Paginate: React.FC<props> = ({
   pageIndex,
   setIndex,
 }) => {
-  const [, setSearchParams] = useSearchParams();
-  // Generate page numbers to display
+  const currentPage = pageIndex + 1;
+  // Page numbers to display, with null marking an ellipsis
   const generatePageNumbers = () => {
-    // If total pages is 7 or less, show all pages
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
 
-    const pages: (number | null)[] = [];
-
-    // Always show first and last pages
-    pages.push(1);
-
-    // Logic for middle pages
-    if (pageIndex <= 3) {
-      // Close to start
-      pages.push(2, 3, 4, null, totalPages);
-    } else if (pageIndex >= totalPages - 2) {
-      // Close to end
-      pages.push(
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, null, totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [
+        1,
         null,
+        totalPages - 4,
         totalPages - 3,
         totalPages - 2,
         totalPages - 1,
         totalPages,
-      );
-    } else {
-      // Middle of pagination
-      pages.push(
-        null,
-        pageIndex - 1,
-        pageIndex,
-        pageIndex + 1,
-        null,
-        totalPages,
-      );
+      ];
     }
-
-    return pages;
+    return [
+      1,
+      null,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      null,
+      totalPages,
+    ];
   };
   const pageNumbers = generatePageNumbers();
 
@@ -67,6 +57,7 @@ export const Paginate: React.FC<props> = ({
       <PaginationContent className="flex flex-row items-center justify-between">
         <PaginationItem>
           <PaginationPrevious
+            className="rounded-full"
             onClick={(e) => {
               e.preventDefault();
               setIndex(Math.max(0, pageIndex - 1));
@@ -84,9 +75,10 @@ export const Paginate: React.FC<props> = ({
                 <PaginationLink
                   onClick={(e) => {
                     e.preventDefault();
-                    setIndex(index);
+                    setIndex(page - 1);
                   }}
-                  isActive={page - 1 === pageIndex}
+                  isActive={page === currentPage}
+                  className="rounded-full"
                 >
                   {page}
                 </PaginationLink>
@@ -96,6 +88,7 @@ export const Paginate: React.FC<props> = ({
         </div>
         <PaginationItem>
           <PaginationNext
+            className="rounded-full"
             onClick={() => setIndex(Math.min(totalPages - 1, pageIndex + 1))}
           />
         </PaginationItem>

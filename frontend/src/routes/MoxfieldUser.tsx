@@ -11,6 +11,7 @@ import { Loading } from "@/Loading";
 import { removeDefaultParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { formats } from "@/util/moxfield";
 import { Hyperlink } from "@/Hyperlink";
+import { MoxfieldLogo } from "@/components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 
@@ -21,11 +22,16 @@ export function MoxfieldUser() {
   const {
     isLoading: existsLoading,
     isSuccess: userNameExists,
-    isError: userNameNotFound,
-  } = useQuery({
+    error: existsError,
+  } = useQuery<boolean, AxiosError>({
     queryKey: ["moxfield-user-exists", userName],
     queryFn: () => getMoxfieldUserExists(userName!),
     enabled: !!userName,
+    // A 404 is a real answer. Anything else (timeout, 429, upstream hiccup) is
+    // likely transient, so retry before telling the user something is wrong.
+    retry: (failureCount, error) =>
+      error.response?.status !== 404 && failureCount < 2,
+    retryDelay: 500,
   });
   const { data, isLoading, isError } = useQuery<
     MoxfieldDecksResults,
@@ -57,48 +63,64 @@ export function MoxfieldUser() {
   if (existsLoading)
     return <Loading size={"lg"} message={`Searching for user on Moxfield`} />;
 
-  if (userNameNotFound && !data) {
-    return <Error message={"User not found"} />;
+  if (existsError) {
+    if (existsError.response?.status === 404) {
+      return <Error message={"User not found"} />;
+    }
+    return (
+      <Error
+        code={existsError.response?.status ?? 500}
+        message={"Couldn't reach Moxfield. Try again in a moment"}
+      />
+    );
   }
 
   return (
-    <div className="flex max-w-screen-2xl flex-col gap-3">
+    <div className="flex w-full max-w-screen-2xl flex-col gap-5">
       <div>
         <BackToSearch />
       </div>
-      <h1 className="font-serif text-3xl xl:text-4xl">{userName}'s decks</h1>
-      <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-serif text-3xl font-bold xl:text-4xl">
+            {userName}&apos;s decks
+          </h1>
+          {data && (
+            <p className="text-sm text-zinc-400">
+              {data.totalResults} deck{data.totalResults === 1 ? "" : "s"}
+            </p>
+          )}
+        </div>
         <Hyperlink
-          className="inline-flex items-center gap-2 text-sm text-zinc-400"
+          className="inline-flex items-center gap-2 rounded-md border border-zinc-600 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 no-underline transition-colors hover:bg-zinc-700 hover:no-underline"
           href={`https://moxfield.com/users/${userName}`}
           target="_blank"
         >
-          <span>View user on Moxfield</span>
+          <MoxfieldLogo className="rounded-full bg-white/20" />
+          <span>View on Moxfield</span>
           <FontAwesomeIcon
-            className="text-sm"
+            className="text-xs text-zinc-400"
             icon={faArrowUpRightFromSquare}
           />
         </Hyperlink>
       </div>
-      {userName && (
-        <div className="mb-3">
-          <UserDeckFilters formats={formats} />
-        </div>
-      )}
+      {userName && <UserDeckFilters formats={formats} />}
       <UserDecksContainer
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
         decks={data?.data}
         loading={isLoading}
       />
       {isError && (
-        <div>
-          <p className="text-xl font-bold md:text-2xl">No decks found</p>
-          <p className="text-sm italic text-gray-300 md:text-base">
+        <div className="rounded-xl border border-zinc-700 bg-zinc-800/80 p-6 text-center">
+          <p className="font-serif text-xl font-bold md:text-2xl">
+            No decks found
+          </p>
+          <p className="text-sm text-zinc-400 md:text-base">
             Make sure your decks are public on Moxfield
           </p>
         </div>
       )}
-      <div className="m-auto mt-6 flex w-fit items-center justify-center rounded-lg border border-zinc-600 bg-zinc-800 p-2">
+      <div className="m-auto mt-2 flex w-fit items-center justify-center rounded-full border border-zinc-700 bg-zinc-950/60 p-1">
         <Paginate
           pageIndex={(data?.pageNumber ?? 1) - 1}
           setIndex={(i) =>

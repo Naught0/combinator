@@ -2,6 +2,7 @@ import { sortDirIconMap } from "../util/sort";
 import { deckFilters } from "./deckFilters";
 import { SelectItem } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { defaultFormValues } from "@/UserDeckFilterForm";
 import { SyncInput } from "@/sync-to-url/SyncInput";
@@ -9,8 +10,24 @@ import { SyncSelect } from "@/sync-to-url/SyncSelect";
 import { useSearchParams } from "react-router";
 import { removeDefaultParams } from "../hooks/useRemoveDefaultParams";
 
-function Field({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col gap-2">{children}</div>;
+function Field({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>{children}</div>
+  );
+}
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <Label className="text-xs font-bold uppercase tracking-wide text-zinc-400">
+      {children}
+    </Label>
+  );
 }
 
 export const UserDeckFilters = ({
@@ -23,12 +40,11 @@ export const UserDeckFilters = ({
     params.get("sortDirection") ?? defaultFormValues.sortDirection;
 
   return (
-    <div className="flex w-fit flex-row flex-wrap gap-3 rounded-md border border-zinc-600 bg-zinc-800 p-4">
-      <Field>
-        <Label>Search</Label>
+    <div className="flex w-full flex-row flex-wrap items-end gap-4 rounded-2xl border border-zinc-700 bg-zinc-800/80 p-4 ring-1 ring-inset ring-white/5">
+      <Field className="min-w-60 flex-1">
+        <FieldLabel>Search</FieldLabel>
         <div className="relative w-full">
           <SyncInput
-            className="min-w-60"
             name="filter"
             placeholder="Search by title or card name"
             debounceMs={500}
@@ -37,7 +53,7 @@ export const UserDeckFilters = ({
       </Field>
       <div className="flex basis-full md:hidden"></div>
       <Field>
-        <Label>Format</Label>
+        <FieldLabel>Format</FieldLabel>
         <SyncSelect name="fmt" defaultValue={defaultFormValues.fmt}>
           {formats.map(({ value, display }) => (
             <SelectItem key={value} value={value}>
@@ -47,7 +63,7 @@ export const UserDeckFilters = ({
         </SyncSelect>
       </Field>
       <Field>
-        <Label>Show illegal</Label>
+        <FieldLabel>Show illegal</FieldLabel>
         <SyncSelect
           name={"showIllegal"}
           defaultValue={defaultFormValues.showIllegal ? "Yes" : "No"}
@@ -60,7 +76,7 @@ export const UserDeckFilters = ({
         </SyncSelect>
       </Field>
       <Field>
-        <Label>Sort by</Label>
+        <FieldLabel>Sort by</FieldLabel>
         <div className="inline-flex">
           <SyncSelect
             className="rounded-r-none border-r-0"
@@ -94,7 +110,7 @@ export const UserDeckFilters = ({
         </div>
       </Field>
       <Field>
-        <Label>Per page</Label>
+        <FieldLabel>Per page</FieldLabel>
         <SyncSelect
           name="pageSize"
           defaultValue={defaultFormValues.pageSize.toString()}

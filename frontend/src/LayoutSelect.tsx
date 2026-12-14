@@ -1,12 +1,6 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button } from "./components/ui/button";
+import { SegmentedControl } from "./components/ui/segmented-control";
 import { faBorderAll, faList } from "@fortawesome/free-solid-svg-icons";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from "./components/ui/tooltip";
 
 export enum Layout {
   GRID = "grid",
@@ -21,35 +15,29 @@ export function LayoutSelect({
   setLayout: (layout: Layout) => void;
 }) {
   return (
-    <div className="inline-flex">
-      <Button
-        variant={layout === Layout.GRID ? "primary" : "outline"}
-        size="icon"
-        onClick={() => setLayout(Layout.GRID)}
-        className="rounded-r-none"
-      >
-        <FontAwesomeIcon icon={faBorderAll} />
-      </Button>
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div>
-              <Button
-                variant={layout === Layout.LIST ? "primary" : "outline"}
-                onClick={() => setLayout(Layout.LIST)}
-                size="icon"
-                className="rounded-l-none"
-                disabled
-              >
-                <FontAwesomeIcon icon={faList} />
-              </Button>
-            </div>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Coming soon&trade;</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </div>
+    <SegmentedControl
+      size="sm"
+      className="w-fit"
+      value={layout}
+      onChange={setLayout}
+      items={[
+        {
+          value: Layout.GRID,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faBorderAll} /> Grid
+            </>
+          ),
+        },
+        {
+          value: Layout.LIST,
+          label: (
+            <>
+              <FontAwesomeIcon icon={faList} /> List
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

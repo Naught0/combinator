@@ -1,6 +1,7 @@
 import requests
 
 from app.const import USER_AGENT
+from app.logs import logger
 from app.models.api import Deck
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
 
@@ -44,11 +45,24 @@ class NoDecksFoundError(MoxfieldError):
 
 
 def moxfield_user_exists(user_name: str) -> bool:
-    resp = requests.head(
-        f"https://api2.moxfield.com/v1/users/{user_name}",
-        headers={"User-Agent": USER_AGENT},
+    try:
+        resp = requests.get(
+            f"https://api2.moxfield.com/v1/users/{user_name}",
+            headers={"User-Agent": USER_AGENT},
+            allow_redirects=True,
+            timeout=10,
+        )
+    except requests.RequestException as e:
+        raise MoxfieldError(f"Could not reach Moxfield: {e}") from e
+    logger.warning(
+        f"Moxfield user lookup for {user_name}: "
+        f"status={resp.status_code} final_url={resp.url}"
     )
-    return resp.status_code == 200
+    if resp.status_code == 404:
+        return False
+    if not resp.ok:
+        raise MoxfieldError(f"Moxfield returned {resp.status_code} for {user_name}")
+    return True
 
 
 def get_moxfield_user_decks(params: MoxfieldUserSearchParams):

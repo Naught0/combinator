@@ -1,6 +1,15 @@
 version = 1
 revision = 3
-requires-python = ">=3.11, <3.14"
+requires-python = ">=3.11, <4.0"
+
+[[package]]
+name = "aenum"
+version = "3.1.17"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/07/e9/8b283567c1fef7c24d1f390b37daede8b61593d8cdaffb8e95d571699e83/aenum-3.1.17.tar.gz", hash = "sha256:a969a4516b194895de72c875ece355f17c0d272146f7fda346ef74f93cf4d5ba", size = 137648, upload-time = "2026-03-20T20:43:29.846Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/8d/1fe30c6fd8999b9d462547c4a1bb6690bda24af38f2913c4bec7decb81f2/aenum-3.1.17-py3-none-any.whl", hash = "sha256:8b883a37a04e74cc838ac442bdd28c266eae5bbf13e1342c7ef123ed25230139", size = 165560, upload-time = "2026-03-20T20:43:27.681Z" },
+]
 
 [[package]]
 name = "annotated-types"
@@ -224,7 +233,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.108.0,<1.0.0" },
     { name = "gunicorn", specifier = ">=20.1.0,<23.0.0" },
     { name = "lxml", specifier = ">=5.3.0" },
-    { name = "pyrchidekt", git = "https://github.com/Naught0/pyrchidekt?branch=format-errors" },
+    { name = "pyrchidekt", specifier = ">=2.2.0" },
     { name = "python-dotenv", specifier = ">=1.0.1" },
     { name = "requests", specifier = ">=2.27.1,<3.0.0" },
     { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.19.0" },
@@ -485,10 +494,15 @@ wheels = [
 
 [[package]]
 name = "pyrchidekt"
-version = "0.1.dev23+g9428abef2"
-source = { git = "https://github.com/Naught0/pyrchidekt?branch=format-errors#9428abef2005302bb8545fae5cad15c0411bee86" }
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "aenum" },
     { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d5/3f/0053dab4f0df56430e0a6179fe88c9d9847158e7bb47e37bfc5e1dd39660/pyrchidekt-2.2.0.tar.gz", hash = "sha256:4e349d661ce6f5d3c2efdcdeca029166ab1a3653ac6607dd7e88c49655abc07f", size = 17150, upload-time = "2025-10-08T14:34:24.935Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/97/d4/695b6ee4ca03d1bc903f2d5625d89c13e640282ee013d10beaa603ca809e/pyrchidekt-2.2.0-py3-none-any.whl", hash = "sha256:d759e1ff9bd51e4ef9bf7f2270ffded379c0f074e3b86ed97fc6d4bb85fe696f", size = 14202, upload-time = "2025-10-08T14:34:23.819Z" },
 ]
 
 [[package]]

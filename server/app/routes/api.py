@@ -96,7 +96,13 @@ def user_exists(user_name: str):
     logger.warning(f"Received request: check moxfield user exists: {user_name}")
     headers = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
 
-    if moxfield_user_exists(user_name):
+    try:
+        exists = moxfield_user_exists(user_name)
+    except MoxfieldError as e:
+        logger.warning(f"Moxfield lookup failed for {user_name}: {e}")
+        return Response(str(e), status_code=502, headers=headers)
+
+    if exists:
         logger.warning(f"User {user_name} exists, returning 204")
         return Response(status_code=204, headers=headers)
 

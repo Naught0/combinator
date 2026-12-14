@@ -111,14 +111,29 @@ export function Search() {
     setSearchParams({ type });
   };
 
+  const hasResults =
+    searchType === SearchType.PASTE && deckData.cards.length > 0;
+
   return (
-    <div className="mx-auto flex w-full flex-col items-center">
-      <div className="flex w-full max-w-[636px] flex-col">
+    <div className="relative mx-auto flex w-full flex-col items-center">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 left-1/2 -z-0 h-72 w-full max-w-3xl -translate-x-1/2 rounded-full bg-matisse-600/20 blur-3xl"
+      />
+      {!hasResults && (
+        <header className="relative mb-8 flex max-w-xl flex-col items-center gap-3 text-center">
+          <p className="text-base text-zinc-300 sm:text-lg italic">
+            Pull in a Moxfield profile, a deck link, or a raw card list and
+            we&apos;ll dig up every combo it already plays.
+          </p>
+        </header>
+      )}
+      <div className="relative flex w-full max-w-[636px] flex-col gap-4">
         <SearchTypeSelector
           searchType={searchType}
           setSearchType={saveSearchType}
         />
-        <div className="flex w-full flex-col gap-3 rounded-md border border-zinc-700 bg-zinc-800 p-6 sm:rounded-tl-none">
+        <div className="flex w-full flex-col gap-3 rounded-2xl border border-zinc-700 bg-zinc-800/80 p-6 shadow-xl shadow-black/30 ring-1 ring-inset ring-white/5 sm:p-8">
           <div className="flex w-full flex-col gap-3">
             {searchType === SearchType.MOXFIELD_USER && <MoxfieldSearch />}
             {searchType === SearchType.DECK && <PasteDeckUrl />}
@@ -157,8 +172,8 @@ export function Search() {
               </Form>
             )}
           </div>
-          <div className="mt-2 h-[1px] w-full bg-zinc-700" />
-          <article className="inline-flex items-center gap-1.5 text-sm italic text-hit-pink-50/80">
+          <div className="mt-2 h-px w-full bg-zinc-700" />
+          <article className="inline-flex items-center gap-2 text-sm text-zinc-400">
             <FontAwesomeIcon icon={faInfoCircle} />
             {getMessage(searchType)}
           </article>

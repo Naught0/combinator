@@ -17,7 +17,7 @@ import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
 import { ListControls, showIllegalAtom } from "./ListControls";
 import { useAtom } from "jotai";
-import { DeckFormatContext } from "./IllegalBadge";
+import { DeckFormatContext, isIllegalInFormat } from "./IllegalBadge";
 import { Button } from "./components/ui/button";
 import {
   Tooltip,
@@ -51,6 +51,12 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
   const format = deckData.meta?.format;
   const formatLabel = format?.replace(/_/g, " ");
+  const countLegal = (combos: AlmostIncluded[] = [], includeIllegal = false) =>
+    includeIllegal
+      ? combos.length
+      : combos.filter((c) => !isIllegalInFormat(c, format)).length;
+  const comboCount = countLegal(allCombos?.included);
+  const add1Count = countLegal(allCombos?.almostIncluded, showIllegal);
   const comboData =
     activeTab === "add-1" ? allCombos?.almostIncluded : allCombos?.included;
   const { filter, setFilter, filteredCombos, groupedByMissing } =
@@ -74,15 +80,15 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     {
       value: "combos",
       label: "Combos",
-      badge: allCombos?.included?.length ?? 0,
+      badge: comboCount,
       to: getTabLink("combos"),
     },
-    ...((allCombos?.almostIncluded?.length ?? -1) > 0
+    ...((allCombos?.almostIncluded?.length ?? 0) > 0
       ? [
           {
             value: "add-1",
             label: "Add 1",
-            badge: allCombos?.almostIncluded.length,
+            badge: add1Count,
             to: getTabLink("add-1"),
           },
         ]

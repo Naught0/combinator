@@ -25,7 +25,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./components/ui/tooltip";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { hashList } from "./util/hash";
 
 export function ComboTabs({ deckData }: { deckData: DeckData }) {
   const [searchParams] = useSearchParams();
@@ -37,8 +38,15 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     return `?${params.toString()}`;
   };
 
+  const cardsKey = useMemo(
+    () => hashList(deckData.cards.map((c) => c.name)),
+    [deckData.cards],
+  );
   const { data: allCombos, isLoading } = useQuery({
-    queryKey: ["combo-data", { source: deckData.source, id: deckData.id }],
+    queryKey: [
+      "combo-data",
+      { source: deckData.source, id: deckData.id, cards: cardsKey },
+    ],
     queryFn: async () => {
       const d = await getComboData({
         commanders: [],

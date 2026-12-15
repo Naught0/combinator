@@ -38,8 +38,9 @@ export function CollapsibleGroup({
         <HoverableCard
           cardName={cardName}
           image={cards.find((c) => c.name === cardName)?.image}
-          className="block min-w-0 flex-1 truncate font-serif text-lg font-bold"
+          className="block min-w-0 truncate font-serif text-lg font-bold"
         />
+        <span className="flex-1" />
         <span className="shrink-0 whitespace-nowrap rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
           {combos.length} combo{combos.length > 1 ? "s" : ""}
         </span>

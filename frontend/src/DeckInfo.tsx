@@ -27,7 +27,7 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
         {(meta.format || meta.url) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {meta.format && (
-              <Badge className="rounded-full border-matisse-500 bg-matisse-600 px-3 py-0.5 text-xs font-semibold capitalize text-zinc-50">
+              <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-3 py-0.5 text-xs font-semibold capitalize text-zinc-100">
                 {meta.format.replace(/_/g, " ")}
               </Badge>
             )}

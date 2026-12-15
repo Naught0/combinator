@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAtom } from "jotai";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGear, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -74,6 +74,7 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const [previewSize, setPreviewSize] = useAtom(cardPreviewSizeAtom);
   const [layout, setLayout] = useAtom(layoutAtom);
   const [showImages, setShowImages] = useAtom(showImagesAtom);
@@ -128,32 +129,37 @@ export function SettingsDialog({
         </div>
 
         <Section title="Card previews">
-          <div className="flex items-center gap-5">
-            <div className="flex h-28 w-24 shrink-0 items-center justify-center">
-              <img
-                src={cardNameToImageSrc("Sol Ring")}
-                alt=""
-                className="rounded-lg border border-zinc-700 shadow-md shadow-black/40"
-                style={{ width: previewSize * 0.3 }}
-              />
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="previewSize" className="text-base">
+                Image size
+              </Label>
+              <span className="text-sm text-zinc-400">{previewSize}px</span>
             </div>
-            <div className="flex w-full flex-col gap-2">
-              <div className="flex items-baseline justify-between">
-                <Label htmlFor="previewSize" className="text-base">
-                  Image size
-                </Label>
-                <span className="text-sm text-zinc-400">{previewSize}px</span>
-              </div>
-              <Slider
-                id="previewSize"
-                min={MIN_PREVIEW_SIZE}
-                max={MAX_PREVIEW_SIZE}
-                step={8}
-                value={previewSize}
-                onChange={(e) => setPreviewSize(Number(e.target.value))}
-              />
-            </div>
+            <Slider
+              id="previewSize"
+              min={MIN_PREVIEW_SIZE}
+              max={MAX_PREVIEW_SIZE}
+              step={8}
+              value={previewSize}
+              onChange={(e) => setPreviewSize(Number(e.target.value))}
+            />
           </div>
+          {!showPreview && (
+            <button
+              className="w-fit text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200 sm:hidden"
+              onClick={() => setShowPreview(true)}
+            >
+              Preview
+            </button>
+          )}
+          <img
+            src={cardNameToImageSrc("Sol Ring")}
+            alt="Card preview at the selected size. Tap to hide."
+            className={`mx-auto max-w-full cursor-pointer rounded-2xl shadow-lg shadow-black/50 sm:block sm:cursor-default ${showPreview ? "block" : "hidden"}`}
+            style={{ width: previewSize }}
+            onClick={() => setShowPreview(false)}
+          />
         </Section>
 
         <Section title="Combo lists">

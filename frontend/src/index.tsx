@@ -30,7 +30,7 @@ const queryClient = new QueryClient({
     queries: { staleTime: CACHE_TTL_MS, retry: false, gcTime: GC_TIME_MS },
   },
 });
-persistQueryClient({ queryClient, persister });
+persistQueryClient({ queryClient, persister, buster: "deck-format-v1" });
 
 const elem = document.getElementById("root");
 if (elem) {

@@ -73,6 +73,7 @@ export function CollapsibleGroup({
                     showImages={showImages}
                     initialExpanded={expandAll}
                     missingCard={cardName}
+                    className="rounded-lg"
                   />
                 ))}
               />

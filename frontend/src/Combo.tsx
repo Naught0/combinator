@@ -11,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { IllegalBadge } from "./IllegalBadge";
+import { cn } from "./lib/utils";
 
 interface props {
   combo: AlmostIncluded;
@@ -18,6 +19,7 @@ interface props {
   cards: DeckCard[];
   showImages?: boolean;
   missingCard?: string;
+  className?: string;
 }
 
 export const replaceManaSymbols = (s: string) => {
@@ -59,6 +61,7 @@ export const Combo = memo(function Combo({
   cards,
   showImages = true,
   missingCard,
+  className,
 }: props) {
   const [expanded, setExpanded] = useState(initialExpanded);
 
@@ -92,7 +95,12 @@ export const Combo = memo(function Combo({
   }, [initialExpanded]);
 
   return (
-    <div className="z-10 flex flex-grow flex-col gap-3 rounded-xl border border-zinc-700 bg-zinc-800 p-6 shadow-md shadow-black/20 text-sm sm:min-w-80 sm:text-base">
+    <div
+      className={cn(
+        "z-10 flex flex-grow flex-col gap-3 rounded-xl border border-zinc-700 bg-zinc-800 p-6 text-sm shadow-md shadow-black/20 sm:min-w-80 sm:text-base",
+        className,
+      )}
+    >
       <div className="flex flex-col gap-1">
         <IllegalBadge combo={combo} />
         {missingCard && (

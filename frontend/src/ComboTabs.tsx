@@ -17,7 +17,7 @@ import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
 import { ListControls, showIllegalAtom } from "./ListControls";
 import { useAtom } from "jotai";
-import { DeckFormatContext, isIllegalInFormat } from "./IllegalBadge";
+import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
 import { Button } from "./components/ui/button";
 import {
   Tooltip,

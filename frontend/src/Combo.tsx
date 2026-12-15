@@ -10,7 +10,6 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
-import { IllegalBadge } from "./IllegalBadge";
 import { cn } from "./lib/utils";
 
 interface props {
@@ -102,7 +101,6 @@ export const Combo = memo(function Combo({
       )}
     >
       <div className="flex flex-col gap-1">
-        <IllegalBadge combo={combo} />
         {missingCard && (
           <ComboCardHeading
             card={{ name: missingCard }}

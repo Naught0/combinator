@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isIllegalInFormat } from "../IllegalBadge";
+import { isIllegalInFormat } from "../DeckFormat";
 
 export const useFilteredCombos = ({
   deckData,

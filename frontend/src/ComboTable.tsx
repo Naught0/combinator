@@ -3,7 +3,6 @@ import { HoverableCard } from "./HoverableCard";
 import { replaceManaSymbols } from "./Combo";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
-import { IllegalBadge } from "./IllegalBadge";
 
 export function ComboTable({
   combos,
@@ -78,7 +77,6 @@ export function ComboListItem({
     <tr className="border-b border-zinc-700 bg-zinc-800 transition-colors odd:bg-zinc-800/70 hover:bg-zinc-700/50">
       <td className="px-2 py-3 align-top">
         <div className="flex flex-wrap gap-2">
-          <IllegalBadge combo={combo} />
           <ul className="grid gap-1.5">
             {missingCard && (
               <li key={missingCard}>
@@ -103,18 +101,14 @@ export function ComboListItem({
       <td className="px-2 py-3 align-top">
         <ul className="list space text-xs sm:text-sm">
           {prerequisites.map((p, idx) => (
-            <li key={idx}>
-              {replaceManaSymbols(p)}
-            </li>
+            <li key={idx}>{replaceManaSymbols(p)}</li>
           ))}
         </ul>
       </td>
       <td className="px-2 py-3 align-top">
         <ul className="list space text-xs sm:text-sm">
           {combo.produces.map((produces) => (
-            <li key={produces.feature.id}>
-              {produces.feature.name}
-            </li>
+            <li key={produces.feature.id}>{produces.feature.name}</li>
           ))}
         </ul>
       </td>
@@ -128,9 +122,7 @@ export function ComboListItem({
           </summary>
           <ol className="list space mt-2 text-xs sm:text-sm">
             {steps.map((s, idx) => (
-              <li key={idx}>
-                {replaceManaSymbols(s)}
-              </li>
+              <li key={idx}>{replaceManaSymbols(s)}</li>
             ))}
           </ol>
         </details>

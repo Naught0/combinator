@@ -7,7 +7,7 @@ import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
-import { DeckFormatContext, isIllegalInFormat } from "./IllegalBadge";
+import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
 
 export function CollapsibleGroup({
   cardName,

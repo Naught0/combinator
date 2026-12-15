@@ -56,7 +56,7 @@ def moxfield_user_exists(user_name: str) -> bool:
         )
     except requests.RequestException as e:
         raise MoxfieldError(f"Could not reach Moxfield: {e}") from e
-    logger.warning(
+    logger.info(
         f"Moxfield user lookup for {user_name}: "
         f"status={resp.status_code} final_url={resp.url}"
     )

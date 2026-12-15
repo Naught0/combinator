@@ -93,7 +93,7 @@ def deck_search(url: str):
 
 @router.head("/user/moxfield/{user_name}/exists")
 def user_exists(user_name: str):
-    logger.warning(f"Received request: check moxfield user exists: {user_name}")
+    logger.info(f"Received request: check moxfield user exists: {user_name}")
     headers = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
 
     try:
@@ -103,7 +103,7 @@ def user_exists(user_name: str):
         return Response(str(e), status_code=502, headers=headers)
 
     if exists:
-        logger.warning(f"User {user_name} exists, returning 204")
+        logger.info(f"User {user_name} exists, returning 204")
         return Response(status_code=204, headers=headers)
 
     logger.warning(f"User {user_name} not found, returning 404")

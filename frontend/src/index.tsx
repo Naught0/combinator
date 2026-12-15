@@ -19,7 +19,7 @@ import { Error } from "./Error";
 import { PasteCombos } from "./routes/PasteCombos";
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
-const GC_TIME_MS = 1000 * 60 * 60 * 24 * 7;
+const GC_TIME_MS = 1000 * 60 * 60;
 
 const persister = createSyncStoragePersister({
   storage: window.localStorage,
@@ -30,7 +30,12 @@ const queryClient = new QueryClient({
     queries: { staleTime: CACHE_TTL_MS, retry: false, gcTime: GC_TIME_MS },
   },
 });
-persistQueryClient({ queryClient, persister, buster: "deck-format-v1" });
+persistQueryClient({
+  queryClient,
+  persister,
+  maxAge: GC_TIME_MS,
+  buster: "deck-format-v1",
+});
 
 const elem = document.getElementById("root");
 if (elem) {

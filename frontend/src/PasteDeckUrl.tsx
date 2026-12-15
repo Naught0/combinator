@@ -2,7 +2,8 @@ import { useNavigate, useParams } from "react-router";
 import { Field } from "./Field";
 import { Form } from "./Form";
 import { TabContainer } from "./TabContainer";
-import { Input } from "./components/ui/input";
+import { HistoryInput } from "./HistoryInput";
+import { deckUrlHistoryAtom, useInputHistory } from "./hooks/useInputHistory";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { parseDeckUrl } from "./services";
@@ -14,6 +15,7 @@ export function PasteDeckUrl() {
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
   const submitted = submittedUrl !== null;
   let navigate = useNavigate();
+  const history = useInputHistory(deckUrlHistoryAtom);
   const { data, error } = useQuery<DeckData, AxiosError>({
     queryKey: ["deck-url", submittedUrl],
     queryFn: async () => {
@@ -24,6 +26,7 @@ export function PasteDeckUrl() {
   useEffect(
     function redirectOnDeckData() {
       if (!data) return;
+      if (submittedUrl) history.add(submittedUrl);
       setSubmittedUrl(null);
       navigate(`/deck/${data.source}/${data.id}`, { replace: true });
     },
@@ -40,16 +43,19 @@ export function PasteDeckUrl() {
         loading={submitted}
       >
         <Field>
-          <Input
+          <HistoryInput
             variant="homepage"
             name="deck-url"
             type="text"
             placeholder="moxfield, archidekt, or mtggoldfish deck url"
-            onInput={(e) => {
-              setValue((e.target as HTMLInputElement).value);
+            onValueChange={(v) => {
+              setValue(v);
               if (submitted) setSubmittedUrl(null);
             }}
             value={value}
+            history={history.items}
+            onRemove={history.remove}
+            onClear={history.clear}
           />
           <p className="text-sm text-red-100">
             {((error as AxiosError)?.response?.data as { detail?: string })

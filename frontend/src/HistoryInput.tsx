@@ -47,8 +47,13 @@ export function HistoryInput({
       }}
     >
       <Input
+        type="search"
+        enterKeyHint="search"
         {...inputProps}
-        className={className}
+        className={cn(
+          "[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+          className,
+        )}
         role="combobox"
         aria-expanded={visible}
         aria-controls={listId}

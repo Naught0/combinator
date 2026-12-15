@@ -49,7 +49,6 @@ export function HistoryInput({
       <Input
         {...inputProps}
         className={className}
-        autoComplete="off"
         role="combobox"
         aria-expanded={visible}
         aria-controls={listId}

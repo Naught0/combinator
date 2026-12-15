@@ -28,6 +28,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         className={cn(inputVariants({ variant }), className)}
+        autoComplete="off"
+        data-bwignore="true"
+        data-lpignore="true"
+        data-1p-ignore="true"
+        data-form-type="other"
         {...props}
         ref={ref}
       />

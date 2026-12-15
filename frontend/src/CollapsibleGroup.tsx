@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMinus, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
 import { MasonryLayout } from "./MasonryLayout";
@@ -25,24 +25,28 @@ export function CollapsibleGroup({
 
   return (
     <div
-      className={`h-fit overflow-hidden rounded-xl border border-zinc-700 ${expanded ? "col-span-2" : ""}`}
+      className={`h-fit overflow-hidden rounded-xl border bg-zinc-900 transition-colors ${expanded ? "col-span-1 border-matisse-600 sm:col-span-2" : "border-zinc-700 hover:border-zinc-500"}`}
     >
       <button
-        className="flex w-full cursor-pointer items-center justify-between gap-4 bg-zinc-950 px-4 py-3 font-serif text-lg font-bold hover:bg-zinc-950/50"
+        aria-expanded={expanded}
+        className="flex h-14 w-full cursor-pointer items-center gap-3 bg-zinc-950 px-4 text-left hover:bg-zinc-950/60"
         onClick={() => setExpanded(!expanded)}
       >
-        <span className="font-sans">
-          Add{" "}
-          <HoverableCard
-            cardName={cardName}
-            image={cards.find((c) => c.name === cardName)?.image}
-          />{" "}
-          <wbr />
-          <span className="whitespace-nowrap">
-            (+{combos.length} combo{combos.length > 1 ? "s" : ""})
-          </span>
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+          Add
         </span>
-        <FontAwesomeIcon icon={expanded ? faMinus : faPlus} />
+        <HoverableCard
+          cardName={cardName}
+          image={cards.find((c) => c.name === cardName)?.image}
+          className="block min-w-0 flex-1 truncate font-serif text-lg font-bold"
+        />
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
+          {combos.length} combo{combos.length > 1 ? "s" : ""}
+        </span>
+        <FontAwesomeIcon
+          icon={faChevronDown}
+          className={`shrink-0 text-zinc-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+        />
       </button>
       {expanded &&
         (layout === Layout.GRID ? (

@@ -22,7 +22,12 @@ const GC_TIME_MS = 30 * 60 * 1000;
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: STALE_TIME_MS, retry: false, gcTime: GC_TIME_MS },
+    queries: {
+      staleTime: STALE_TIME_MS,
+      retry: false,
+      gcTime: GC_TIME_MS,
+      refetchOnWindowFocus: false,
+    },
   },
 });
 

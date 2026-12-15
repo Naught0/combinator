@@ -17,6 +17,7 @@ import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
 import { ListControls, showIllegalAtom } from "./ListControls";
 import { useAtom } from "jotai";
+import { DeckFormatContext } from "./IllegalBadge";
 import { Button } from "./components/ui/button";
 import {
   Tooltip,
@@ -98,80 +99,84 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
-      <SegmentedControl items={tabs} value={activeTab} />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-md">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-          />
-          <Input
-            className="pl-9 pr-8"
-            placeholder="search by keyword, type line, or card name"
-            value={filter}
-            onChange={({ target }) => setFilter(target.value)}
-          />
-          {filter && (
-            <button
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-              onClick={() => setFilter("")}
-            >
-              <FontAwesomeIcon icon={faXmark} />
-            </button>
-          )}
+    <DeckFormatContext.Provider value={format}>
+      <div className="flex flex-col gap-5">
+        <SegmentedControl items={tabs} value={activeTab} />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-md">
+            <FontAwesomeIcon
+              icon={faMagnifyingGlass}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+            />
+            <Input
+              className="pl-9 pr-8"
+              placeholder="search by keyword, type line, or card name"
+              value={filter}
+              onChange={({ target }) => setFilter(target.value)}
+            />
+            {filter && (
+              <button
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+                onClick={() => setFilter("")}
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            {activeTab === "add-1" && format && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-pressed={showIllegal}
+                      aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
+                      onClick={() => setShowIllegal(!showIllegal)}
+                    >
+                      <FontAwesomeIcon
+                        icon={showIllegal ? faEye : faEyeSlash}
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {showIllegal ? "Showing" : "Hiding"} combos illegal in{" "}
+                    {formatLabel}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {(activeTab === "combos" || activeTab === "add-1") && (
+              <ListControls />
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          {activeTab === "add-1" && format && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-pressed={showIllegal}
-                    aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
-                    onClick={() => setShowIllegal(!showIllegal)}
-                  >
-                    <FontAwesomeIcon icon={showIllegal ? faEye : faEyeSlash} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {showIllegal ? "Showing" : "Hiding"} combos illegal in{" "}
-                  {formatLabel}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+        <div className="flex flex-col gap-6">
+          {activeTab === "combos" && (
+            <Combos
+              noCombos={noCombos}
+              filter={filter}
+              noFilteredCombos={noFilteredCombos}
+              deckData={deckData}
+              filteredCombos={filteredCombos}
+            />
           )}
-          {(activeTab === "combos" || activeTab === "add-1") && (
-            <ListControls />
-          )}
-        </div>
-      </div>
-      <div className="flex flex-col gap-6">
-        {activeTab === "combos" && (
-          <Combos
-            noCombos={noCombos}
-            filter={filter}
-            noFilteredCombos={noFilteredCombos}
-            deckData={deckData}
-            filteredCombos={filteredCombos}
-          />
-        )}
 
-        {activeTab === "add-1" && groupedByMissing && (
-          <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
-        )}
-        {activeTab === "search" && deckData && (
-          <CardFilter
-            viewMode={searchViewMode}
-            setViewMode={setSearchViewMode}
-            deckData={deckData}
-            filter={filter}
-          />
-        )}
+          {activeTab === "add-1" && groupedByMissing && (
+            <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
+          )}
+          {activeTab === "search" && deckData && (
+            <CardFilter
+              viewMode={searchViewMode}
+              setViewMode={setSearchViewMode}
+              deckData={deckData}
+              filter={filter}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </DeckFormatContext.Provider>
   );
 }

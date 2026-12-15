@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
-
-const toLegalityKey = (format: string) =>
-  format.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
+import { isIllegalInFormat } from "../IllegalBadge";
 
 export const useFilteredCombos = ({
   deckData,
@@ -17,10 +15,8 @@ export const useFilteredCombos = ({
   const [filter, setFilter] = useState("");
   const filteredCombos = useMemo(() => {
     const f = filter.toLowerCase();
-    const legalityKey =
-      format && !showIllegal ? toLegalityKey(format) : undefined;
     return combos.filter((c) => {
-      if (legalityKey && c.legalities?.[legalityKey] === false) return false;
+      if (!showIllegal && isIllegalInFormat(c, format)) return false;
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
         s.toLowerCase().includes(f),
       );

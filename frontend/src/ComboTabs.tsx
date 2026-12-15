@@ -40,6 +40,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     useFilteredCombos({
       deckData,
       combos: comboData ?? [],
+      format: deckData.meta?.format,
     });
   const noCombos = !comboData?.length;
   const noFilteredCombos = filteredCombos.length < 1;

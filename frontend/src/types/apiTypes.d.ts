@@ -2,6 +2,7 @@ interface DeckMeta {
   name: string;
   author: string;
   url?: string;
+  format?: string | null;
 }
 
 type CardsWithImages = Record<string, string>;

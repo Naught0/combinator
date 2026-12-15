@@ -1,16 +1,23 @@
 import { useMemo, useState } from "react";
 
+const toLegalityKey = (format: string) =>
+  format.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
+
 export const useFilteredCombos = ({
   deckData,
   combos,
+  format,
 }: {
   deckData: DeckData;
   combos: AlmostIncluded[];
+  format?: string | null;
 }) => {
   const [filter, setFilter] = useState("");
   const filteredCombos = useMemo(() => {
     const f = filter.toLowerCase();
+    const legalityKey = format ? toLegalityKey(format) : undefined;
     return combos.filter((c) => {
+      if (legalityKey && c.legalities?.[legalityKey] === false) return false;
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
         s.toLowerCase().includes(f),
       );
@@ -23,7 +30,7 @@ export const useFilteredCombos = ({
 
       return inMeta || inCards || inProduces;
     });
-  }, [filter, combos]);
+  }, [filter, combos, format]);
 
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;

@@ -15,6 +15,8 @@ export function ComboTable({
   missingCard?: string;
   className?: string;
 }) {
+  if (combos.length === 0) return null;
+
   return (
     <div
       className={cn(

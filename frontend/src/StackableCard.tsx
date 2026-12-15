@@ -1,7 +1,6 @@
 import { useState } from "react";
 import useOnclickOutside from "react-cool-onclickoutside";
 import { useDebouncedCallback } from "use-debounce";
-import { useCardPreviewSize } from "./settings";
 
 const BASE_MARGIN = 150;
 
@@ -39,7 +38,6 @@ export default function StackableCard({
   index: number;
   totalCards: number;
 }) {
-  const { cardPreviewSize } = useCardPreviewSize();
   const [active, setActive] = useState(false);
   const debouncedSetActive = useDebouncedCallback(setActive, 50);
   const ref = useOnclickOutside(() => setActive(false));
@@ -53,11 +51,10 @@ export default function StackableCard({
       <div className="hidden md:contents">
         <img
           key={card.id}
-          className={`w-full rounded-2xl border border-zinc-700 hover:z-30 hover:!scale-125 ${active ? "z-20" : "z-10"} transition-transform`}
+          className={`w-full max-w-56 rounded-2xl border border-zinc-700 hover:z-30 hover:!scale-125 ${active ? "z-20" : "z-10"} transition-transform`}
           src={card.image}
           alt={card.id}
           style={{
-            maxWidth: cardPreviewSize * 0.875,
             marginRight: getMarginRight(index, totalCards),
             transform: `rotate(${getTiltAngle(index, totalCards)}deg)`,
           }}
@@ -66,11 +63,10 @@ export default function StackableCard({
       <div className="contents md:hidden">
         <img
           key={card.id}
-          className={`max-w-fit rounded-2xl border border-zinc-700 transition-all${active ? "z-20 scale-125" : "z-10"}`}
+          className={`w-64 max-w-fit rounded-2xl border border-zinc-700 transition-all${active ? "z-20 scale-125" : "z-10"}`}
           src={card.image}
           alt={card.id}
           style={{
-            width: cardPreviewSize,
             marginTop: getMarginTop(index, totalCards),
           }}
         />

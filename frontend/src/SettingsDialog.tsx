@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useAtom } from "jotai";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGear, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -79,7 +79,6 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [previewSize, setPreviewSize] = useAtom(cardPreviewSizeAtom);
   const [layout, setLayout] = useAtom(layoutAtom);
   const [showImages, setShowImages] = useAtom(showImagesAtom);
@@ -152,20 +151,11 @@ export function SettingsDialog({
               onChange={(e) => setPreviewSize(Number(e.target.value))}
             />
           </div>
-          {!showPreview && (
-            <button
-              className="w-fit text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200 sm:hidden"
-              onClick={() => setShowPreview(true)}
-            >
-              Preview
-            </button>
-          )}
           <img
             src={cardNameToImageSrc("Sol Ring")}
-            alt="Card preview at the selected size. Tap to hide."
-            className={`mx-auto max-w-full cursor-pointer rounded-2xl shadow-lg shadow-black/50 sm:block sm:cursor-default ${showPreview ? "block" : "hidden"}`}
+            alt="Card preview at the selected size"
+            className="mx-auto max-w-full rounded-2xl shadow-lg shadow-black/50"
             style={{ width: previewSize }}
-            onClick={() => setShowPreview(false)}
           />
         </Section>
 

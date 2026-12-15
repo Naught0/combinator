@@ -2,6 +2,7 @@ from pyrchidekt.api import getDeckById
 
 from app.const import COLOR_MAP
 from app.models.api import Deck
+from app.util import normalize_format
 
 
 def get_archidekt_deck(deck_id: str) -> Deck:
@@ -21,6 +22,7 @@ def get_archidekt_deck(deck_id: str) -> Deck:
             "author": author,
             "url": f"https://archidekt.com/decks/{deck_id}",
             "colors": list(set(COLOR_MAP[x.lower()] for x in colors)),
+            "format": normalize_format(str(data.format) if data.format else None),
         },
         cards=list(cards),
     )

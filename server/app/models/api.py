@@ -18,6 +18,7 @@ class DeckMeta(BaseModel):
     author: str
     url: str
     colors: list[str]
+    format: str | None = None
 
 
 Source = Literal["archidekt", "moxfield", "mtggoldfish"]

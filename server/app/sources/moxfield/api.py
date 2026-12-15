@@ -3,6 +3,7 @@ import requests
 from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import Deck
+from app.util import normalize_format
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
 
 MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
@@ -22,6 +23,7 @@ def get_moxfield_deck(deck_id: str) -> Deck:
             "author": resp["createdByUser"]["userName"],
             "url": resp["publicUrl"],
             "colors": [x.lower() for x in resp["main"]["colors"]],
+            "format": normalize_format(resp.get("format")),
         },
         cards=list(
             set(

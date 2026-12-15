@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Hyperlink } from "./Hyperlink";
 import { toast } from "sonner";
 import { Button } from "./components/ui/button";
+import { Badge } from "./components/ui/badge";
 
 export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
   const doShareUrl = () => {
@@ -40,6 +41,9 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
             meta.author
           )}
         </p>
+        {meta.format && (
+          <Badge variant="secondary">{meta.format.replace(/_/g, " ")}</Badge>
+        )}
         {meta.url && (
           <Button size="sm" onClick={doShareUrl}>
             <FontAwesomeIcon icon={faShare} />

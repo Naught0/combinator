@@ -55,6 +55,9 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     includeIllegal
       ? combos.length
       : combos.filter((c) => !isIllegalInFormat(c, format)).length;
+  const illegalAdd1Count = (allCombos?.almostIncluded ?? []).filter((c) =>
+    isIllegalInFormat(c, format),
+  ).length;
   const comboCount = countLegal(allCombos?.included);
   const add1Count = countLegal(allCombos?.almostIncluded, showIllegal);
   const comboData =
@@ -135,21 +138,25 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-pressed={showIllegal}
-                      aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
-                      onClick={() => setShowIllegal(!showIllegal)}
-                    >
-                      <FontAwesomeIcon
-                        icon={showIllegal ? faEye : faEyeSlash}
-                      />
-                    </Button>
+                    <span tabIndex={illegalAdd1Count ? -1 : 0}>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        disabled={!illegalAdd1Count}
+                        aria-pressed={showIllegal}
+                        aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
+                        onClick={() => setShowIllegal(!showIllegal)}
+                      >
+                        <FontAwesomeIcon
+                          icon={showIllegal ? faEye : faEyeSlash}
+                        />
+                      </Button>
+                    </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {showIllegal ? "Showing" : "Hiding"} combos illegal in{" "}
-                    {formatLabel}
+                    {!illegalAdd1Count
+                      ? `No combos illegal in ${formatLabel}`
+                      : `${showIllegal ? "Showing" : "Hiding"} combos illegal in ${formatLabel}`}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>

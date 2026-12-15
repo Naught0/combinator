@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import { usePopperTooltip } from "react-popper-tooltip";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
+import { useCardPreviewSize } from "./settings";
 
 export const HoverableCard = ({
   cardName,
@@ -13,6 +14,7 @@ export const HoverableCard = ({
   image?: string;
 }) => {
   const cardImage = image ?? cardNameToImageSrc(cardName);
+  const { cardPreviewSize } = useCardPreviewSize();
 
   const { getTooltipProps, setTooltipRef, setTriggerRef, visible } =
     usePopperTooltip({
@@ -40,8 +42,8 @@ export const HoverableCard = ({
             <img
               ref={setTooltipRef}
               src={cardImage}
-              className="z-30 max-w-[256px] rounded-2xl shadow-lg shadow-black lg:max-w-[300px]"
-              {...getTooltipProps()}
+              className="z-30 w-full rounded-2xl shadow-lg shadow-black"
+              {...getTooltipProps({ style: { maxWidth: cardPreviewSize } })}
             />
           </div>,
           document.body,

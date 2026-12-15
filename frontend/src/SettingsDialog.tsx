@@ -13,6 +13,11 @@ import {
   showImagesAtom,
 } from "./ListControls";
 import { alwaysExpandStepsAtom } from "./hooks/useStepsExpanded";
+import {
+  deckUrlHistoryAtom,
+  useInputHistory,
+  usernameHistoryAtom,
+} from "./hooks/useInputHistory";
 import { cardNameToImageSrc } from "./services/scryfall";
 import {
   DEFAULT_PREVIEW_SIZE,
@@ -83,6 +88,8 @@ export function SettingsDialog({
     alwaysExpandStepsAtom,
   );
   const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
+  const usernames = useInputHistory(usernameHistoryAtom);
+  const deckUrls = useInputHistory(deckUrlHistoryAtom);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -193,6 +200,32 @@ export function SettingsDialog({
             checked={showIllegal}
             onChange={setShowIllegal}
           />
+        </Section>
+
+        <Section title="Search history">
+          {[
+            { label: "Usernames", history: usernames },
+            { label: "Deck URLs", history: deckUrls },
+          ].map(({ label, history }) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-4"
+            >
+              <span className="text-base">
+                {label}{" "}
+                <span className="text-sm text-zinc-400">
+                  ({history.items.length})
+                </span>
+              </span>
+              <button
+                disabled={history.items.length === 0}
+                className="text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40 disabled:hover:text-zinc-400"
+                onClick={history.clear}
+              >
+                Clear
+              </button>
+            </div>
+          ))}
         </Section>
 
         <button

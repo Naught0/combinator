@@ -21,9 +21,16 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
   return (
     <div className="flex flex-col">
       <div className="flex flex-grow flex-col items-start gap-2">
-        <h1 className="font-serif text-3xl font-black md:text-4xl">
-          {meta.name}
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="font-serif text-3xl font-black md:text-4xl">
+            {meta.name}
+          </h1>
+          {meta.format && (
+            <Badge className="rounded-full px-2 py-0 text-xs font-medium capitalize text-zinc-300">
+              {meta.format.replace(/_/g, " ")}
+            </Badge>
+          )}
+        </div>
         {meta.url && (
           <Hyperlink
             href={meta.url}
@@ -41,9 +48,6 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
             meta.author
           )}
         </p>
-        {meta.format && (
-          <Badge variant="secondary">{meta.format.replace(/_/g, " ")}</Badge>
-        )}
         {meta.url && (
           <Button size="sm" onClick={doShareUrl}>
             <FontAwesomeIcon icon={faShare} />

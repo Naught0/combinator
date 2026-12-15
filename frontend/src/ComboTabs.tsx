@@ -148,8 +148,8 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
                   <TooltipTrigger asChild>
                     <span tabIndex={illegalAdd1Count ? -1 : 0}>
                       <Button
+                        className="rounded-full"
                         variant="outline"
-                        size="icon"
                         disabled={!illegalAdd1Count}
                         aria-pressed={showIllegal}
                         aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
@@ -158,6 +158,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
                         <FontAwesomeIcon
                           icon={showIllegal ? faEye : faEyeSlash}
                         />
+                        {showIllegal ? "Showing illegal" : "Hiding illegal"}
                       </Button>
                     </span>
                   </TooltipTrigger>

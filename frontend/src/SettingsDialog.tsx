@@ -134,11 +134,11 @@ export function SettingsDialog({
           </button>
         </div>
 
-        <Section title="Card previews">
+        <Section title="Hover previews">
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <Label htmlFor="previewSize" className="text-base">
-                Image size
+                Preview size
               </Label>
               <span className="text-sm text-zinc-400">{previewSize}px</span>
             </div>
@@ -153,7 +153,7 @@ export function SettingsDialog({
           </div>
           <img
             src={cardNameToImageSrc("Sol Ring")}
-            alt="Card preview at the selected size"
+            alt="Hover preview at the selected size"
             className="mx-auto max-w-full rounded-2xl shadow-lg shadow-black/50"
             style={{ width: previewSize }}
           />

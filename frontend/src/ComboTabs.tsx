@@ -7,10 +7,23 @@ import { useFilteredCombos } from "./hooks/useComboData";
 import { Loading } from "./Loading";
 import { getComboData } from "./services";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass, faXmark } from "@fortawesome/free-solid-svg-icons";
+import {
+  faEye,
+  faEyeSlash,
+  faMagnifyingGlass,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
 import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
-import { ListControls } from "./ListControls";
+import { ListControls, showIllegalAtom } from "./ListControls";
+import { useAtom } from "jotai";
+import { Button } from "./components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./components/ui/tooltip";
 import { useState } from "react";
 
 export function ComboTabs({ deckData }: { deckData: DeckData }) {
@@ -34,13 +47,17 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     },
   });
 
+  const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
+  const format = deckData.meta?.format;
+  const formatLabel = format?.replace(/_/g, " ");
   const comboData =
     activeTab === "add-1" ? allCombos?.almostIncluded : allCombos?.included;
   const { filter, setFilter, filteredCombos, groupedByMissing } =
     useFilteredCombos({
       deckData,
       combos: comboData ?? [],
-      format: deckData.meta?.format,
+      format,
+      showIllegal: activeTab === "add-1" && showIllegal,
     });
   const noCombos = !comboData?.length;
   const noFilteredCombos = filteredCombos.length < 1;
@@ -105,7 +122,32 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
             </button>
           )}
         </div>
-        {(activeTab === "combos" || activeTab === "add-1") && <ListControls />}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          {activeTab === "add-1" && format && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-pressed={showIllegal}
+                    aria-label={`${showIllegal ? "Hide" : "Show"} combos illegal in ${formatLabel}`}
+                    onClick={() => setShowIllegal(!showIllegal)}
+                  >
+                    <FontAwesomeIcon icon={showIllegal ? faEye : faEyeSlash} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {showIllegal ? "Showing" : "Hiding"} combos illegal in{" "}
+                  {formatLabel}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+          {(activeTab === "combos" || activeTab === "add-1") && (
+            <ListControls />
+          )}
+        </div>
       </div>
       <div className="flex flex-col gap-6">
         {activeTab === "combos" && (

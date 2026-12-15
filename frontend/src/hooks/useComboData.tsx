@@ -7,15 +7,18 @@ export const useFilteredCombos = ({
   deckData,
   combos,
   format,
+  showIllegal = false,
 }: {
   deckData: DeckData;
   combos: AlmostIncluded[];
   format?: string | null;
+  showIllegal?: boolean;
 }) => {
   const [filter, setFilter] = useState("");
   const filteredCombos = useMemo(() => {
     const f = filter.toLowerCase();
-    const legalityKey = format ? toLegalityKey(format) : undefined;
+    const legalityKey =
+      format && !showIllegal ? toLegalityKey(format) : undefined;
     return combos.filter((c) => {
       if (legalityKey && c.legalities?.[legalityKey] === false) return false;
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
@@ -30,7 +33,7 @@ export const useFilteredCombos = ({
 
       return inMeta || inCards || inProduces;
     });
-  }, [filter, combos, format]);
+  }, [filter, combos, format, showIllegal]);
 
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;

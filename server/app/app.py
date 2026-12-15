@@ -26,7 +26,9 @@ if os.getenv("ENV", "").startswith("dev"):
     origins = ["*"]
     import requests_cache
 
-    requests_cache.install_cache("cache", allowable_methods=["GET"])
+    requests_cache.install_cache(
+        "cache", allowable_methods=["GET"], expire_after=60 * 60
+    )
 
 app.add_middleware(
     CORSMiddleware,

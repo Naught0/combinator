@@ -1,8 +1,6 @@
 import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource-variable/josefin-sans";
-import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import "mana-font";
 import React from "react";
 import { createRoot } from "react-dom/client";
@@ -18,19 +16,20 @@ import { UserDeckCombos } from "./routes/UserDeckCombos";
 import { Error } from "./Error";
 import { PasteCombos } from "./routes/PasteCombos";
 
-const CACHE_TTL_MS = 15 * 60 * 1000;
-const GC_TIME_MS = 1000 * 60 * 60 * 24 * 7;
-
-const persister = createSyncStoragePersister({
-  storage: window.localStorage,
-});
+// In-memory only: nothing survives a reload, so a refresh always gets fresh data
+const STALE_TIME_MS = 5 * 60 * 1000;
+const GC_TIME_MS = 30 * 60 * 1000;
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: CACHE_TTL_MS, retry: false, gcTime: GC_TIME_MS },
+    queries: {
+      staleTime: STALE_TIME_MS,
+      retry: false,
+      gcTime: GC_TIME_MS,
+      refetchOnWindowFocus: false,
+    },
   },
 });
-persistQueryClient({ queryClient, persister });
 
 const elem = document.getElementById("root");
 if (elem) {

@@ -1,6 +1,7 @@
 from functools import reduce
 from typing import Any, Hashable
 
+from app.const import FORMAT_ALIASES
 from app.models.api import Source
 
 
@@ -59,3 +60,10 @@ def extract(d: dict, *keys) -> dict:
         dict
     """
     return {k: v for k, v in d.items() if k in keys}
+
+
+def normalize_format(fmt: str | None) -> str | None:
+    """Map a deck site's format name to a Commander Spellbook `legal:` format."""
+    if not fmt:
+        return None
+    return FORMAT_ALIASES.get("".join(c for c in fmt.lower() if c.isalnum()))

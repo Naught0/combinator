@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CardImage } from "../CardImage";
 import { HoverableCard } from "../HoverableCard";
-import { Button } from "../components/ui/button";
+import { SegmentedControl } from "../components/ui/segmented-control";
 import { useDebounce } from "use-debounce";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAlignLeft, faImage } from "@fortawesome/free-solid-svg-icons";
@@ -61,22 +61,30 @@ export const CardFilter = ({
         <p className="text-xs font-bold uppercase text-zinc-300">
           view cards as
         </p>
-        <div>
-          <Button
-            variant={viewMode === "image" ? "primary" : "outline"}
-            onClick={() => setViewMode("image")}
-            className="rounded-r-none"
-          >
-            <FontAwesomeIcon icon={faImage} /> Image
-          </Button>
-          <Button
-            variant={viewMode === "text" ? "primary" : "outline"}
-            onClick={() => setViewMode("text")}
-            className="rounded-l-none"
-          >
-            <FontAwesomeIcon icon={faAlignLeft} /> Text
-          </Button>
-        </div>
+        <SegmentedControl
+          size="sm"
+          className="w-fit"
+          value={viewMode}
+          onChange={setViewMode}
+          items={[
+            {
+              value: "image",
+              label: (
+                <>
+                  <FontAwesomeIcon icon={faImage} /> Image
+                </>
+              ),
+            },
+            {
+              value: "text",
+              label: (
+                <>
+                  <FontAwesomeIcon icon={faAlignLeft} /> Text
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
       <div className="grid gap-6">
         {groupedCards.map(([supertype, cards]) => (

@@ -7,6 +7,7 @@ import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 
 export const expandAllAtom = atomWithStorage<boolean>("expandAll", false);
 export const showImagesAtom = atomWithStorage<boolean>("showImages", true);
+export const showIllegalAtom = atomWithStorage<boolean>("showIllegal", false);
 export const layoutAtom = atomWithStorage<Layout>("layout", Layout.GRID);
 
 function useExpandAll() {

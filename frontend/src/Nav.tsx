@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import logo from "./images/logo.svg";
+import { SettingsButton } from "./SettingsButton";
 
 export default function Nav() {
   return (
-    <div className="flex w-full flex-row flex-wrap items-center justify-center gap-3">
+    <div className="relative flex w-full flex-row flex-wrap items-center justify-center gap-3 px-14">
+      <div className="absolute right-0 top-0">
+        <SettingsButton />
+      </div>
       <div className="flex flex-row items-center gap-2">
         <Link
           to="/"

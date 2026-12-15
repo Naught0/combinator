@@ -15,6 +15,8 @@ export function ComboTable({
   missingCard?: string;
   className?: string;
 }) {
+  if (combos.length === 0) return null;
+
   return (
     <div
       className={cn(
@@ -101,18 +103,14 @@ export function ComboListItem({
       <td className="px-2 py-3 align-top">
         <ul className="list space text-xs sm:text-sm">
           {prerequisites.map((p, idx) => (
-            <li key={idx}>
-              {replaceManaSymbols(p)}
-            </li>
+            <li key={idx}>{replaceManaSymbols(p)}</li>
           ))}
         </ul>
       </td>
       <td className="px-2 py-3 align-top">
         <ul className="list space text-xs sm:text-sm">
           {combo.produces.map((produces) => (
-            <li key={produces.feature.id}>
-              {produces.feature.name}
-            </li>
+            <li key={produces.feature.id}>{produces.feature.name}</li>
           ))}
         </ul>
       </td>
@@ -126,9 +124,7 @@ export function ComboListItem({
           </summary>
           <ol className="list space mt-2 text-xs sm:text-sm">
             {steps.map((s, idx) => (
-              <li key={idx}>
-                {replaceManaSymbols(s)}
-              </li>
+              <li key={idx}>{replaceManaSymbols(s)}</li>
             ))}
           </ol>
         </details>

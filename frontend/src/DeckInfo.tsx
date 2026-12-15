@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Hyperlink } from "./Hyperlink";
 import { toast } from "sonner";
 import { Button } from "./components/ui/button";
+import { Badge } from "./components/ui/badge";
 
 export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
   const doShareUrl = () => {
@@ -23,14 +24,23 @@ export const DeckInfo = ({ meta }: { meta: DeckMeta }) => {
         <h1 className="font-serif text-3xl font-black md:text-4xl">
           {meta.name}
         </h1>
-        {meta.url && (
-          <Hyperlink
-            href={meta.url}
-            className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-zinc-200"
-          >
-            View deck on {new URL(meta.url).hostname}
-            <FontAwesomeIcon icon={faUpRightFromSquare} />
-          </Hyperlink>
+        {(meta.format || meta.url) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {meta.format && (
+              <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-3 py-0.5 text-xs font-semibold capitalize text-zinc-100">
+                {meta.format.replace(/_/g, " ")}
+              </Badge>
+            )}
+            {meta.url && (
+              <Hyperlink
+                href={meta.url}
+                className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-zinc-200"
+              >
+                View deck on {new URL(meta.url).hostname}
+                <FontAwesomeIcon icon={faUpRightFromSquare} />
+              </Hyperlink>
+            )}
+          </div>
         )}
         <p className="text-lg">
           by{" "}

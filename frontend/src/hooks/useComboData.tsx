@@ -1,16 +1,22 @@
 import { useMemo, useState } from "react";
+import { isIllegalInFormat } from "../DeckFormat";
 
 export const useFilteredCombos = ({
   deckData,
   combos,
+  format,
+  showIllegal = false,
 }: {
   deckData: DeckData;
   combos: AlmostIncluded[];
+  format?: string | null;
+  showIllegal?: boolean;
 }) => {
   const [filter, setFilter] = useState("");
   const filteredCombos = useMemo(() => {
     const f = filter.toLowerCase();
     return combos.filter((c) => {
+      if (!showIllegal && isIllegalInFormat(c, format)) return false;
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
         s.toLowerCase().includes(f),
       );
@@ -23,7 +29,7 @@ export const useFilteredCombos = ({
 
       return inMeta || inCards || inProduces;
     });
-  }, [filter, combos]);
+  }, [filter, combos, format, showIllegal]);
 
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;

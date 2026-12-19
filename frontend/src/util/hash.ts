@@ -10,3 +10,10 @@ export const hashList = (items: string[]) => {
 /** Fingerprint of a deck's card list (and format) for change detection */
 export const hashDeck = (cardNames: string[], format?: string | null) =>
   hashList([...cardNames, `format:${format ?? ""}`]);
+
+/** Hash of a deck as the server provided it; format must be the original, not a user-picked one */
+export const deckHash = (deckData: DeckData, format = deckData.meta?.format) =>
+  hashDeck(
+    deckData.cards.map((c) => c.name),
+    format,
+  );

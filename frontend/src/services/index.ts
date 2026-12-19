@@ -1,3 +1,4 @@
+import type { AxiosError } from "axios";
 import { cachedClient } from "./cachedRequest";
 
 export const getMoxfieldUserExists = async (userName: string) => {
@@ -80,4 +81,21 @@ export const postDeckMeta = async (
     { withCredentials: true },
   );
   return data;
+};
+
+export const getStoredCombos = async (
+  source: DeckSource,
+  id: string,
+  hash: string,
+): Promise<Results | null> => {
+  try {
+    const { data } = await cachedClient.get<Results>(
+      `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}/combos`,
+      { params: { hash } },
+    );
+    return data;
+  } catch (e) {
+    if ((e as AxiosError).response?.status === 404) return null;
+    throw e;
+  }
 };

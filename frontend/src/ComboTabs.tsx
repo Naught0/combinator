@@ -5,7 +5,7 @@ import { Segment, SegmentedControl } from "./components/ui/segmented-control";
 import { Input } from "./components/ui/input";
 import { useFilteredCombos } from "./hooks/useComboData";
 import { Loading } from "./Loading";
-import { getComboData } from "./services";
+import { getComboData, getStoredCombos } from "./services";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
@@ -26,9 +26,15 @@ import {
   TooltipTrigger,
 } from "./components/ui/tooltip";
 import { useMemo, useState } from "react";
-import { hashList } from "./util/hash";
+import { deckHash, hashList } from "./util/hash";
 
-export function ComboTabs({ deckData }: { deckData: DeckData }) {
+export function ComboTabs({
+  deckData,
+  originalFormat,
+}: {
+  deckData: DeckData;
+  originalFormat?: string | null;
+}) {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "combos";
 
@@ -48,6 +54,18 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
       { source: deckData.source, id: deckData.id, cards: cardsKey },
     ],
     queryFn: async () => {
+      if (deckData.source !== "paste") {
+        try {
+          const stored = await getStoredCombos(
+            deckData.source,
+            deckData.id,
+            deckHash(deckData, originalFormat),
+          );
+          if (stored) return stored;
+        } catch {
+          // fall back to computing combos
+        }
+      }
       const d = await getComboData({
         commanders: [],
         main: deckData!.cards.map((c) => ({ card: c.name, quantity: 1 })),

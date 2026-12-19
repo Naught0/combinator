@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app import db, deck_cache
 from app.auth import get_optional_user
-from app.errors import deck_load_error
+from app.errors import deck_load_error, is_missing
 from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
 from app.const import USER_AGENT
 from app.logs import logger
@@ -51,17 +51,24 @@ def combo_search(data: ComboSearchPayload):
         raise HTTPException(status_code=502, detail="Could not reach Commander Spellbook")
 
 
+def _fetch_deck(source: Source, deck_id: str):
+    """Load a deck from its source, keep a copy for later visitors, and drop it if it vanished."""
+    try:
+        deck = get_deck(source, deck_id)
+    except Exception as e:
+        sentry_sdk.capture_exception()
+        logger.exception(f"Error loading deck {source}/{deck_id}")
+        if is_missing(e):
+            deck_cache.forget(source, deck_id)
+        raise deck_load_error(e)
+    deck_cache.store(deck)
+    return deck
+
+
 @router.get("/deck/{source}/{deck_id}", response_model=DeckResponse)
 def read_deck(source: Source, deck_id: str):
     logger.info(f"Reading deck: {source}/{deck_id}")
-    try:
-        deck = get_deck(source, deck_id)
-        deck_cache.store(deck)
-        return deck
-    except Exception as e:
-        sentry_sdk.capture_exception()
-        logger.exception(f"Error reading deck {source}/{deck_id}")
-        raise deck_load_error(e)
+    return _fetch_deck(source, deck_id)
 
 
 @router.get("/deck/parse_url")
@@ -97,15 +104,7 @@ def deck_search(url: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
-    try:
-        deck = get_deck(source, deck_id)
-        deck_cache.store(deck)
-    except Exception as e:
-        sentry_sdk.capture_exception()
-        logger.exception(f"Error searching deck {source}/{deck_id}")
-        raise deck_load_error(e)
-
-    return deck
+    return _fetch_deck(source, deck_id)
 
 
 @router.head("/user/moxfield/{user_name}/exists")

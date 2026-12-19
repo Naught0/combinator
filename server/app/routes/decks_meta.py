@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from app import db, deck_cache
-from app.auth import require_db, require_user
+from app.auth import require_cache, require_db, require_user
 from app.deck_hash import read_token
 from app.errors import deck_load_error
 from app.logs import logger
@@ -69,7 +69,10 @@ class DeckMetaPayload(BaseModel):
     sig: str
 
 
-@router.post("/deck/{source}/{deck_id}/meta", dependencies=[Depends(require_db)])
+@router.post(
+    "/deck/{source}/{deck_id}/meta",
+    dependencies=[Depends(require_db), Depends(require_cache)],
+)
 def update_deck_meta(
     source: Source,
     deck_id: str,
@@ -156,7 +159,10 @@ def user_decks_meta(user_name: str, ids: list[str] = Query(default=[])):
     }
 
 
-@router.post("/user/moxfield/{user_name}/refresh", dependencies=[Depends(require_db)])
+@router.post(
+    "/user/moxfield/{user_name}/refresh",
+    dependencies=[Depends(require_db), Depends(require_cache)],
+)
 def refresh_user_decks(user_name: str, user: dict = Depends(require_user)):
     """Cheap, cooldown-limited check for decks updated on Moxfield since we cached them."""
     if not USER_NAME_RE.fullmatch(user_name):

@@ -33,6 +33,15 @@ def store(deck: Deck) -> None:
         logger.exception("Could not cache deck")
 
 
+def forget(source: str, deck_id: str) -> None:
+    try:
+        db.cache.execute(
+            "DELETE FROM deck_cache WHERE source = ? AND deck_id = ?", (source, deck_id)
+        )
+    except Exception:
+        logger.exception("Could not drop cached deck")
+
+
 def evict() -> None:
     """Least recently used rows go first once the table passes MAX_ROWS."""
     row = db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")
@@ -56,7 +65,7 @@ def load(source: str, deck_id: str) -> Optional[dict]:
     try:
         db.cache.execute(
             "UPDATE deck_cache SET last_used_at = datetime('now') "
-            "WHERE source = ? AND deck_id = ?",
+            "WHERE source = ? AND deck_id = ? AND last_used_at < datetime('now', '-1 hour')",
             (source, deck_id),
         )
     except Exception:

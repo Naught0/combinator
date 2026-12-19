@@ -51,6 +51,11 @@ def require_db() -> None:
         raise HTTPException(status_code=503, detail="Database not configured")
 
 
+def require_cache() -> None:
+    if not db.cache.available:
+        raise HTTPException(status_code=503, detail="Cache database unavailable")
+
+
 def require_user(user: Optional[dict] = Depends(get_optional_user)) -> dict:
     if user is None:
         raise HTTPException(status_code=401, detail="Not authenticated")

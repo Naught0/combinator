@@ -36,7 +36,7 @@ def index_status(user_name: str):
 
 @router.post("", status_code=202)
 def start_index(user_name: str, user: dict = Depends(require_user)):
-    if not db.is_configured():
+    if not db.is_configured() or not db.cache.available:
         raise HTTPException(status_code=503, detail="Database not configured")
     if not USER_NAME_RE.fullmatch(user_name):
         raise HTTPException(status_code=404, detail="User not found")

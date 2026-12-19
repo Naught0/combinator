@@ -109,7 +109,10 @@ def _connect_main():
 def _connect_cache():
     import libsql
 
-    return libsql.connect(str(CACHE_DB_PATH))
+    conn = libsql.connect(str(CACHE_DB_PATH))
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
 
 
 def _main_m1(d: Database) -> None:

@@ -151,3 +151,46 @@ def test_deck_cache_evicts_least_recently_used(monkeypatch):
     kept = {r[0] for r in db.cache.fetch_all("SELECT deck_id FROM deck_cache")}
     assert len(kept) == 3
     assert {"d0", "new"} <= kept
+
+
+def test_vanished_deck_is_dropped_from_cache(anon, monkeypatch):
+    from app import deck_cache
+    from app.routes import api
+    from app.sources.moxfield.api import MoxfieldNotFoundError
+
+    deck_cache.store(make_deck("moxfield", "gone"))
+    assert anon.get("/api/deck/moxfield/gone/cached").status_code == 200
+
+    def boom(s, i):
+        raise MoxfieldNotFoundError("x")
+
+    monkeypatch.setattr(api, "get_deck", boom)
+    assert anon.get("/api/deck/moxfield/gone").status_code == 404
+    assert anon.get("/api/deck/moxfield/gone/cached").status_code == 404
+
+
+def test_upstream_outage_keeps_cached_deck(anon, monkeypatch):
+    from app import deck_cache
+    from app.routes import api
+    from app.sources.moxfield.api import MoxfieldError
+
+    deck_cache.store(make_deck("moxfield", "d5"))
+
+    def boom(s, i):
+        raise MoxfieldError("429")
+
+    monkeypatch.setattr(api, "get_deck", boom)
+    assert anon.get("/api/deck/moxfield/d5").status_code == 502
+    assert anon.get("/api/deck/moxfield/d5/cached").status_code == 200
+
+
+def test_cache_reads_do_not_write_every_time():
+    from app import deck_cache
+
+    deck_cache.store(make_deck("moxfield", "d6"))
+    db.cache.execute("UPDATE deck_cache SET last_used_at = '2000-01-01 00:00:00'")
+    deck_cache.load("moxfield", "d6")
+    first = db.cache.fetch_one("SELECT last_used_at FROM deck_cache")[0]
+    assert first > "2000-01-01 00:00:00"
+    deck_cache.load("moxfield", "d6")
+    assert db.cache.fetch_one("SELECT last_used_at FROM deck_cache")[0] == first

@@ -55,7 +55,7 @@ export const ComboContainer = ({
     setSearchParams(params, { replace: true });
   };
   const meta = effectiveDeckData?.meta;
-  if (error?.response?.status === 404 && !deckData)
+  if (error?.response?.status === 404)
     return <Error message={"Deck not found"} />;
 
   if (isError && !deckData)

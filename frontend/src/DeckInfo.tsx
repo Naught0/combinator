@@ -136,18 +136,9 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 pl-5">
               {gameChangers.map((c) => (
-                <span
-                  key={c.id}
-                  className="inline-flex items-center rounded-md border border-zinc-600 bg-zinc-700/60 px-2.5 py-1 leading-normal"
-                >
-                  <HoverableCard
-                    cardName={c.name}
-                    image={c.image}
-                    className="text-zinc-100 no-underline decoration-transparent hover:text-white"
-                  />
-                </span>
+                <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}
             </div>
           </details>

@@ -39,6 +39,8 @@ interface Deck {
 }
 
 interface MoxfieldDecksResults {
+  considered?: number;
+  totalAvailable?: number;
   pageNumber: number;
   pageSize: number;
   totalResults: number;

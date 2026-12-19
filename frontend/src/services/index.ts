@@ -94,3 +94,28 @@ export const getStoredCombos = async (hash: string): Promise<Results | null> => 
     throw e;
   }
 };
+
+export interface IndexStatus {
+  status: "none" | "running" | "done" | "failed";
+  total: number;
+  done: number;
+  failed: number;
+  locked_until: number | null;
+  enabled: boolean;
+}
+
+export const getIndexStatus = async (userName: string) => {
+  const { data } = await cachedClient.get<IndexStatus>(
+    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/index`,
+  );
+  return data;
+};
+
+export const startIndex = async (userName: string) => {
+  const { data } = await cachedClient.post<IndexStatus>(
+    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/index`,
+    null,
+    { withCredentials: true },
+  );
+  return data;
+};

@@ -10,6 +10,7 @@ import { Loading } from "@/Loading";
 import { removeDefaultParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { formats } from "@/util/moxfield";
 import { Hyperlink } from "@/Hyperlink";
+import { IndexBanner } from "@/components/IndexBanner";
 import { MoxfieldLogo } from "@/components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
@@ -101,6 +102,16 @@ export function MoxfieldUser() {
         </Hyperlink>
       </div>
       {userName && <UserDeckFilters formats={formats} />}
+      {userName &&
+        data?.considered != null &&
+        data.totalAvailable != null &&
+        data.totalAvailable > data.considered && (
+          <IndexBanner
+            userName={userName}
+            considered={data.considered}
+            totalAvailable={data.totalAvailable}
+          />
+        )}
       <UserDecksContainer
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
         decks={data?.data}

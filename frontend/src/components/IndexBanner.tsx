@@ -59,7 +59,10 @@ export function IndexBanner({
   });
   const start = useMutation({
     mutationFn: () => startIndex(userName),
-    onSuccess: (data) => queryClient.setQueryData(key, data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, data);
+      queryClient.invalidateQueries({ queryKey: queryKeys.myIndex });
+    },
     onError: (
       e: AxiosError<{ detail?: { locked_until?: number } | string }>,
     ) => {

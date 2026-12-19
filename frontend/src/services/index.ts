@@ -125,6 +125,22 @@ export const getIndexStatus = async (userName: string) => {
   return data;
 };
 
+export interface MyIndexJob {
+  running: boolean;
+  user_name?: string;
+  total?: number;
+  done?: number;
+  failed?: number;
+}
+
+/** The scan the logged-in user has running, if any. */
+export const getMyIndex = async () => {
+  const { data } = await cachedClient.get<MyIndexJob>(
+    `${API_URL}/api/me/index`,
+  );
+  return data;
+};
+
 export const startIndex = async (userName: string) => {
   const { data } = await cachedClient.post<IndexStatus>(
     `${API_URL}/api/user/moxfield/${seg(userName)}/index`,

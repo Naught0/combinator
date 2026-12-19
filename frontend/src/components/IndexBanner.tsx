@@ -207,7 +207,7 @@ export function IndexBanner({
               <Button
                 key={scope}
                 size="sm"
-                variant={scope === "all" ? "default" : "secondary"}
+                variant={scope === "all" ? "secondary" : "primary"}
                 disabled={start.isPending || checking || locked}
                 onClick={() => start.mutate(scope)}
                 title={

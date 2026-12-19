@@ -68,11 +68,16 @@ export const ComboContainer = ({
   const refresh = useMutation({
     mutationFn: () => refreshDeck(source, deckId),
     onSuccess: (fresh) => {
+      const changed = !!fresh.hash && fresh.hash !== deckData?.hash;
+      // this toast covers it; keep the background-change notice from firing too
+      lastSeen.current = { id: deckId, hash: fresh.hash };
       queryClient.setQueryData(["deck-data", { id: deckId, source }], fresh);
       queryClient.invalidateQueries({
         queryKey: ["combo-data", { source, id: deckId }],
       });
-      toast.success("Deck refreshed");
+      toast.success(
+        changed ? "Deck updated. Updating its combos" : "Deck is up to date",
+      );
     },
     onError: (e: AxiosError) => {
       if (isHttpStatus(e, 429)) {

@@ -96,6 +96,16 @@ export function MoxfieldUser() {
       setTotalPages(data.totalPages);
     }
   }, [data]);
+  // An old link can ask for a page past the end of a now shorter list
+  const requestedPage = Number(searchParams.get("pageNumber") ?? 1);
+  useEffect(() => {
+    if (data && requestedPage > data.totalPages) {
+      setSearchParams(
+        (prev) => applyParams(prev, { pageNumber: String(data.totalPages) }),
+        { replace: true },
+      );
+    }
+  }, [data, requestedPage, setSearchParams]);
 
   if (existsLoading)
     return <Loading size={"lg"} message={`Searching for user on Moxfield`} />;

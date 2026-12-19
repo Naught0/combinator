@@ -68,6 +68,15 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 5. The React Query cache is in memory, so a reload shows loading states. This is
    fine once the server answers instantly from its database.
 
+## Scan scope
+
+A scan covers every deck (`scope=all`) or only Commander decks
+(`scope=commander`, listed from Moxfield with `fmt=commander`). The scope is kept
+on the job, so a resumed scan keeps it, and on `user_catalog`. A Commander-only
+catalog answers combo sorts filtered to Commander; other filters go to Moxfield
+until a full scan. A Commander-only scan never removes the user's other decks
+from the catalog, and a full catalog is never narrowed back to Commander.
+
 ## Scan limits
 
 - One running scan per logged-in user. That is the only standing limit.

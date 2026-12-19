@@ -18,7 +18,10 @@ import { Hyperlink } from "@/Hyperlink";
 import { IndexBanner } from "@/components/IndexBanner";
 import { MoxfieldLogo } from "@/components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
+import {
+  faArrowUpRightFromSquare,
+  faSpinner,
+} from "@fortawesome/free-solid-svg-icons";
 
 export function MoxfieldUser() {
   const { userName } = useParams<{ userName: string }>();
@@ -52,28 +55,38 @@ export function MoxfieldUser() {
       error.response?.status !== 404 && failureCount < 2,
     retryDelay: 500,
   });
-  const { data, isLoading, error, refetch, isRefetching } = useQuery<
-    MoxfieldDecksResults,
-    AxiosError
-  >({
-    queryKey: [
-      ...queryKeys.moxfieldDecks,
-      {
-        userName,
-        searchParams: removeDefaultParams(
-          new URLSearchParams(requestParams),
-        ).toString(),
-      },
-    ], // TODO: Make this less icky
-    queryFn: () =>
-      getMoxfieldUserData({
-        ...requestParams,
-        authorUserNames: [userName!],
-      }),
+  const listKey = {
+    userName,
+    searchParams: removeDefaultParams(
+      new URLSearchParams(requestParams),
+    ).toString(),
+  };
+  const listBody = { ...requestParams, authorUserNames: [userName!] };
+  const {
+    data: storedData,
+    isLoading,
+    error,
+    refetch,
+    isRefetching,
+  } = useQuery<MoxfieldDecksResults, AxiosError>({
+    queryKey: [...queryKeys.moxfieldDecks, listKey],
+    queryFn: () => getMoxfieldUserData(listBody),
     enabled: userNameExists && !meLoading,
     retry: (failureCount, e) =>
       ![401, 404].includes(e.response?.status ?? 0) && failureCount < 1,
   });
+  // The server answered from its stored copy: show it, and fetch the live list
+  // from Moxfield in the background.
+  const { data: liveData, isFetching: updating } = useQuery<
+    MoxfieldDecksResults,
+    AxiosError
+  >({
+    queryKey: [...queryKeys.moxfieldDecks, { ...listKey, live: true }],
+    queryFn: () => getMoxfieldUserData(listBody, true),
+    enabled: !!storedData?.cachedAt,
+    retry: false,
+  });
+  const data = liveData ?? storedData;
   const [totalPages, setTotalPages] = useState(data?.totalPages ?? 1);
   useEffect(() => {
     if (data) {
@@ -104,8 +117,17 @@ export function MoxfieldUser() {
             {userName}&apos;s decks
           </h1>
           {data && (
-            <p className="text-sm text-zinc-400">
+            <p className="flex items-center gap-2 text-sm text-zinc-400">
               {data.totalResults} deck{data.totalResults === 1 ? "" : "s"}
+              {updating && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 text-xs text-zinc-500"
+                >
+                  <FontAwesomeIcon icon={faSpinner} spin />
+                  Updating
+                </span>
+              )}
             </p>
           )}
         </div>

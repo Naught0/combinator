@@ -11,9 +11,10 @@ export const getMoxfieldUserExists = async (userName: string) => {
 
 export const getMoxfieldUserData = async (
   body: Record<string, string | string[]>,
+  live = false,
 ) => {
   const { data } = await cachedClient.post<MoxfieldDecksResults>(
-    API_URL + "/api/user",
+    API_URL + "/api/user" + (live ? "?live=1" : ""),
     body,
   );
   return data;

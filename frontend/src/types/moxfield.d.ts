@@ -40,6 +40,8 @@ interface Deck {
 }
 
 interface MoxfieldDecksResults {
+  /** set when the server answered from its stored copy */
+  cachedAt?: string;
   considered?: number;
   totalAvailable?: number;
   pageNumber: number;

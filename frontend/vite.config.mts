@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     open: false,
     port: 3000,
+    allowedHosts: ["stage.mtgcombinator.com", "localhost"],
   },
   resolve: {
     tsconfigPaths: true,

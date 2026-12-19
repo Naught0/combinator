@@ -34,7 +34,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | Table | Holds |
 | --- | --- |
 | `deck_cache` | a fetched deck (meta + cards), least recently used eviction at 30k rows |
-| `deck_snapshots` | combos for a card list, keyed by its hash; kept while any deck points at it, superseded ones are purged after 7 days |
+| `deck_snapshots` | combos for a card list, keyed by its hash. **Never deleted**: always ready to serve, replaced in place when a recheck finds new results |
 | `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts |
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
@@ -56,8 +56,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 
 1. A user's deck list for Moxfield-sorted queries (`POST /api/user`) still goes to
    Moxfield on every request. Only combo sorting is served from the stored catalog.
-2. ~~Combo snapshots expire after 7 days.~~ Fixed: a snapshot a deck still uses
-   is kept.
+2. ~~Combo snapshots expire.~~ Fixed: there is no cleanup of combo data at all.
 3. The user page shows nothing until the list request returns. It should render
    the stored list first and refresh in the background.
 4. Viewing a deck does not yet recompute combos to see whether the combo

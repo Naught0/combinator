@@ -34,19 +34,7 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
             counts[1],
         ),
     )
-    purge_expired()
     return counts
-
-
-def purge_expired() -> None:
-    """Drop superseded snapshots. One a deck still points at is kept however old,
-    so there is always something to show first while a recheck runs."""
-    db.cache.execute(
-        "DELETE FROM deck_snapshots WHERE created_at <= datetime('now', ?) "
-        "AND hash NOT IN (SELECT card_hash FROM deck_meta WHERE card_hash IS NOT NULL) "
-        "AND hash NOT IN (SELECT hash FROM deck_cache)",
-        (db.SNAPSHOT_TTL,),
-    )
 
 
 def link_deck_meta(

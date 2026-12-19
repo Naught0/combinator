@@ -111,15 +111,6 @@ def test_soft_delete_wipes_history(client, user):
     assert db.fetch_one("SELECT COUNT(*) FROM user_history")[0] == 0
 
 
-def test_purge_expired_snapshots():
-    from app import snapshots
-
-    db.cache.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) VALUES ('old','x','x',1,0,datetime('now','-8 days'))")
-    db.cache.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) VALUES ('new','x','x',1,0)")
-    snapshots.purge_expired()
-    assert [r[0] for r in db.cache.fetch_all("SELECT hash FROM deck_snapshots")] == ["new"]
-
-
 def test_moxfield_failures_map_to_502(client, monkeypatch):
     from app.sources.moxfield import api as mox
 
@@ -189,20 +180,6 @@ def test_my_index_reports_the_users_running_scan(client, user):
 
 def test_my_index_needs_login(anon):
     assert anon.get("/api/me/index").status_code == 401
-
-
-def test_snapshot_a_deck_still_uses_is_kept_when_old():
-    from app import snapshots
-
-    for h in ("used", "orphan"):
-        db.cache.execute(
-            "INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) "
-            "VALUES (?,'x','x',1,0,datetime('now','-30 days'))",
-            (h,),
-        )
-    db.cache.execute("INSERT INTO deck_meta(source,deck_id,card_hash) VALUES ('moxfield','d','used')")
-    snapshots.purge_expired()
-    assert [r[0] for r in db.cache.fetch_all("SELECT hash FROM deck_snapshots")] == ["used"]
 
 
 def test_combo_sort_uses_stored_catalog_without_asking_moxfield(client, monkeypatch):

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { toast } from "sonner";
@@ -79,7 +79,7 @@ export function IndexBanner({
     },
   });
 
-  useQuery({
+  const { isFetching: checking } = useQuery({
     queryKey: queryKeys.moxfieldRefresh(userName),
     queryFn: async () => {
       const result = await refreshUserDecks(userName);
@@ -95,6 +95,17 @@ export function IndexBanner({
   });
 
   const running = status?.status === "running";
+  const [now, setNow] = useState(() => Date.now());
+  const lockEnd = status?.locked_until ? status.locked_until * 1000 : 0;
+  useEffect(() => {
+    if (lockEnd <= Date.now()) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      lockEnd - Date.now() + 500,
+    );
+    return () => clearTimeout(timer);
+  }, [lockEnd]);
+  const locked = lockEnd > now;
   const previousStatus = useRef(status?.status);
   useEffect(() => {
     if (previousStatus.current === "running" && status?.status === "done") {
@@ -108,9 +119,7 @@ export function IndexBanner({
   const pending = status?.pending ?? 0;
   if (!sorting || !status?.enabled || (!capped && !pending)) return null;
 
-  const lockedUntil = status.locked_until
-    ? formatTime(status.locked_until)
-    : null;
+  const lockedUntil = locked ? formatTime(status.locked_until!) : null;
   const firstTime = status.status === "none";
 
   return (
@@ -160,7 +169,7 @@ export function IndexBanner({
       {me ? (
         <Button
           size="sm"
-          disabled={running || start.isPending || !!lockedUntil}
+          disabled={running || start.isPending || checking || locked}
           onClick={() => start.mutate()}
         >
           {running

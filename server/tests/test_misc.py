@@ -231,3 +231,26 @@ def test_combo_sort_uses_stored_catalog_without_asking_moxfield(client, monkeypa
     assert [d["publicId"] for d in r.json()["data"]] == ["d2", "d3", "d1"]
     r = client.post("/api/user", json={"authorUserNames": ["bob"], "sortType": "combos", "fmt": "commander"})
     assert [d["publicId"] for d in r.json()["data"]] == ["d2", "d1"]
+
+
+def test_v3_deck_parsing_keeps_card_set_and_commander_only_bracket():
+    from app.sources.moxfield.api import deck_from_moxfield
+
+    def entry(name):
+        return {"quantity": 1, "card": {"name": name}}
+
+    resp = {
+        "name": "Neheb", "format": "commander", "bracket": None, "autoBracket": 4,
+        "createdByUser": {"userName": "bob"}, "publicUrl": "https://moxfield.com/decks/x",
+        "main": {"name": "Neheb, the Eternal", "colors": ["R"]},
+        "boards": {
+            "mainboard": {"cards": {"a": entry("Mountain"), "b": entry("Lightning Bolt")}},
+            "sideboard": {"cards": {"c": entry("Pyroblast")}},
+            "maybeboard": {"cards": {"d": entry("Not Included")}},
+        },
+    }
+    deck = deck_from_moxfield("x", resp)
+    assert set(deck.cards) == {"Neheb, the Eternal", "Mountain", "Lightning Bolt", "Pyroblast"}
+    assert deck.meta.colors == ["r"] and deck.meta.bracket == 4
+    resp["format"] = "modern"
+    assert deck_from_moxfield("x", resp).meta.bracket is None

@@ -12,11 +12,16 @@ from app.sources.moxfield import limiter
 from app import db
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
 
-MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
+# v3, because v2 has no bracket fields
+MOXFIELD_BASE_URL = "https://api2.moxfield.com/v3/decks/all/{}"
 
 
-def get_moxfield_deck(deck_id: str) -> Deck:
-    resp = _get_json(MOXFIELD_BASE_URL.format(deck_id), headers={"User-Agent": USER_AGENT})
+def _board_names(resp: dict, board: str) -> list[str]:
+    cards = ((resp.get("boards") or {}).get(board) or {}).get("cards") or {}
+    return [c["card"]["name"] for c in cards.values() if (c.get("card") or {}).get("name")]
+
+
+def deck_from_moxfield(deck_id: str, resp: dict) -> Deck:
     main = resp.get("main") or {}
     fmt = normalize_format(resp.get("format"))
     return Deck(
@@ -34,17 +39,24 @@ def get_moxfield_deck(deck_id: str) -> Deck:
                 else None
             ),
         },
+        # Same card set as the old v2 reader (main card, mainboard, sideboard), so
+        # deck hashes and their stored combos stay valid.
         cards=list(
             set(
                 [
                     *([main["name"]] if main.get("name") else []),
-                    *(resp.get("mainboard") or {}).keys(),
+                    *_board_names(resp, "mainboard"),
                     # TODO: Only add sideboard for non-EDH
-                    *(resp.get("sideboard") or {}).keys(),
+                    *_board_names(resp, "sideboard"),
                 ]
             )
         ),
     )
+
+
+def get_moxfield_deck(deck_id: str) -> Deck:
+    resp = _get_json(MOXFIELD_BASE_URL.format(deck_id), headers={"User-Agent": USER_AGENT})
+    return deck_from_moxfield(deck_id, resp)
 
 
 class MoxfieldError(Exception):

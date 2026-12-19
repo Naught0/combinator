@@ -1,8 +1,9 @@
 import os
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 
-MAX_REQUESTS_PER_SECOND = float(os.getenv("MOXFIELD_MAX_RPS", "5"))
 MAX_WAIT_S = 15.0
 
 
@@ -10,25 +11,49 @@ class RateLimitBusy(Exception):
     pass
 
 
-_lock = threading.Lock()
-_next_slot = 0.0
+class Bucket:
+    """Evenly spaced request slots (no bursts) for one class of Moxfield traffic."""
+
+    def __init__(self, rps: float):
+        self.rps = rps
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
+
+    def reset(self) -> None:
+        with self._lock:
+            self._next_slot = 0.0
+
+    def acquire(self) -> None:
+        """Block until the next slot; give up if the queue is too long to wait out.
+
+        A single server process is assumed, so the lock is in-process.
+        """
+        with self._lock:
+            now = time.monotonic()
+            slot = max(now, self._next_slot)
+            if slot - now > MAX_WAIT_S:
+                raise RateLimitBusy()
+            self._next_slot = slot + 1.0 / self.rps
+        delay = slot - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+
+
+interactive = Bucket(float(os.getenv("MOXFIELD_MAX_RPS", "5")))
+bulk = Bucket(float(os.getenv("MOXFIELD_BULK_MAX_RPS", "5")))
+
+_current: ContextVar[Bucket] = ContextVar("moxfield_bucket", default=interactive)
+
+
+@contextmanager
+def bulk_mode():
+    """Route this thread's Moxfield requests through the bulk bucket (indexing, refresh)."""
+    token = _current.set(bulk)
+    try:
+        yield
+    finally:
+        _current.reset(token)
 
 
 def acquire() -> None:
-    """Block until this process may send its next Moxfield request.
-
-    Requests are spaced evenly (no bursts) at MAX_REQUESTS_PER_SECOND. A single
-    server process is assumed, so the lock is in-process. If the queue is so long
-    that the wait would exceed MAX_WAIT_S, give up instead of piling on.
-    """
-    global _next_slot
-    interval = 1.0 / MAX_REQUESTS_PER_SECOND
-    with _lock:
-        now = time.monotonic()
-        slot = max(now, _next_slot)
-        if slot - now > MAX_WAIT_S:
-            raise RateLimitBusy()
-        _next_slot = slot + interval
-    delay = slot - time.monotonic()
-    if delay > 0:
-        time.sleep(delay)
+    _current.get().acquire()

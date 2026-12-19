@@ -7,6 +7,7 @@ from typing import Optional
 from app import db
 from app.logs import logger
 from app.models.moxfield import MoxfieldUserSearchParams
+from app.sources.moxfield import limiter
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 from app.sources.moxfield.api import NoDecksFoundError, get_moxfield_user_decks
 
@@ -173,6 +174,11 @@ def _list_decks(user_name: str) -> list:
 
 
 def _run(user_name: str, token: str) -> None:
+    with limiter.bulk_mode():
+        _run_crawl(user_name, token)
+
+
+def _run_crawl(user_name: str, token: str) -> None:
     try:
         decks = _list_decks(user_name)
         _update(user_name, token, total=len(decks))

@@ -5,6 +5,7 @@ from typing import Optional
 from app import db
 from app.indexing import _is_cached, unlock
 from app.logs import logger
+from app.sources.moxfield import limiter
 from app.sources.moxfield.api import (
     invalidate_user_list_cache,
     iter_user_decks_by_update,
@@ -57,6 +58,11 @@ def _bust(deck_id: str, source_updated_at: str, owner: str) -> None:
 
 
 def refresh_user(user_name: str) -> dict:
+    with limiter.bulk_mode():
+        return _refresh_user(user_name)
+
+
+def _refresh_user(user_name: str) -> dict:
     """Cheaply find which of a user's decks changed on Moxfield and bust only those.
 
     Costs one search request (100 decks) in the common case: decks are read

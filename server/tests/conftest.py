@@ -40,7 +40,8 @@ def fresh_state(tmp_path, monkeypatch):
 
     decks_meta._recent.clear()
     api._deck_list_cache.clear()
-    monkeypatch.setattr(limiter, "_next_slot", 0.0)
+    limiter.interactive.reset()
+    limiter.bulk.reset()
     monkeypatch.setattr(api, "PAGE_DELAY_S", 0)
     monkeypatch.setattr(indexing, "SECONDS_BETWEEN_DECKS", 0.001)
     yield

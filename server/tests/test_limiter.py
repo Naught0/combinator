@@ -1,6 +1,9 @@
+import threading
+import time
+
 import pytest
 
-from app.sources.moxfield import limiter
+from app.sources.moxfield import api, limiter
 
 
 @pytest.fixture
@@ -16,11 +19,11 @@ def clock(monkeypatch):
     return t
 
 
-def test_spacing_at_5rps(clock, monkeypatch):
-    monkeypatch.setattr(limiter, "MAX_REQUESTS_PER_SECOND", 5.0)
+def test_spacing_at_5rps(clock):
+    bucket = limiter.Bucket(5.0)
     stamps = []
     for _ in range(20):
-        limiter.acquire()
+        bucket.acquire()
         stamps.append(clock["now"])
     gaps = [b - a for a, b in zip(stamps, stamps[1:])]
     assert min(gaps) >= 0.2 - 1e-9
@@ -28,23 +31,81 @@ def test_spacing_at_5rps(clock, monkeypatch):
 
 
 def test_first_call_does_not_wait(clock):
-    limiter.acquire()
+    limiter.Bucket(5.0).acquire()
     assert clock["slept"] == []
 
 
-def test_busy_when_queue_too_long(clock, monkeypatch):
-    monkeypatch.setattr(limiter, "_next_slot", clock["now"] + 100)
+def test_busy_when_queue_too_long(clock):
+    bucket = limiter.Bucket(5.0)
+    bucket._next_slot = clock["now"] + 100
     with pytest.raises(limiter.RateLimitBusy):
+        bucket.acquire()
+
+
+def test_buckets_are_independent(clock):
+    interactive, bulk = limiter.Bucket(5.0), limiter.Bucket(5.0)
+    for _ in range(10):
+        bulk.acquire()
+    clock["slept"].clear()
+    interactive.acquire()
+    assert clock["slept"] == []
+
+
+def test_bulk_mode_uses_bulk_bucket_only(monkeypatch):
+    calls = []
+    monkeypatch.setattr(limiter.interactive, "acquire", lambda: calls.append("interactive"))
+    monkeypatch.setattr(limiter.bulk, "acquire", lambda: calls.append("bulk"))
+    limiter.acquire()
+    with limiter.bulk_mode():
         limiter.acquire()
+    limiter.acquire()
+    assert calls == ["interactive", "bulk", "interactive"]
+
+
+def test_bulk_mode_does_not_leak_into_other_threads(monkeypatch):
+    calls = []
+    monkeypatch.setattr(limiter.interactive, "acquire", lambda: calls.append("interactive"))
+    monkeypatch.setattr(limiter.bulk, "acquire", lambda: calls.append("bulk"))
+    with limiter.bulk_mode():
+        t = threading.Thread(target=limiter.acquire)
+        t.start()
+        t.join()
+    assert calls == ["interactive"]
+
+
+def test_refresh_and_index_requests_use_bulk_bucket(monkeypatch):
+    from app import indexing, refresh
+
+    seen = []
+    monkeypatch.setattr(limiter.interactive, "acquire", lambda: seen.append("interactive"))
+    monkeypatch.setattr(limiter.bulk, "acquire", lambda: seen.append("bulk"))
+
+    def probe(*args, **kwargs):
+        api._throttle()
+        raise api.NoDecksFoundError()
+
+    monkeypatch.setattr(api, "get_moxfield_user_decks", probe)
+    monkeypatch.setattr(indexing, "get_moxfield_user_decks", probe)
+
+    refresh.refresh_user("someone")
+    assert seen == ["bulk"]
+    seen.clear()
+    indexing._run_crawl("someone", "token")
+    assert seen == ["interactive"]  # _run_crawl alone is not bulk-wrapped
+    seen.clear()
+    indexing._run("someone", "token")
+    assert seen == ["bulk"]
+    seen.clear()
+    api._throttle()
+    assert seen == ["interactive"]
 
 
 def test_real_clock_threads_spaced():
-    import threading, time
-
+    bucket = limiter.Bucket(5.0)
     stamps = []
 
     def hit():
-        limiter.acquire()
+        bucket.acquire()
         stamps.append(time.monotonic())
 
     ts = [threading.Thread(target=hit) for _ in range(4)]

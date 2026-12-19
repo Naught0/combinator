@@ -7,8 +7,13 @@ services:
     env_file: .env
     environment:
       CACHE_DB_PATH: /data/cache.sqlite
+      MALLOC_ARENA_MAX: "2"
     volumes:
       - combinator-cache:/data
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
 
 volumes:
   combinator-cache:

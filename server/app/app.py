@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import const, db
+from app import indexing as scans
 from app.routes import api, auth, indexing, decks_meta, history
 
 if not os.getenv("ENV", "").startswith("dev"):
@@ -41,6 +42,11 @@ try:
 except Exception:
     logging.getLogger(__name__).exception("Cache database init failed; caching disabled")
     db.cache.disable()
+else:
+    try:
+        scans.resume_interrupted()
+    except Exception:
+        logging.getLogger(__name__).exception("Could not resume interrupted scans")
 
 if db.is_configured():
     try:

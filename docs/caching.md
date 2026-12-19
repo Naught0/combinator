@@ -82,4 +82,6 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 
 - The dev cache DB lives on the `cache-data` Docker volume at `/data`. SQLite
   WAL does not work on the macOS bind mount, so keep it off `./server`.
-- `uvicorn --reload` restarts on every saved file and kills a running scan.
+- A restart (deploy, crash, `--reload` on a saved file) cuts off a running scan.
+  On startup the server resumes any scan still marked running; decks already
+  done are skipped. This relies on the server being a single process.

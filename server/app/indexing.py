@@ -143,6 +143,30 @@ def try_start(user_name: str, user_id: int) -> Optional[str]:
     return token if row and row[0] == token else None
 
 
+def resume_interrupted() -> list[str]:
+    """Continue scans a restart cut off (deploy, crash, dev reload).
+
+    Runs at startup. The server is one process, so any job still marked running
+    lost its thread. Each gets a new token, which also stops a stray old thread
+    from writing, and finished decks are skipped as cached.
+    """
+    rows = db.cache.fetch_all(
+        "SELECT user_name FROM deck_index_jobs WHERE status = 'running'"
+    )
+    resumed = []
+    for (user_name,) in rows:
+        token = secrets.token_urlsafe(16)
+        db.cache.execute(
+            "UPDATE deck_index_jobs SET token = ?, heartbeat = ? "
+            "WHERE user_name = ? AND status = 'running'",
+            (token, int(time.time()), user_name),
+        )
+        logger.info(f"Resuming interrupted scan of {user_name}")
+        start_in_background(user_name, token)
+        resumed.append(user_name)
+    return resumed
+
+
 def start_in_background(user_name: str, token: str) -> None:
     threading.Thread(
         target=_run, args=(user_name, token), name=f"index-{user_name}", daemon=True

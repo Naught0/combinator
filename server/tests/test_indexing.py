@@ -121,3 +121,21 @@ def test_scans_are_limited_per_user_not_globally(client, client2, monkeypatch):
     # someone else's running scan doesn't block another user
     assert client2.post("/api/user/moxfield/dave/index").status_code == 202
     assert client2.post("/api/user/moxfield/erin/index").status_code == 429
+
+
+def test_interrupted_scan_resumes_and_skips_finished_decks(fake, user, monkeypatch):
+    t = indexing.try_start("bob", 1)
+    indexing._run("bob", t)  # all 5 decks done and cached
+    db.cache.execute("UPDATE deck_index_jobs SET status='running', done=2 WHERE user_name='bob'")
+    fake.clear()
+
+    started = []
+    monkeypatch.setattr(indexing, "start_in_background", lambda name, token: started.append((name, token)))
+    assert indexing.resume_interrupted() == ["bob"]
+    name, token = started[0]
+    assert token != t  # the old thread's token no longer writes
+
+    indexing._run(name, token)
+    job = indexing.get_job("bob")
+    assert job["status"] == "done" and job["done"] == 5
+    assert fake == []  # nothing fetched again

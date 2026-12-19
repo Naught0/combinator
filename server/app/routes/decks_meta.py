@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app import db
 from app.auth import get_optional_user, require_user
 from app.logs import logger
-from app.models.api import Card, ComboSearchPayload, Source
+from app.models.api import Card, ComboSearchPayload, DeckResponse, Source
 from app.process import get_deck
 from app.routes.api import fetch_combos
 
@@ -72,14 +72,27 @@ def update_deck_meta(
     combo_count = len(results.get("included", []))
     game_changer_count = sum(1 for c in deck.cards if c.game_changer)
 
+    deck_payload = DeckResponse.model_validate(deck, from_attributes=True)
     db.execute(
         "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
-        "game_changer_count, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now')) "
+        "game_changer_count, deck_name, deck_json, combos_json, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) "
         "ON CONFLICT(source, deck_id) DO UPDATE SET card_hash = excluded.card_hash, "
         "combo_count = excluded.combo_count, "
         "game_changer_count = excluded.game_changer_count, "
+        "deck_name = excluded.deck_name, deck_json = excluded.deck_json, "
+        "combos_json = excluded.combos_json, "
         "updated_at = excluded.updated_at",
-        (source, deck_id, body.hash, combo_count, game_changer_count),
+        (
+            source,
+            deck_id,
+            body.hash,
+            combo_count,
+            game_changer_count,
+            deck.meta.name,
+            db.pack_json(deck_payload.model_dump(mode="json")),
+            db.pack_json(results),
+        ),
     )
     return {
         "combo_count": combo_count,
@@ -87,6 +100,19 @@ def update_deck_meta(
         "hash": body.hash,
         "cached": False,
     }
+
+
+@router.get("/deck/{source}/{deck_id}/combos")
+def stored_combos(source: Source, deck_id: str, hash: str):
+    if not db.is_configured():
+        raise HTTPException(status_code=404, detail="No stored combos")
+    row = db.fetch_one(
+        "SELECT card_hash, combos_json FROM deck_meta WHERE source = ? AND deck_id = ?",
+        (source, deck_id),
+    )
+    if not row or row[0] != hash or not row[1]:
+        raise HTTPException(status_code=404, detail="No stored combos")
+    return db.unpack_json(row[1])
 
 
 @router.get("/user/moxfield/{user_name}/meta")

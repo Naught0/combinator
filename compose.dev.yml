@@ -4,12 +4,17 @@ services:
       context: ./server
       dockerfile: Dockerfile.server
     env_file: server/.env
+    environment:
+      # SQLite WAL doesn't work on the macOS bind mount, and ./cache.sqlite is
+      # also requests_cache's file in dev
+      CACHE_DB_PATH: /data/cache.sqlite
     command: uvicorn app.app:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - 8000:8000
     volumes:
       - ./server:/app
       - /app/static
+      - cache-data:/data
   frontend:
     build:
       context: ./frontend
@@ -20,3 +25,6 @@ services:
       - ./frontend:/frontend
       - /frontend/node_modules
       - /frontend/.pnpm
+
+volumes:
+  cache-data:

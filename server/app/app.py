@@ -26,11 +26,6 @@ app = FastAPI()
 origins = ["https://mtgcombinator.com"]
 if os.getenv("ENV", "").startswith("dev"):
     origins = list({"http://localhost:3000", "http://127.0.0.1:3000", const.FRONTEND_URL})
-    import requests_cache
-
-    requests_cache.install_cache(
-        "cache", allowable_methods=["GET"], expire_after=60 * 60
-    )
 
 app.add_middleware(
     CORSMiddleware,

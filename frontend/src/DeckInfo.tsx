@@ -1,4 +1,5 @@
 import {
+  faChevronRight,
   faShare,
   faSpinner,
   faUpRightFromSquare,
@@ -123,32 +124,33 @@ export const DeckInfo = ({
           )}
         </p>
         {gameChangers.length > 0 && (
-          <section
-            aria-label="Game Changers"
-            className="flex w-full max-w-3xl flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3"
-          >
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-200">
+          <details className="group w-full max-w-3xl rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-zinc-200 [&::-webkit-details-marker]:hidden">
+              <FontAwesomeIcon
+                icon={faChevronRight}
+                className="h-3 w-3 text-zinc-400 transition-transform group-open:rotate-90"
+              />
               <GameChangerBadge />
               Game Changers
-              <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs text-amber-100">
+              <span className="rounded-full bg-zinc-700 px-2 py-0.5 text-xs text-zinc-200">
                 {gameChangers.length}
               </span>
-            </h2>
-            <ul className="flex flex-wrap gap-1.5">
+            </summary>
+            <div className="mt-3 flex flex-wrap gap-2">
               {gameChangers.map((c) => (
-                <li
+                <span
                   key={c.id}
-                  className="rounded-full border border-amber-400/30 bg-zinc-800/80 px-3 py-1 text-sm"
+                  className="inline-flex items-center rounded-md border border-zinc-600 bg-zinc-700/60 px-2.5 py-1 leading-normal"
                 >
                   <HoverableCard
                     cardName={c.name}
                     image={c.image}
-                    className="text-amber-50 no-underline decoration-transparent hover:text-white"
+                    className="text-zinc-100 no-underline decoration-transparent hover:text-white"
                   />
-                </li>
+                </span>
               ))}
-            </ul>
-          </section>
+            </div>
+          </details>
         )}
         {meta.url && (
           <Button size="sm" onClick={doShareUrl}>

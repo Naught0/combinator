@@ -11,7 +11,7 @@ export const GameChangerBadge = ({ className }: { className?: string }) => (
         aria-label="Game Changer"
         tabIndex={0}
         className={cn(
-          "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[10px] text-zinc-900 shadow",
+          "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-200/20 text-[8px] text-amber-200/90",
           className,
         )}
       >

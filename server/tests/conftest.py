@@ -1,0 +1,93 @@
+import os
+import tempfile
+import time
+from pathlib import Path
+
+os.environ.update(
+    ENV="dev",
+    TURSO_DATABASE_URL="",
+    TURSO_AUTH_TOKEN="",
+    SESSION_SECRET="s" * 40,
+    MOXFIELD_USER_AGENT="x",
+)
+
+import pytest  # noqa: E402
+
+from app import db  # noqa: E402
+
+# Import-time init_schema in app.app must not touch the real local.sqlite.
+db.LOCAL_DB_PATH = Path(tempfile.mkdtemp(prefix="combinator-import-")) / "import.sqlite"
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import auth  # noqa: E402
+from app.app import app as fastapi_app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def fresh_state(tmp_path, monkeypatch):
+    """Fresh sqlite DB and reset in-memory globals for every test."""
+    from app import indexing
+    from app.routes import decks_meta
+    from app.sources.moxfield import api, limiter
+
+    if db._conn is not None:
+        db._reset()
+    monkeypatch.setattr(db, "LOCAL_DB_PATH", tmp_path / "test.sqlite")
+    db._conn = None
+    db.execute("PRAGMA synchronous=OFF")
+    db.init_schema()
+
+    decks_meta._recent.clear()
+    api._deck_list_cache.clear()
+    monkeypatch.setattr(limiter, "_next_slot", 0.0)
+    monkeypatch.setattr(api, "PAGE_DELAY_S", 0)
+    monkeypatch.setattr(indexing, "SECONDS_BETWEEN_DECKS", 0.001)
+    yield
+    if db._conn is not None:
+        db._reset()
+
+
+def make_user(discord_id: str = "1", username: str = "u") -> tuple[int, str]:
+    """Insert a user plus a live session; returns (user_id, signed cookie)."""
+    db.execute(
+        "INSERT INTO users(discord_id, username) VALUES (?, ?)", (discord_id, username)
+    )
+    uid = db.fetch_one("SELECT id FROM users WHERE discord_id = ?", (discord_id,))[0]
+    sid = f"sid-{discord_id}"
+    db.execute(
+        "INSERT INTO sessions(id, user_id, expires_at) VALUES (?, ?, ?)",
+        (sid, uid, int(time.time()) + 3600),
+    )
+    return uid, auth.serializer().dumps(sid)
+
+
+@pytest.fixture
+def user():
+    uid, cookie = make_user("1", "u")
+    return {"id": uid, "cookie": cookie}
+
+
+@pytest.fixture
+def user2():
+    uid, cookie = make_user("2", "u2")
+    return {"id": uid, "cookie": cookie}
+
+
+@pytest.fixture
+def anon():
+    return TestClient(fastapi_app)
+
+
+@pytest.fixture
+def client(user):
+    c = TestClient(fastapi_app)
+    c.cookies.set("session", user["cookie"])
+    return c
+
+
+@pytest.fixture
+def client2(user2):
+    c = TestClient(fastapi_app)
+    c.cookies.set("session", user2["cookie"])
+    return c

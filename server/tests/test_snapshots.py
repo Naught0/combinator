@@ -1,0 +1,101 @@
+import time
+
+import pytest
+
+from app import db, snapshots
+from app.deck_hash import card_hash, issue_token
+from app.models.api import DeckResponse
+from app.routes import decks_meta
+
+NAMES = ["A", "B", "C"]
+HASH = card_hash(NAMES)
+
+
+def make_deck(source, deck_id):
+    cards = [
+        dict(id=str(i), name=n, image="", oracle_text="", type="", game_changer=n == "A")
+        for i, n in enumerate(NAMES)
+    ]
+    return DeckResponse.model_validate(
+        dict(
+            source=source,
+            id=deck_id,
+            meta=dict(name="D", author="a", url="u", colors=[], format=None),
+            cards=cards,
+            hash=HASH,
+            sig=issue_token(source, deck_id, HASH),
+        )
+    )
+
+
+@pytest.fixture
+def combos_calls(monkeypatch):
+    calls = []
+    monkeypatch.setattr(decks_meta, "load_deck", make_deck)
+    monkeypatch.setattr(
+        snapshots,
+        "fetch_combos",
+        lambda p: calls.append(p) or {"included": [1, 2], "almostIncluded": []},
+    )
+    return calls
+
+
+def post(c, deck_id, sig, source="moxfield"):
+    return c.post(f"/api/deck/{source}/{deck_id}/meta", json={"sig": sig})
+
+
+def test_snapshot_then_cached(client, combos_calls):
+    sig = issue_token("moxfield", "x", HASH)
+    r = post(client, "x", sig)
+    assert r.status_code == 200
+    assert r.json() == {"combo_count": 2, "game_changer_count": 1, "hash": HASH, "cached": False}
+    r = post(client, "x", sig)
+    assert r.json()["cached"] is True
+    assert len(combos_calls) == 1
+    row = db.fetch_one("SELECT card_hash, combo_count, deck_name FROM deck_meta")
+    assert row[0] == HASH and row[1] == 2 and row[2] is not None
+
+
+def test_forged_and_other_deck_rejected(client, combos_calls):
+    sig = issue_token("moxfield", "x", HASH)
+    assert post(client, "x", "bogus").status_code == 400
+    assert post(client, "y", sig).status_code == 400
+    assert post(client, "x", sig, source="archidekt").status_code == 400
+
+
+def test_stale_token_409(client, combos_calls):
+    fake = issue_token("moxfield", "x", "f" * 64)
+    assert post(client, "x", fake).status_code == 409
+
+
+def test_anonymous_rejected(anon, combos_calls):
+    assert post(anon, "x", issue_token("moxfield", "x", HASH)).status_code == 401
+
+
+def test_get_combos(client, combos_calls):
+    post(client, "x", issue_token("moxfield", "x", HASH))
+    r = client.get(f"/api/combos/{HASH}")
+    assert r.status_code == 200 and r.json()["included"] == [1, 2]
+    assert client.get("/api/combos/" + "0" * 64).status_code == 404
+    assert client.get("/api/combos/zz").status_code == 404
+
+
+def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
+    old = issue_token("moxfield", "x", HASH)
+    assert post(client, "x", old).status_code == 200
+
+    newhash = "e" * 64
+    db.execute(
+        "INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) "
+        "VALUES (?,?,?,?,?)",
+        (newhash, db.pack_json([]), db.pack_json({"included": []}), 0, 0),
+    )
+    time.sleep(1.1)  # token timestamps and updated_at have 1s resolution
+    assert post(client, "x", issue_token("moxfield", "x", newhash)).status_code == 200
+    assert post(client, "x", old).status_code == 409
+
+    db.execute(
+        "UPDATE deck_snapshots SET created_at = datetime('now','-8 days') WHERE hash=?",
+        (HASH,),
+    )
+    assert client.get(f"/api/combos/{HASH}").status_code == 404

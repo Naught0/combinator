@@ -11,6 +11,16 @@ import { useSearchParams } from "react-router";
 import { useMe } from "@/hooks/useMe";
 import { removeDefaultParams } from "../hooks/useRemoveDefaultParams";
 
+// Commander Brackets, as named by Wizards of the Coast
+const bracketOptions = [
+  { value: "any", label: "Any" },
+  { value: "1", label: "1 - Exhibition" },
+  { value: "2", label: "2 - Core" },
+  { value: "3", label: "3 - Upgraded" },
+  { value: "4", label: "4 - Optimized" },
+  { value: "5", label: "5 - cEDH" },
+];
+
 function Field({
   children,
   className,
@@ -67,9 +77,9 @@ export const UserDeckFilters = ({
       <Field>
         <FieldLabel>Bracket</FieldLabel>
         <SyncSelect name="bracket" defaultValue={defaultFormValues.bracket}>
-          {["any", "1", "2", "3", "4", "5"].map((v) => (
-            <SelectItem key={v} value={v}>
-              {v === "any" ? "Any" : v}
+          {bracketOptions.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
             </SelectItem>
           ))}
         </SyncSelect>

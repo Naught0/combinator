@@ -1,4 +1,5 @@
 import re
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -10,7 +11,7 @@ from app.auth import require_db, require_user
 from app.deck_hash import read_token
 from app.errors import deck_load_error
 from app.logs import logger
-from app.util import owner_key, parse_utc
+from app.util import USER_NAME_RE, owner_key, parse_utc
 from app.refresh import refresh_user
 from app.sources.moxfield.api import MoxfieldError
 from app.models.api import Source
@@ -22,11 +23,18 @@ RECOMPUTE_LIMIT = 10
 RECOMPUTE_WINDOW_S = 60
 MAX_META_IDS = 100
 _recent: dict[tuple[str, int], list[float]] = {}
-USER_NAME_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 
+_recent_lock = threading.Lock()
+
+
 def _check_rate_limit(user_id: int, bucket: str = "meta") -> None:
+    with _recent_lock:
+        _check_locked(user_id, bucket)
+
+
+def _check_locked(user_id: int, bucket: str) -> None:
     now = time.monotonic()
     if len(_recent) > 1000:
         for key in [

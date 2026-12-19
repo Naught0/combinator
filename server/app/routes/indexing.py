@@ -1,3 +1,4 @@
+from app.util import USER_NAME_RE, owner_key
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,16 +31,18 @@ def _status(user_name: str) -> dict:
 
 @router.get("")
 def index_status(user_name: str):
-    return _status(user_name.lower())
+    return _status(owner_key(user_name))
 
 
 @router.post("", status_code=202)
 def start_index(user_name: str, user: dict = Depends(require_user)):
     if not db.is_configured():
         raise HTTPException(status_code=503, detail="Database not configured")
-    name = user_name.lower()
+    if not USER_NAME_RE.fullmatch(user_name):
+        raise HTTPException(status_code=404, detail="User not found")
+    name = owner_key(user_name)
     try:
-        if not moxfield_user_exists(user_name):
+        if not moxfield_user_exists(name):
             raise HTTPException(status_code=404, detail="User not found")
     except MoxfieldError:
         raise HTTPException(status_code=502, detail="Could not reach Moxfield")

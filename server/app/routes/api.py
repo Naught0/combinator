@@ -22,6 +22,7 @@ from app.models.api import (
 )
 from app.models.commanders_spellbook import Results
 from app.models.moxfield import MoxfieldUserSearchParams
+from app.util import owner_key
 from app.parse import parse_id_from_url, parse_source_from_url
 from app.process import get_deck
 from app.spellbook import fetch_combos
@@ -42,7 +43,11 @@ router = APIRouter(prefix="/api")
 @router.post("/combo", response_model=Results)
 def combo_search(data: ComboSearchPayload):
     logger.info("Executing combo search")
-    return fetch_combos(data)
+    try:
+        return fetch_combos(data)
+    except (requests.RequestException, ValueError):
+        logger.exception("Combo lookup failed")
+        raise HTTPException(status_code=502, detail="Could not reach Commander Spellbook")
 
 
 @router.get("/deck/{source}/{deck_id}", response_model=DeckResponse)
@@ -127,7 +132,7 @@ def user_search(
         raise HTTPException(status_code=401, detail="Login required to sort by combos")
     try:
         if req.sort_type in LOCAL_SORT_TYPES:
-            name = ",".join(req.author_user_names or []).lower()
+            name = owner_key(",".join(req.author_user_names or []))
             max_decks = (
                 INDEX_MAX_DECKS
                 if db.is_configured() and is_fully_indexed(name)

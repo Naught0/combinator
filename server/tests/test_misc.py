@@ -129,3 +129,7 @@ def test_moxfield_failures_map_to_502(client, monkeypatch):
     monkeypatch.setattr(mox.requests, "get", lambda *a, **k: R())
     monkeypatch.setattr(mox, "_throttle", lambda: None)
     assert client.get("/api/deck/moxfield/abc").status_code == 502
+
+
+def test_index_rejects_bad_usernames(client):
+    assert client.post("/api/user/moxfield/x%3Fy/index").status_code == 404

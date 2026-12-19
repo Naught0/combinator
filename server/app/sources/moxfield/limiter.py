@@ -40,7 +40,7 @@ class Bucket:
 
 
 interactive = Bucket(float(os.getenv("MOXFIELD_MAX_RPS", "5")))
-bulk = Bucket(float(os.getenv("MOXFIELD_BULK_MAX_RPS", "5")))
+bulk = Bucket(float(os.getenv("MOXFIELD_BULK_MAX_RPS", "2")))
 
 _current: ContextVar[Bucket] = ContextVar("moxfield_bucket", default=interactive)
 

@@ -3,7 +3,7 @@ interface DeckMeta {
   author: string;
   url?: string;
   format?: string | null;
-  colors?: string[];
+  colors: string[];
 }
 
 type CardsWithImages = Record<string, string>;

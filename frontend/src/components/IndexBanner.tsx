@@ -1,13 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AxiosError } from "axios";
+import type { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useMe } from "@/hooks/useMe";
 import { getIndexStatus, refreshUserDecks, startIndex } from "@/services";
 import { loginUrl } from "@/services/auth";
+import { queryKeys } from "@/services/queryKeys";
 import { Button } from "./ui/button";
 
 const POLL_MS = 3000;
+
+const formatTime = (epochSeconds: number) =>
+  new Date(epochSeconds * 1000).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 export function IndexBanner({
   userName,
@@ -22,7 +29,7 @@ export function IndexBanner({
 }) {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
-  const key = ["moxfield-index", userName.toLowerCase()];
+  const key = queryKeys.moxfieldIndex(userName);
   const { data: status } = useQuery({
     queryKey: key,
     queryFn: () => getIndexStatus(userName),
@@ -36,36 +43,48 @@ export function IndexBanner({
     onError: (
       e: AxiosError<{ detail?: { locked_until?: number } | string }>,
     ) => {
+      const status = e.response?.status;
       const detail = e.response?.data?.detail;
-      if (e.response?.status === 409 && typeof detail === "object") {
+      if (status === 409) {
         queryClient.invalidateQueries({ queryKey: key });
+        const until =
+          typeof detail === "object" ? detail?.locked_until : undefined;
+        toast.error(
+          until
+            ? `Indexing is on cooldown until ${formatTime(until)}`
+            : "Indexing is on cooldown",
+        );
+      } else if (status === 429) {
+        toast.error("Too many indexing jobs running, try again soon");
+      } else {
+        toast.error("Couldn't start indexing");
       }
-      toast.error("Couldn't start indexing");
     },
   });
 
   useQuery({
-    queryKey: ["moxfield-refresh", userName.toLowerCase()],
+    queryKey: queryKeys.moxfieldRefresh(userName),
     queryFn: async () => {
       const result = await refreshUserDecks(userName);
       if (result.changed || result.new) {
         queryClient.invalidateQueries({ queryKey: key });
-        queryClient.invalidateQueries({ queryKey: ["moxfield-decks"] });
+        queryClient.invalidateQueries({ queryKey: queryKeys.moxfieldDecks });
       }
       return result;
     },
-    enabled: !!me,
-    staleTime: 5 * 60 * 1000,
+    enabled: !!me && sorting && !!status?.enabled,
+    staleTime: (q) => Math.max(60_000, (q.state.data?.retry_after ?? 0) * 1000),
     retry: false,
   });
 
   const running = status?.status === "running";
-  const finished = status?.status === "done";
+  const previousStatus = useRef(status?.status);
   useEffect(() => {
-    if (finished) {
-      queryClient.invalidateQueries({ queryKey: ["moxfield-decks"] });
+    if (previousStatus.current === "running" && status?.status === "done") {
+      queryClient.invalidateQueries({ queryKey: queryKeys.moxfieldDecks });
     }
-  }, [finished, queryClient]);
+    previousStatus.current = status?.status;
+  }, [status?.status, queryClient]);
 
   const capped =
     considered != null && totalAvailable != null && totalAvailable > considered;
@@ -73,10 +92,7 @@ export function IndexBanner({
   if (!sorting || !status?.enabled || (!capped && !pending)) return null;
 
   const lockedUntil = status.locked_until
-    ? new Date(status.locked_until * 1000).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit",
-      })
+    ? formatTime(status.locked_until)
     : null;
 
   return (

@@ -78,14 +78,19 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   const add1Count = countLegal(allCombos?.almostIncluded, showIllegal);
   const comboData =
     activeTab === "add-1" ? allCombos?.almostIncluded : allCombos?.included;
-  const { filter, setFilter, filteredCombos, groupedByMissing } =
-    useFilteredCombos({
-      deckData,
-      combos: comboData ?? [],
-      format,
-      showIllegal: activeTab === "add-1" && showIllegal,
-      expandTemplates: activeTab === "add-1",
-    });
+  const {
+    filter,
+    setFilter,
+    filteredCombos,
+    groupedByMissing,
+    templateTruncatedAt,
+  } = useFilteredCombos({
+    deckData,
+    combos: comboData ?? [],
+    format,
+    showIllegal: activeTab === "add-1" && showIllegal,
+    expandTemplates: activeTab === "add-1",
+  });
   const noCombos = !comboData?.length;
   const noFilteredCombos = filteredCombos.length < 1;
   const [searchViewMode, setSearchViewMode] = useState<ViewMode>(
@@ -195,6 +200,12 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
             />
           )}
 
+          {activeTab === "add-1" && templateTruncatedAt != null && (
+            <p className="text-sm text-zinc-400">
+              Showing the first {templateTruncatedAt} matches for a catch-all
+              slot
+            </p>
+          )}
           {activeTab === "add-1" && groupedByMissing && (
             <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
           )}

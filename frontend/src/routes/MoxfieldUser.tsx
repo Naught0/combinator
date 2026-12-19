@@ -1,3 +1,8 @@
+import { useMe } from "@/hooks/useMe";
+import { loginUrl } from "@/services/auth";
+import { queryKeys } from "@/services/queryKeys";
+import { findDeckFilter } from "@/UserDeck/Filters/deckFilters";
+import { Button } from "@/components/ui/button";
 import { getMoxfieldUserData, getMoxfieldUserExists } from "@/services";
 import { UserDeckFilters, UserDecksContainer } from "@/UserDeck";
 import { useQuery } from "@tanstack/react-query";
@@ -18,6 +23,14 @@ import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 export function MoxfieldUser() {
   const { userName } = useParams<{ userName: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { data: me, isLoading: meLoading } = useMe();
+
+  // A shared link may carry a sort only logged-in users can use.
+  const requestParams = Object.fromEntries(searchParams);
+  const sortFilter = findDeckFilter(searchParams.get("sortType"));
+  if (sortFilter?.requiresLogin && !me) delete requestParams.sortType;
+  const sorting = !!findDeckFilter(requestParams.sortType ?? null)
+    ?.requiresIndex;
 
   const {
     isLoading: existsLoading,
@@ -33,25 +46,27 @@ export function MoxfieldUser() {
       error.response?.status !== 404 && failureCount < 2,
     retryDelay: 500,
   });
-  const { data, isLoading, isError } = useQuery<
+  const { data, isLoading, error, refetch, isRefetching } = useQuery<
     MoxfieldDecksResults,
     AxiosError
   >({
     queryKey: [
-      "moxfield-decks",
+      ...queryKeys.moxfieldDecks,
       {
         userName,
         searchParams: removeDefaultParams(
-          new URLSearchParams(Object.fromEntries(searchParams)),
+          new URLSearchParams(requestParams),
         ).toString(),
       },
     ], // TODO: Make this less icky
     queryFn: () =>
       getMoxfieldUserData({
-        ...Object.fromEntries(searchParams),
+        ...requestParams,
         authorUserNames: [userName!],
       }),
-    enabled: userNameExists,
+    enabled: userNameExists && !meLoading,
+    retry: (failureCount, e) =>
+      ![401, 404].includes(e.response?.status ?? 0) && failureCount < 1,
   });
   const [totalPages, setTotalPages] = useState(data?.totalPages ?? 1);
   useEffect(() => {
@@ -107,9 +122,7 @@ export function MoxfieldUser() {
           userName={userName}
           considered={data?.considered}
           totalAvailable={data?.totalAvailable}
-          sorting={["combos", "bracket"].includes(
-            searchParams.get("sortType") ?? "",
-          )}
+          sorting={sorting}
         />
       )}
       <UserDecksContainer
@@ -117,16 +130,14 @@ export function MoxfieldUser() {
         decks={data?.data}
         loading={isLoading}
       />
-      {isError && (
-        <div className="rounded-xl border border-zinc-700 bg-zinc-800/80 p-6 text-center">
-          <p className="font-serif text-xl font-bold md:text-2xl">
-            No decks found
-          </p>
-          <p className="text-sm text-zinc-400 md:text-base">
-            Make sure your decks are public on Moxfield
-          </p>
-        </div>
+      {error && (
+        <DeckListMessage
+          status={error.response?.status}
+          onRetry={() => refetch()}
+          retrying={isRefetching}
+        />
       )}
+      {!error && data && data.data.length === 0 && <NoDecks />}
       <div className="m-auto mt-2 flex w-fit items-center justify-center rounded-full border border-zinc-700 bg-zinc-950/60 p-1">
         <Paginate
           pageIndex={(data?.pageNumber ?? 1) - 1}
@@ -141,5 +152,57 @@ export function MoxfieldUser() {
         />
       </div>
     </div>
+  );
+}
+
+function Notice({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-6 text-center">
+      <p className="font-serif text-xl font-bold md:text-2xl">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+function NoDecks() {
+  return (
+    <Notice title="No decks found">
+      <p className="text-sm text-zinc-400 md:text-base">
+        Make sure your decks are public on Moxfield
+      </p>
+    </Notice>
+  );
+}
+
+function DeckListMessage({
+  status,
+  onRetry,
+  retrying,
+}: {
+  status?: number;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  if (status === 404) return <NoDecks />;
+  if (status === 401)
+    return (
+      <Notice title="Log in to see these decks">
+        <Button size="sm" onClick={() => window.location.assign(loginUrl)}>
+          Log in with Discord
+        </Button>
+      </Notice>
+    );
+  return (
+    <Notice title="Couldn't load decks, try again">
+      <Button size="sm" disabled={retrying} onClick={onRetry}>
+        Retry
+      </Button>
+    </Notice>
   );
 }

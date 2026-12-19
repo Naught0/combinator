@@ -21,7 +21,6 @@ from app.util import iso_utc
 
 router = APIRouter(prefix="/api/auth")
 
-STATE_COOKIE = "oauth_state"
 DISCORD_API = "https://discord.com/api"
 IS_DEV = const.IS_DEV
 
@@ -47,6 +46,11 @@ def _avatar_url(discord_id: str, avatar: Optional[str]) -> Optional[str]:
 def discord_login():
     _require_enabled()
     state = secrets.token_urlsafe(24)
+    now = int(time.time())
+    db.execute("DELETE FROM oauth_states WHERE expires_at < ?", (now,))
+    db.execute(
+        "INSERT INTO oauth_states (state, expires_at) VALUES (?, ?)", (state, now + 600)
+    )
     query = urlencode(
         {
             "client_id": const.DISCORD_CLIENT_ID,
@@ -56,16 +60,7 @@ def discord_login():
             "state": state,
         }
     )
-    resp = RedirectResponse(f"{DISCORD_API}/oauth2/authorize?{query}")
-    resp.set_cookie(
-        STATE_COOKIE,
-        serializer("oauth-state").dumps(state),
-        max_age=600,
-        httponly=True,
-        secure=not IS_DEV,
-        samesite="lax",
-    )
-    return resp
+    return RedirectResponse(f"{DISCORD_API}/oauth2/authorize?{query}")
 
 
 @router.get("/discord/callback")
@@ -75,12 +70,12 @@ def discord_callback(
     _require_enabled()
     if error:
         return RedirectResponse(f"{const.FRONTEND_URL}/?login=failed")
-    raw = request.cookies.get(STATE_COOKIE)
-    try:
-        expected = serializer("oauth-state").loads(raw) if raw else None
-    except BadSignature:
-        expected = None
-    if not code or not expected or not secrets.compare_digest(expected.encode(), state.encode()):
+    # State is stored server-side (single use) so the check doesn't depend on a
+    # browser cookie surviving the round trip through Discord.
+    row = db.fetch_one("SELECT expires_at FROM oauth_states WHERE state = ?", (state,)) if state else None
+    if row:
+        db.execute("DELETE FROM oauth_states WHERE state = ?", (state,))
+    if not code or not row or row[0] < int(time.time()):
         raise HTTPException(status_code=400, detail="Invalid OAuth state")
 
     failed = RedirectResponse(f"{const.FRONTEND_URL}/?login=failed")
@@ -114,7 +109,6 @@ def discord_callback(
     )
     if existing and existing[0]:
         resp = RedirectResponse(f"{const.FRONTEND_URL}/?login=deleted")
-        resp.delete_cookie(STATE_COOKIE)
         return resp
 
     db.execute(
@@ -140,7 +134,6 @@ def discord_callback(
         secure=not IS_DEV,
         samesite="lax",
     )
-    resp.delete_cookie(STATE_COOKIE)
     return resp
 
 

@@ -212,7 +212,16 @@ def _cache_m1(d: Database) -> None:
 
 
 # Append only: a migration that has run on any database must never be edited.
-MAIN_MIGRATIONS = [_main_m1]
+def _main_m2(d: Database) -> None:
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS oauth_states (
+            state TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL
+        )"""
+    )
+
+
+MAIN_MIGRATIONS = [_main_m1, _main_m2]
 CACHE_MIGRATIONS = [_cache_m1]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)

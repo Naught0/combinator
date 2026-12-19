@@ -38,19 +38,24 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts |
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
+| `user_decks` | a user's deck list entries as Moxfield returned them (the catalog), filled by the scan and by the change check |
 
 - `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
   it first with an "Updating" spinner while the live request runs.
 - `POST /api/user/moxfield/{user}/refresh` is the cheap change check: one search
   request, stopping at the first deck we already know is current.
 - The scan (`deck_index_jobs`) only runs when a logged in user asks for it.
+- Combo sorting reads the whole stored catalog from `user_decks` plus counts from
+  `deck_meta` once a scan has finished, with no Moxfield request and no 100 deck
+  cap. A title/card search or bracket range still goes to Moxfield.
+- (Before a scan finishes, combo sorting falls back to the first 100 decks from Moxfield.)
 - Combo sorting reads stored counts from `deck_meta`. Bracket sorting is done by
   Moxfield (`sortType=deckBracket`).
 
 ## Gaps against the intent
 
-1. A user's deck list (`POST /api/user`) goes to Moxfield on every request. Only
-   the combo sort keeps an in-memory list, for five minutes.
+1. A user's deck list for Moxfield-sorted queries (`POST /api/user`) still goes to
+   Moxfield on every request. Only combo sorting is served from the stored catalog.
 2. ~~Combo snapshots expire after 7 days.~~ Fixed: a snapshot a deck still uses
    is kept.
 3. The user page shows nothing until the list request returns. It should render

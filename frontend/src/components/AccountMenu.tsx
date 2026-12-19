@@ -1,45 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useOnclickOutside from "react-cool-onclickoutside";
 import { FaDiscord } from "react-icons/fa";
 import { toast } from "sonner";
 import { useMe } from "../hooks/useMe";
 import { loginUrl, logout } from "../services/auth";
-
-export function Avatar({
-  url,
-  name,
-  className = "h-10 w-10",
-}: {
-  url: string | null;
-  name: string;
-  className?: string;
-}) {
-  if (url)
-    return (
-      <img
-        src={url}
-        alt=""
-        className={`${className} rounded-full object-cover`}
-      />
-    );
-  return (
-    <span
-      className={`${className} flex items-center justify-center rounded-full bg-matisse-600 font-semibold uppercase text-zinc-50`}
-    >
-      {name.charAt(0)}
-    </span>
-  );
-}
+import { Avatar } from "./Avatar";
 
 export function AccountMenu() {
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, isError, refetch } = useMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const ref = useOnclickOutside(() => setOpen(false));
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const logoutMutation = useMutation({
+    mutationFn: () => logout(queryClient),
+    onSuccess: () => navigate("/"),
+    onError: () => toast.error("Couldn't log out"),
+  });
 
   useEffect(() => {
     const login = params.get("login");
@@ -53,12 +35,26 @@ export function AccountMenu() {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
   if (isLoading) return null;
+
+  if (isError)
+    return (
+      <button
+        onClick={() => refetch()}
+        className="flex h-11 items-center gap-2 rounded-full border border-zinc-700 bg-zinc-800 px-4 text-sm text-zinc-200 transition-colors hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+      >
+        Couldn&apos;t load account. Retry
+      </button>
+    );
 
   if (!me)
     return (
@@ -78,9 +74,10 @@ export function AccountMenu() {
   return (
     <div ref={ref} className="relative">
       <button
+        ref={triggerRef}
         aria-label="Account menu"
-        aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
         className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 p-0.5 transition-colors hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
       >
@@ -92,7 +89,7 @@ export function AccountMenu() {
       </button>
       {open && (
         <div
-          role="menu"
+          id={menuId}
           className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800 shadow-xl"
         >
           <div className="border-b border-zinc-700 px-4 py-3">
@@ -102,7 +99,6 @@ export function AccountMenu() {
             </p>
           </div>
           <Link
-            role="menuitem"
             to="/account"
             className={itemClass}
             onClick={() => setOpen(false)}
@@ -110,7 +106,6 @@ export function AccountMenu() {
             Account
           </Link>
           <button
-            role="menuitem"
             className={itemClass}
             onClick={async () => {
               setOpen(false);

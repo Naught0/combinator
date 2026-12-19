@@ -1,46 +1,64 @@
 import { useEffect, useRef } from "react";
-import { useAtom } from "jotai";
+import { useStore } from "jotai";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-  deckUrlHistoryAtom,
+  historyAtoms,
   MAX_ENTRIES,
-  usernameHistoryAtom,
+  type LocalHistoryKind,
 } from "./useInputHistory";
 import { useMe } from "./useMe";
 import { getHistory, putHistory } from "../services/history";
+import { queryKeys } from "../services/queryKeys";
 
+const kinds = Object.keys(historyAtoms) as LocalHistoryKind[];
+
+/** On login: push local-only entries to the server once, then make the server
+ * list authoritative for the local mirrors. */
 export function useHistorySync() {
   const { data: me } = useMe();
-  const [usernames, setUsernames] = useAtom(usernameHistoryAtom);
-  const [urls, setUrls] = useAtom(deckUrlHistoryAtom);
+  const store = useStore();
+  const queryClient = useQueryClient();
   const userId = me?.id;
   const previousUser = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (previousUser.current !== undefined && userId !== previousUser.current) {
-      setUsernames([]);
-      setUrls([]);
+      kinds.forEach((k) => store.set(historyAtoms[k], []));
     }
     previousUser.current = userId;
     if (userId === undefined) return;
     let cancelled = false;
     (async () => {
-      const server = await getHistory();
+      let server = await getHistory();
       if (cancelled) return;
-      const merge = (
-        kind: "user" | "url",
-        local: string[],
-        set: (v: string[]) => void,
-      ) => {
-        const remote = server
-          .filter((e) => e.kind === kind)
-          .map((e) => e.value);
-        set([...new Set([...remote, ...local])].slice(0, MAX_ENTRIES));
-        local
-          .filter((v) => !remote.includes(v))
-          .forEach((value) => putHistory({ kind, value }).catch(() => {}));
-      };
-      merge("user", usernames, setUsernames);
-      merge("url", urls, setUrls);
+      let pushed = false;
+      for (const kind of kinds) {
+        const remote = new Set(
+          server.filter((e) => e.kind === kind).map((e) => e.value),
+        );
+        // local lists are newest-first; PUT oldest first so newest ends up latest
+        const localOnly = store
+          .get(historyAtoms[kind])
+          .filter((v) => !remote.has(v))
+          .reverse();
+        for (const value of localOnly) {
+          await putHistory({ kind, value });
+          pushed = true;
+          if (cancelled) return;
+        }
+      }
+      if (pushed) server = await getHistory();
+      if (cancelled) return;
+      for (const kind of kinds) {
+        store.set(
+          historyAtoms[kind],
+          server
+            .filter((e) => e.kind === kind)
+            .map((e) => e.value)
+            .slice(0, MAX_ENTRIES),
+        );
+      }
+      queryClient.setQueryData(queryKeys.history, server);
     })().catch(() => {});
     return () => {
       cancelled = true;

@@ -1,9 +1,10 @@
-import type { AxiosError } from "axios";
-import { cachedClient } from "./cachedRequest";
+import { API_URL, client as cachedClient, isHttpStatus } from "./api";
+
+const seg = encodeURIComponent;
 
 export const getMoxfieldUserExists = async (userName: string) => {
-  await cachedClient.head<boolean>(
-    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/exists`,
+  await cachedClient.head(
+    `${API_URL}/api/user/moxfield/${seg(userName)}/exists`,
   );
   return true;
 };
@@ -12,7 +13,7 @@ export const getMoxfieldUserData = async (
   body: Record<string, string | string[]>,
 ) => {
   const { data } = await cachedClient.post<MoxfieldDecksResults>(
-    import.meta.env.VITE_API_URL + "/api/user",
+    API_URL + "/api/user",
     body,
   );
   return data;
@@ -20,14 +21,14 @@ export const getMoxfieldUserData = async (
 
 export const getDeckById = async (source: DeckSource, id: string) => {
   const { data } = await cachedClient.get<DeckData>(
-    `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}`,
+    `${API_URL}/api/deck/${seg(source)}/${seg(id)}`,
   );
   return data;
 };
 
 export const parseDeckUrl = async (url: string): Promise<DeckData> => {
   const { data } = await cachedClient.get<DeckData>(
-    import.meta.env.VITE_API_URL + "/api/deck/parse_url",
+    API_URL + "/api/deck/parse_url",
     {
       params: { url },
     },
@@ -45,7 +46,7 @@ export const getComboData = async (json: {
   commanders: Card[];
 }): Promise<Results> => {
   const { data } = await cachedClient.post<Results>(
-    import.meta.env.VITE_API_URL + "/api/combo",
+    API_URL + "/api/combo",
     json,
     {
       headers: { "Content-Type": "application/json" },
@@ -56,7 +57,7 @@ export const getComboData = async (json: {
 
 export const getCardData = async (cards: string[]): Promise<CardResponse> => {
   const { data } = await cachedClient.post<CardResponse>(
-    import.meta.env.VITE_API_URL + "/api/card/search",
+    API_URL + "/api/card/search",
     { cards },
     {
       headers: { "Content-Type": "application/json" },
@@ -75,22 +76,20 @@ export const postDeckMeta = async (
     game_changer_count: number;
     hash: string;
     cached: boolean;
-  }>(
-    `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}/meta`,
-    { sig },
-    { withCredentials: true },
-  );
+  }>(`${API_URL}/api/deck/${seg(source)}/${seg(id)}/meta`, { sig });
   return data;
 };
 
-export const getStoredCombos = async (hash: string): Promise<Results | null> => {
+export const getStoredCombos = async (
+  hash: string,
+): Promise<Results | null> => {
   try {
     const { data } = await cachedClient.get<Results>(
-      `${import.meta.env.VITE_API_URL}/api/combos/${hash}`,
+      `${API_URL}/api/combos/${seg(hash)}`,
     );
     return data;
   } catch (e) {
-    if ((e as AxiosError).response?.status === 404) return null;
+    if (isHttpStatus(e, 404)) return null;
     throw e;
   }
 };
@@ -107,16 +106,15 @@ export interface IndexStatus {
 
 export const getIndexStatus = async (userName: string) => {
   const { data } = await cachedClient.get<IndexStatus>(
-    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/index`,
+    `${API_URL}/api/user/moxfield/${seg(userName)}/index`,
   );
   return data;
 };
 
 export const startIndex = async (userName: string) => {
   const { data } = await cachedClient.post<IndexStatus>(
-    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/index`,
+    `${API_URL}/api/user/moxfield/${seg(userName)}/index`,
     null,
-    { withCredentials: true },
   );
   return data;
 };
@@ -130,9 +128,8 @@ export interface RefreshResult {
 
 export const refreshUserDecks = async (userName: string) => {
   const { data } = await cachedClient.post<RefreshResult>(
-    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/refresh`,
+    `${API_URL}/api/user/moxfield/${seg(userName)}/refresh`,
     null,
-    { withCredentials: true },
   );
   return data;
 };

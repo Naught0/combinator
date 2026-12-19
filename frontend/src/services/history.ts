@@ -1,6 +1,4 @@
-import { cachedClient } from "./cachedRequest";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL, client } from "./api";
 
 export type HistoryKind = "deck" | "user" | "url";
 
@@ -12,11 +10,8 @@ export type HistoryEntry = {
   visited_at: string;
 };
 
-export async function getHistory(kind?: HistoryKind): Promise<HistoryEntry[]> {
-  const res = await cachedClient.get<HistoryEntry[]>(
-    `${API_URL}/api/me/history`,
-    { params: kind ? { kind } : undefined, withCredentials: true },
-  );
+export async function getHistory(): Promise<HistoryEntry[]> {
+  const res = await client.get<HistoryEntry[]>(`${API_URL}/api/me/history`);
   return res.data;
 }
 
@@ -26,17 +21,14 @@ export async function putHistory(entry: {
   title?: string | null;
   source?: string | null;
 }): Promise<void> {
-  await cachedClient.put(`${API_URL}/api/me/history`, entry, {
-    withCredentials: true,
-  });
+  await client.put(`${API_URL}/api/me/history`, entry);
 }
 
 export async function deleteHistory(
   kind?: HistoryKind,
   value?: string,
 ): Promise<void> {
-  await cachedClient.delete(`${API_URL}/api/me/history`, {
+  await client.delete(`${API_URL}/api/me/history`, {
     params: { kind, value },
-    withCredentials: true,
   });
 }

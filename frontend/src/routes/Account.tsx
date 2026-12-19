@@ -1,105 +1,43 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import relativeTime from "dayjs/plugin/relativeTime";
 import { toast } from "sonner";
-import { Avatar } from "../components/AccountMenu";
+import { Avatar } from "../components/Avatar";
+import { HistoryList } from "../components/HistoryList";
 import { Button } from "../components/ui/button";
 import { useMe } from "../hooks/useMe";
 import { deleteAccount } from "../services/auth";
-import {
-  deleteHistory,
-  getHistory,
-  type HistoryEntry,
-  type HistoryKind,
-} from "../services/history";
-
-dayjs.extend(relativeTime);
-
-function HistorySection({
-  title,
-  kind,
-  entries,
-  empty,
-  render,
-}: {
-  title: string;
-  kind: HistoryKind;
-  entries: HistoryEntry[];
-  empty: string;
-  render: (e: HistoryEntry) => React.ReactNode;
-}) {
-  const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: (value?: string) => deleteHistory(kind, value),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["history"] }),
-    onError: () => toast.error("Could not update history"),
-  });
-
-  return (
-    <section className="rounded-lg border border-zinc-700 bg-zinc-800 p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {entries.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => mutation.mutate(undefined)}
-          >
-            Clear
-          </Button>
-        )}
-      </div>
-      {entries.length === 0 ? (
-        <p className="text-sm text-zinc-400">{empty}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-zinc-700">
-          {entries.map((e) => (
-            <li key={e.value} className="flex items-center gap-3 py-2">
-              <div className="min-w-0 flex-grow">{render(e)}</div>
-              <span className="shrink-0 text-xs text-zinc-400">
-                {dayjs(e.visited_at).fromNow()}
-              </span>
-              <button
-                aria-label={`Remove ${e.title ?? e.value}`}
-                className="shrink-0 rounded px-2 text-zinc-400 hover:bg-zinc-700 hover:text-white"
-                onClick={() => mutation.mutate(e.value)}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+import { queryKeys } from "../services/queryKeys";
 
 export function Account() {
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, isError, refetch } = useMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && !me) navigate("/", { replace: true });
-  }, [isLoading, me, navigate]);
-
-  const { data: history = [] } = useQuery({
-    queryKey: ["history"],
-    queryFn: () => getHistory(),
-    enabled: !!me,
-  });
+    if (!isLoading && !isError && !me) navigate("/", { replace: true });
+  }, [isLoading, isError, me, navigate]);
 
   const removeAccount = useMutation({
     mutationFn: () => deleteAccount(queryClient),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["history"] });
+      queryClient.removeQueries({ queryKey: queryKeys.history });
       navigate("/");
     },
     onError: () => toast.error("Could not delete account"),
   });
+
+  if (isError)
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <p>Couldn&apos;t load your account.</p>
+        <Button size="sm" onClick={() => refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
 
   if (!me) return null;
 
@@ -119,10 +57,9 @@ export function Account() {
         </div>
       </section>
 
-      <HistorySection
+      <HistoryList
         title="Deck history"
         kind="deck"
-        entries={history.filter((e) => e.kind === "deck")}
         empty="No decks viewed yet."
         render={(e) => (
           <Link
@@ -133,10 +70,9 @@ export function Account() {
           </Link>
         )}
       />
-      <HistorySection
+      <HistoryList
         title="Moxfield users searched"
         kind="user"
-        entries={history.filter((e) => e.kind === "user")}
         empty="No searches yet."
         render={(e) => (
           <Link
@@ -147,10 +83,9 @@ export function Account() {
           </Link>
         )}
       />
-      <HistorySection
+      <HistoryList
         title="Deck URLs pasted"
         kind="url"
-        entries={history.filter((e) => e.kind === "url")}
         empty="No pasted URLs yet."
         render={(e) => <span className="block truncate">{e.value}</span>}
       />

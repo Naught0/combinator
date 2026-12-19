@@ -1,5 +1,5 @@
 import { useMe } from "@/hooks/useMe";
-import { loginUrl } from "@/services/auth";
+import { getLoginUrl } from "@/services/auth";
 import { queryKeys } from "@/services/queryKeys";
 import { findDeckFilter } from "@/UserDeck/Filters/deckFilters";
 import { Button } from "@/components/ui/button";
@@ -200,7 +200,7 @@ function DeckListMessage({
   if (status === 401)
     return (
       <Notice title="Log in to see these decks">
-        <Button size="sm" onClick={() => window.location.assign(loginUrl)}>
+        <Button size="sm" onClick={() => window.location.assign(getLoginUrl())}>
           Log in with Discord
         </Button>
       </Notice>

@@ -9,7 +9,11 @@ export type Me = {
   created_at: string;
 };
 
-export const loginUrl = `${API_URL}/api/auth/discord/login`;
+/** Login link that brings the user back to the page they are on. */
+export const getLoginUrl = () => {
+  const here = window.location.pathname + window.location.search;
+  return `${API_URL}/api/auth/discord/login?next=${encodeURIComponent(here)}`;
+};
 
 export async function getMe(): Promise<Me | null> {
   try {

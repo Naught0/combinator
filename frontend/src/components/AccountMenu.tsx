@@ -7,7 +7,7 @@ import { faGear } from "@fortawesome/free-solid-svg-icons";
 import { FaDiscord } from "react-icons/fa";
 import { toast } from "sonner";
 import { useMe } from "../hooks/useMe";
-import { loginUrl, logout } from "../services/auth";
+import { getLoginUrl, logout } from "../services/auth";
 import { SettingsDialog } from "../SettingsDialog";
 import { Avatar } from "./Avatar";
 
@@ -106,7 +106,7 @@ export function AccountMenu() {
             </>
           ) : (
             <a
-              href={loginUrl}
+              href={getLoginUrl()}
               className={`${itemClass} flex items-center gap-2 text-white`}
             >
               <FaDiscord className="h-4 w-4 text-[#7983f5]" aria-hidden />

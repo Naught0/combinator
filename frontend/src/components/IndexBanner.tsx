@@ -4,7 +4,7 @@ import type { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useMe } from "@/hooks/useMe";
 import { getIndexStatus, refreshUserDecks, startIndex } from "@/services";
-import { loginUrl } from "@/services/auth";
+import { getLoginUrl } from "@/services/auth";
 import { queryKeys } from "@/services/queryKeys";
 import { Button } from "./ui/button";
 
@@ -194,7 +194,7 @@ export function IndexBanner({
                 : "Re-index changed decks"}
         </Button>
       ) : (
-        <Button size="sm" onClick={() => window.location.assign(loginUrl)}>
+        <Button size="sm" onClick={() => window.location.assign(getLoginUrl())}>
           Log in to scan all decks
         </Button>
       )}

@@ -33,6 +33,9 @@ interface Deck {
   sideboardCount: number;
   maybeboardCount: number;
   hubNames: string[];
+  bracket?: number | null;
+  autoBracket?: number | null;
+  combo_count?: number | null;
 }
 
 interface MoxfieldDecksResults {

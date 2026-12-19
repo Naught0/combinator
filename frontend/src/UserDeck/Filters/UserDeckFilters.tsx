@@ -8,6 +8,7 @@ import { defaultFormValues } from "@/UserDeckFilterForm";
 import { SyncInput } from "@/sync-to-url/SyncInput";
 import { SyncSelect } from "@/sync-to-url/SyncSelect";
 import { useSearchParams } from "react-router";
+import { useMe } from "@/hooks/useMe";
 import { removeDefaultParams } from "../hooks/useRemoveDefaultParams";
 
 function Field({
@@ -36,6 +37,7 @@ export const UserDeckFilters = ({
   formats: { value: Format; display: string }[];
 }) => {
   const [params, setParams] = useSearchParams();
+  const { data: me } = useMe();
   const sortDirection =
     params.get("sortDirection") ?? defaultFormValues.sortDirection;
 
@@ -83,11 +85,13 @@ export const UserDeckFilters = ({
             name="sortType"
             defaultValue={defaultFormValues.sortType}
           >
-            {deckFilters.map((f) => (
-              <SelectItem key={f.key} value={f.key}>
-                {f.display}
-              </SelectItem>
-            ))}
+            {deckFilters
+              .filter((f) => !f.requiresLogin || me)
+              .map((f) => (
+                <SelectItem key={f.key} value={f.key}>
+                  {f.display}
+                </SelectItem>
+              ))}
           </SyncSelect>
 
           <Button

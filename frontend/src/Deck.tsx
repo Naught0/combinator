@@ -52,6 +52,16 @@ export const Deck: FC<Props> = ({ deck }) => {
             )}
             {deck.isLegal ? "Legal" : "Not legal"}
           </Badge>
+          {!!(deck.bracket || deck.autoBracket) && (
+            <Badge title={"Commander bracket"}>
+              Bracket {deck.bracket || deck.autoBracket}
+            </Badge>
+          )}
+          {deck.combo_count != null && (
+            <Badge title={"# combos in deck"}>
+              {deck.combo_count} {deck.combo_count === 1 ? "combo" : "combos"}
+            </Badge>
+          )}
           <Badge title={"Last updated"}>
             <IconText icon={faCalendarDays}>
               {new Date(deck.lastUpdatedAtUtc).toLocaleDateString(undefined, {

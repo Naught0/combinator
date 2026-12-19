@@ -41,8 +41,7 @@ function ComboCardHeading({
   card: Partial<DeckCard> & { name: string };
   isHoverable?: boolean;
 }) {
-  const className =
-    "text-center w-full md:w-fit font-serif text-xl font-bold md:text-left";
+  const className = "font-serif text-xl font-bold";
   return isHoverable ? (
     <HoverableCard
       cardName={card.name}
@@ -100,7 +99,7 @@ export const Combo = memo(function Combo({
         className,
       )}
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-start">
         {missingCard && (
           <ComboCardHeading
             card={{ name: missingCard }}
@@ -108,7 +107,10 @@ export const Combo = memo(function Combo({
           />
         )}
         {deckCards.map((c, idx) => (
-          <div className="inline-flex w-fit items-center gap-2" key={c.id}>
+          <div
+            className="inline-flex items-center gap-2 whitespace-nowrap"
+            key={c.id}
+          >
             {(idx !== 0 || !!missingCard) && (
               <FontAwesomeIcon
                 icon={faPlus}

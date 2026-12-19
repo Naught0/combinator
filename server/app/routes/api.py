@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app import db
 from app.auth import get_optional_user
+from app.errors import deck_load_error
 from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
 from app.const import USER_AGENT
 from app.logs import logger
@@ -52,7 +53,7 @@ def read_deck(source: Source, deck_id: str):
     except Exception as e:
         sentry_sdk.capture_exception()
         logger.exception(f"Error reading deck {source}/{deck_id}")
-        return Response("Deck not found", 404)
+        raise deck_load_error(e)
 
 
 @router.get("/deck/parse_url")
@@ -83,15 +84,17 @@ def deck_search(url: str):
         logger.warning(f"Unknown source for URL: {url}")
         return Response("Unknown source", 404)
 
-    deck_id = parse_id_from_url(source, url)
-
     try:
         deck_id = parse_id_from_url(source, url)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+    try:
         deck = get_deck(source, deck_id)
     except Exception as e:
         sentry_sdk.capture_exception()
         logger.exception(f"Error searching deck {source}/{deck_id}")
-        raise HTTPException(status_code=404, detail="Deck not found")
+        raise deck_load_error(e)
 
     return deck
 

@@ -1,5 +1,5 @@
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 
 import requests
@@ -7,7 +7,7 @@ import requests
 from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import Deck
-from app.util import normalize_format
+from app.util import normalize_format, parse_utc
 from app.sources.moxfield import limiter
 from app import db
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
@@ -16,14 +16,8 @@ MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
 
 
 def get_moxfield_deck(deck_id: str) -> Deck:
-    _throttle()
-    resp = requests.get(
-        MOXFIELD_BASE_URL.format(deck_id),
-        headers={"User-Agent": USER_AGENT},
-        timeout=15,
-    )
-    resp.raise_for_status()
-    resp = resp.json()
+    resp = _get_json(MOXFIELD_BASE_URL.format(deck_id), headers={"User-Agent": USER_AGENT})
+    main = resp.get("main") or {}
     return Deck(
         id=deck_id,
         source="moxfield",
@@ -31,16 +25,16 @@ def get_moxfield_deck(deck_id: str) -> Deck:
             "name": resp.get("name"),
             "author": resp["createdByUser"]["userName"],
             "url": resp["publicUrl"],
-            "colors": [x.lower() for x in resp["main"]["colors"]],
+            "colors": [x.lower() for x in main.get("colors", [])],
             "format": normalize_format(resp.get("format")),
         },
         cards=list(
             set(
                 [
-                    resp["main"]["name"],
-                    *resp["mainboard"].keys(),
+                    *([main["name"]] if main.get("name") else []),
+                    *(resp.get("mainboard") or {}).keys(),
                     # TODO: Only add sideboard for non-EDH
-                    *resp["sideboard"].keys(),
+                    *(resp.get("sideboard") or {}).keys(),
                 ]
             )
         ),
@@ -60,6 +54,27 @@ def _throttle() -> None:
 
 class NoDecksFoundError(MoxfieldError):
     pass
+
+
+class MoxfieldNotFoundError(MoxfieldError):
+    pass
+
+
+def _get_json(url: str, **kwargs) -> dict:
+    """Throttled GET returning JSON; every failure becomes a MoxfieldError."""
+    _throttle()
+    try:
+        resp = requests.get(url, timeout=15, **kwargs)
+    except requests.RequestException as e:
+        raise MoxfieldError(f"Could not reach Moxfield: {e}") from e
+    if resp.status_code == 404:
+        raise MoxfieldNotFoundError(url)
+    if not resp.ok:
+        raise MoxfieldError(f"Moxfield returned {resp.status_code}")
+    try:
+        return resp.json()
+    except ValueError as e:
+        raise MoxfieldError("Moxfield returned invalid JSON") from e
 
 
 def moxfield_user_exists(user_name: str) -> bool:
@@ -85,17 +100,20 @@ def moxfield_user_exists(user_name: str) -> bool:
 
 
 def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
-    _throttle()
-    resp = requests.get(
-        "https://api2.moxfield.com/v2/decks/search",
-        params=params.model_dump(by_alias=True, exclude_none=True),
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-        },
-        timeout=15,
-    )
-    data = UserDecksResponse(**resp.json())
+    try:
+        payload = _get_json(
+            "https://api2.moxfield.com/v2/decks/search",
+            params=params.model_dump(by_alias=True, exclude_none=True),
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": USER_AGENT,
+            },
+        )
+        data = UserDecksResponse(**payload)
+    except MoxfieldNotFoundError as e:
+        raise NoDecksFoundError() from e
+    except ValueError as e:
+        raise MoxfieldError("Unexpected Moxfield response") from e
 
     if data.total_results == 0:
         if params.page_number == 1:
@@ -158,11 +176,6 @@ def invalidate_user_list_cache(user_name: str) -> None:
         _deck_list_cache.pop(key, None)
 
 
-def _parse_ts(ts: str) -> datetime:
-    parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
-
-
 def iter_user_decks_by_update(user_name: str, max_decks: int = 1000):
     """Yield a user's decks newest-update first, one search request per 100 decks.
 
@@ -188,7 +201,7 @@ def iter_user_decks_by_update(user_name: str, max_decks: int = 1000):
             return
         for deck in data.data:
             try:
-                current = _parse_ts(deck.last_updated_at_utc)
+                current = parse_utc(deck.last_updated_at_utc)
             except ValueError:
                 ordered = False
             else:

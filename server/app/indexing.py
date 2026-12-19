@@ -14,6 +14,9 @@ INDEX_MAX_DECKS = 1000
 SECONDS_BETWEEN_DECKS = 2.0
 LOCK_SECONDS = 60 * 60
 STALE_HEARTBEAT_S = 5 * 60
+INDEX_VALID_S = 24 * 60 * 60
+MAX_RUNNING_JOBS = 2
+FAILED_RETRY_S = 60
 
 _acquire_lock = threading.Lock()
 
@@ -43,8 +46,26 @@ def get_job(user_name: str) -> Optional[dict]:
 
 
 def is_fully_indexed(user_name: str) -> bool:
-    job = get_job(user_name)
-    return bool(job and job["status"] == "done")
+    try:
+        job = get_job(user_name)
+    except Exception:
+        logger.exception("Index lookup failed")
+        return False
+    return bool(
+        job
+        and job["status"] == "done"
+        and job["failed"] * 20 <= job["total"]
+        and time.time() - job["heartbeat"] < INDEX_VALID_S
+    )
+
+
+def running_jobs() -> list[tuple[str, int]]:
+    rows = db.fetch_all(
+        "SELECT user_name, requested_by FROM deck_index_jobs "
+        "WHERE status = 'running' AND heartbeat > ?",
+        (int(time.time()) - STALE_HEARTBEAT_S,),
+    )
+    return [(r[0], r[1]) for r in rows]
 
 
 def try_start(user_name: str, user_id: int) -> Optional[str]:
@@ -152,6 +173,11 @@ def _run(user_name: str, token: str) -> None:
     except Exception:
         logger.exception(f"Indexing {user_name} failed")
         try:
-            _update(user_name, token, status="failed")
+            _update(
+                user_name,
+                token,
+                status="failed",
+                locked_until=int(time.time()) + FAILED_RETRY_S,
+            )
         except Exception:
             pass

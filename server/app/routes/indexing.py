@@ -10,7 +10,10 @@ router = APIRouter(prefix="/api/user/moxfield/{user_name}/index")
 
 
 def _status(user_name: str) -> dict:
-    job = indexing.get_job(user_name) if db.is_configured() else None
+    try:
+        job = indexing.get_job(user_name) if db.is_configured() else None
+    except Exception:
+        job = None
     now = time.time()
     locked = bool(job and job["locked_until"] > now)
     return {
@@ -39,6 +42,11 @@ def start_index(user_name: str, user: dict = Depends(require_user)):
     except MoxfieldError:
         raise HTTPException(status_code=502, detail="Could not reach Moxfield")
 
+    running = indexing.running_jobs()
+    if len(running) >= indexing.MAX_RUNNING_JOBS or any(
+        by == user["id"] for _, by in running
+    ):
+        raise HTTPException(status_code=429, detail="Too many indexing jobs running")
     token = indexing.try_start(name, user["id"])
     if token is None:
         raise HTTPException(status_code=409, detail=_status(name))

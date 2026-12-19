@@ -3,12 +3,14 @@ import {
   faUpRightFromSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Link } from "react-router";
 import { Hyperlink } from "./Hyperlink";
 import { toast } from "sonner";
 import { Button } from "./components/ui/button";
 import { Badge } from "./components/ui/badge";
 import { formats } from "./util/moxfield";
 import { isCommanderFormat } from "./DeckFormat";
+import { HoverableCard } from "./HoverableCard";
 import { GameChangerBadge } from "./components/GameChangerBadge";
 import {
   Select,
@@ -23,11 +25,13 @@ export const DeckInfo = ({
   cards,
   formatEditable,
   onFormatChange,
+  ownerLink,
 }: {
   meta: DeckMeta;
   cards?: DeckCard[];
   formatEditable?: boolean;
   onFormatChange?: (format: string | null) => void;
+  ownerLink?: { to: string; label: string };
 }) => {
   const gameChangers = isCommanderFormat(meta.format)
     ? (cards ?? []).filter((c) => c.game_changer)
@@ -47,7 +51,7 @@ export const DeckInfo = ({
         <h1 className="font-serif text-3xl font-black md:text-4xl">
           {meta.name}
         </h1>
-        {(meta.format || meta.url || formatEditable) && (
+        {(meta.format || meta.url || formatEditable || ownerLink) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {formatEditable && (
               <Select
@@ -77,6 +81,14 @@ export const DeckInfo = ({
                 {meta.format.replace(/_/g, " ")}
               </Badge>
             )}
+            {ownerLink && (
+              <Link
+                to={ownerLink.to}
+                className="text-sm text-zinc-400 hover:text-zinc-200"
+              >
+                {ownerLink.label}
+              </Link>
+            )}
             {meta.url && (
               <Hyperlink
                 href={meta.url}
@@ -97,17 +109,32 @@ export const DeckInfo = ({
           )}
         </p>
         {gameChangers.length > 0 && (
-          <details className="text-sm">
-            <summary className="flex cursor-pointer items-center gap-2">
+          <section
+            aria-label="Game Changers"
+            className="flex w-full max-w-3xl flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3"
+          >
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-200">
               <GameChangerBadge />
-              Game Changers: {gameChangers.length}
-            </summary>
-            <ul className="mt-1 list-disc pl-8 text-zinc-300">
+              Game Changers
+              <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-xs text-amber-100">
+                {gameChangers.length}
+              </span>
+            </h2>
+            <ul className="flex flex-wrap gap-1.5">
               {gameChangers.map((c) => (
-                <li key={c.id}>{c.name}</li>
+                <li
+                  key={c.id}
+                  className="rounded-full border border-amber-400/30 bg-zinc-800/80 px-3 py-1 text-sm"
+                >
+                  <HoverableCard
+                    cardName={c.name}
+                    image={c.image}
+                    className="text-amber-50 no-underline decoration-transparent hover:text-white"
+                  />
+                </li>
               ))}
             </ul>
-          </details>
+          </section>
         )}
         {meta.url && (
           <Button size="sm" onClick={doShareUrl}>

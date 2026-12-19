@@ -1,7 +1,7 @@
 import { ComboContainer } from "@/ComboContainer";
 import { Error } from "@/Error";
 import { PropsWithChildren } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 export function UserDeckCombos() {
   let { source, userId, deckId } = useParams();
@@ -12,12 +12,15 @@ export function UserDeckCombos() {
 
   return (
     <Container>
-      {source === "moxfield" && (
-        <Link to={`/user/moxfield/${userId}`} className="w-fit text-base">
-          {userId}'s decks
-        </Link>
-      )}
-      <ComboContainer deckId={deckId} source={source as DeckSource} />
+      <ComboContainer
+        deckId={deckId}
+        source={source as DeckSource}
+        ownerLink={
+          source === "moxfield"
+            ? { to: `/user/moxfield/${userId}`, label: `${userId}'s decks` }
+            : undefined
+        }
+      />
     </Container>
   );
 }

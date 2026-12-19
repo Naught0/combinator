@@ -12,9 +12,11 @@ import { useMemo } from "react";
 export const ComboContainer = ({
   deckId,
   source,
+  ownerLink,
 }: {
   deckId: string;
   source: DeckSource;
+  ownerLink?: { to: string; label: string };
 }) => {
   const {
     data: deckData,
@@ -59,11 +61,10 @@ export const ComboContainer = ({
           cards={deckData?.cards}
           formatEditable={!metaFormat}
           onFormatChange={setFormat}
+          ownerLink={ownerLink}
         />
       )}
-      {effectiveDeckData && (
-        <ComboTabs deckData={effectiveDeckData} />
-      )}
+      {effectiveDeckData && <ComboTabs deckData={effectiveDeckData} />}
     </div>
   );
 };

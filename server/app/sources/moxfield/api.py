@@ -8,6 +8,7 @@ from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import Deck
 from app.util import normalize_format
+from app.sources.moxfield import limiter
 from app import db
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
 
@@ -15,6 +16,7 @@ MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
 
 
 def get_moxfield_deck(deck_id: str) -> Deck:
+    _throttle()
     resp = requests.get(
         MOXFIELD_BASE_URL.format(deck_id),
         headers={"User-Agent": USER_AGENT},
@@ -49,11 +51,19 @@ class MoxfieldError(Exception):
     pass
 
 
+def _throttle() -> None:
+    try:
+        limiter.acquire()
+    except limiter.RateLimitBusy as e:
+        raise MoxfieldError("Moxfield requests are backed up, try again shortly") from e
+
+
 class NoDecksFoundError(MoxfieldError):
     pass
 
 
 def moxfield_user_exists(user_name: str) -> bool:
+    _throttle()
     try:
         resp = requests.get(
             f"https://api2.moxfield.com/v1/users/{user_name}",
@@ -75,6 +85,7 @@ def moxfield_user_exists(user_name: str) -> bool:
 
 
 def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
+    _throttle()
     resp = requests.get(
         "https://api2.moxfield.com/v2/decks/search",
         params=params.model_dump(by_alias=True, exclude_none=True),

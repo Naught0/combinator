@@ -76,6 +76,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
       combos: comboData ?? [],
       format,
       showIllegal: activeTab === "add-1" && showIllegal,
+      expandTemplates: activeTab === "add-1",
     });
   const noCombos = !comboData?.length;
   const noFilteredCombos = filteredCombos.length < 1;

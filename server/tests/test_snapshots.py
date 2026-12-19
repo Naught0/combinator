@@ -133,3 +133,21 @@ def test_read_deck_route_stores_cache(anon, monkeypatch):
     monkeypatch.setattr(api, "get_deck", make_deck)
     assert anon.get("/api/deck/moxfield/d9").status_code == 200
     assert anon.get("/api/deck/moxfield/d9/cached").json()["hash"] == HASH
+
+
+def test_deck_cache_evicts_least_recently_used(monkeypatch):
+    from app import deck_cache
+
+    monkeypatch.setattr(deck_cache, "MAX_ROWS", 5)
+    monkeypatch.setattr(deck_cache, "EVICT_TO", 3)
+    for i in range(5):
+        db.execute(
+            "INSERT INTO deck_cache(source,deck_id,hash,meta_json,cards_json,last_used_at) "
+            "VALUES ('moxfield',?,?,?,?,datetime('now', ?))",
+            (f"d{i}", HASH, "x", "x", f"-{10 - i} minutes"),
+        )
+    db.execute("UPDATE deck_cache SET last_used_at = datetime('now') WHERE deck_id = 'd0'")
+    deck_cache.store(make_deck("moxfield", "new"))
+    kept = {r[0] for r in db.fetch_all("SELECT deck_id FROM deck_cache")}
+    assert len(kept) == 3
+    assert {"d0", "new"} <= kept

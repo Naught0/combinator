@@ -206,8 +206,14 @@ def _m3_deck_cache() -> None:
     execute("CREATE INDEX IF NOT EXISTS idx_deck_cache_fetched ON deck_cache(fetched_at)")
 
 
+def _m4_deck_cache_lru() -> None:
+    ensure_column("deck_cache", "last_used_at", "TEXT")
+    execute("UPDATE deck_cache SET last_used_at = fetched_at WHERE last_used_at IS NULL")
+    execute("CREATE INDEX IF NOT EXISTS idx_deck_cache_used ON deck_cache(last_used_at)")
+
+
 # Append only: a migration that has run on any database must never be edited.
-MIGRATIONS = [_m1_baseline, _m2_extensibility, _m3_deck_cache]
+MIGRATIONS = [_m1_baseline, _m2_extensibility, _m3_deck_cache, _m4_deck_cache_lru]
 
 
 def init_schema() -> None:

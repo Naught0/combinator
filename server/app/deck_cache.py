@@ -4,6 +4,9 @@ from app import db
 from app.logs import logger
 from app.models.api import Deck
 
+MAX_ROWS = 10_000
+EVICT_TO = int(MAX_ROWS * 0.9)
+
 
 def store(deck: Deck) -> None:
     """Keep the server-fetched deck so any later visitor gets an instant first paint."""
@@ -11,8 +14,8 @@ def store(deck: Deck) -> None:
         return
     try:
         db.execute(
-            "INSERT OR REPLACE INTO deck_cache (source, deck_id, hash, meta_json, cards_json) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO deck_cache (source, deck_id, hash, meta_json, "
+            "cards_json, last_used_at) VALUES (?, ?, ?, ?, ?, datetime('now'))",
             (
                 deck.source,
                 deck.id,
@@ -25,8 +28,21 @@ def store(deck: Deck) -> None:
             "DELETE FROM deck_cache WHERE fetched_at <= datetime('now', ?)",
             (db.SNAPSHOT_TTL,),
         )
+        evict()
     except Exception:
         logger.exception("Could not cache deck")
+
+
+def evict() -> None:
+    """Least recently used rows go first once the table passes MAX_ROWS."""
+    row = db.fetch_one("SELECT COUNT(*) FROM deck_cache")
+    if not row or row[0] <= MAX_ROWS:
+        return
+    db.execute(
+        "DELETE FROM deck_cache WHERE rowid IN "
+        "(SELECT rowid FROM deck_cache ORDER BY last_used_at ASC LIMIT ?)",
+        (row[0] - EVICT_TO,),
+    )
 
 
 def load(source: str, deck_id: str) -> Optional[dict]:
@@ -37,6 +53,14 @@ def load(source: str, deck_id: str) -> Optional[dict]:
     )
     if not row:
         return None
+    try:
+        db.execute(
+            "UPDATE deck_cache SET last_used_at = datetime('now') "
+            "WHERE source = ? AND deck_id = ?",
+            (source, deck_id),
+        )
+    except Exception:
+        logger.exception("Could not touch cached deck")
     return {
         "id": deck_id,
         "source": source,

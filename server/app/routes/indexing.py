@@ -1,5 +1,6 @@
 from app.util import USER_NAME_RE, owner_key
 import time
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -35,6 +36,7 @@ def _status(user_name: str) -> dict:
         "failed": job["failed"] if job else 0,
         "pending": pending,
         "locked_until": job["locked_until"] if locked else None,
+        "scope": job["scope"] if job else None,
         "enabled": db.is_configured(),
     }
 
@@ -45,7 +47,11 @@ def index_status(user_name: str):
 
 
 @router.post("", status_code=202)
-def start_index(user_name: str, user: dict = Depends(require_user)):
+def start_index(
+    user_name: str,
+    scope: Literal["all", "commander"] = "all",
+    user: dict = Depends(require_user),
+):
     if not db.is_configured() or not db.cache.available:
         raise HTTPException(status_code=503, detail="Database not configured")
     if not USER_NAME_RE.fullmatch(user_name):
@@ -62,7 +68,7 @@ def start_index(user_name: str, user: dict = Depends(require_user)):
         raise HTTPException(status_code=429, detail="You already have a scan running")
     if indexing.MAX_RUNNING_JOBS and len(running) >= indexing.MAX_RUNNING_JOBS:
         raise HTTPException(status_code=429, detail="Indexing is busy, try again soon")
-    token = indexing.try_start(name, user["id"])
+    token = indexing.try_start(name, user["id"], scope)
     if token is None:
         raise HTTPException(status_code=409, detail=_status(name))
     indexing.start_in_background(name, token)

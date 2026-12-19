@@ -39,7 +39,9 @@ JOB_COLS = (
     "heartbeat",
     "locked_until",
     "requested_by",
+    "scope",
 )
+SCOPES = ("all", "commander")
 
 
 def get_job(user_name: str) -> Optional[dict]:
@@ -111,20 +113,23 @@ def running_jobs() -> list[tuple[str, int]]:
     return [(r[0], r[1]) for r in rows]
 
 
-def try_start(user_name: str, user_id: int) -> Optional[str]:
+def try_start(user_name: str, user_id: int, scope: str = "all") -> Optional[str]:
     """Take the per-user lock; the token is returned only to the winner."""
+    if scope not in SCOPES:
+        raise ValueError(f"unknown scan scope {scope!r}")
     now = int(time.time())
     token = secrets.token_urlsafe(16)
     with _acquire_lock:
         db.cache.execute(
             "INSERT OR IGNORE INTO deck_index_jobs (user_name, token, requested_by, "
-            "status, started_at, heartbeat, locked_until) VALUES (?, ?, ?, 'running', ?, ?, ?)",
-            (user_name, token, user_id, now, now, now + LOCK_SECONDS),
+            "status, started_at, heartbeat, locked_until, scope) "
+            "VALUES (?, ?, ?, 'running', ?, ?, ?, ?)",
+            (user_name, token, user_id, now, now, now + LOCK_SECONDS, scope),
         )
         db.cache.execute(
             "UPDATE deck_index_jobs SET token = ?, requested_by = ?, status = 'running', "
             "total = 0, done = 0, failed = 0, started_at = ?, heartbeat = ?, "
-            "locked_until = ? WHERE user_name = ? AND "
+            "locked_until = ?, scope = ? WHERE user_name = ? AND "
             "((status != 'running' AND locked_until <= ?) OR heartbeat < ?)",
             (
                 token,
@@ -132,6 +137,7 @@ def try_start(user_name: str, user_id: int) -> Optional[str]:
                 now,
                 now,
                 now + LOCK_SECONDS,
+                scope,
                 user_name,
                 now,
                 now - STALE_HEARTBEAT_S,
@@ -196,14 +202,15 @@ def _is_cached(deck_id: str, last_updated: str) -> bool:
         return False
 
 
-def _list_decks(user_name: str) -> tuple[list, bool]:
-    """All of a user's decks (up to INDEX_MAX_DECKS) and whether the listing is complete."""
+def _list_decks(user_name: str, fmt: Optional[str] = None) -> tuple[list, bool]:
+    """A user's decks (up to INDEX_MAX_DECKS, only `fmt` if given) and whether the
+    listing is complete."""
     decks = []
     page = 1
     complete = False
     while len(decks) < INDEX_MAX_DECKS:
         params = MoxfieldUserSearchParams(
-            authorUserNames=[user_name], pageNumber=page, pageSize=100
+            authorUserNames=[user_name], pageNumber=page, pageSize=100, fmt=fmt
         )
         try:
             data = get_moxfield_user_decks(params)
@@ -252,14 +259,19 @@ def _run(user_name: str, token: str) -> None:
 
 def _run_crawl(user_name: str, token: str) -> None:
     try:
-        decks, complete = _list_decks(user_name)
+        job = get_job(user_name)
+        scope = (job or {}).get("scope") or "all"
+        fmt = "commander" if scope == "commander" else None
+        decks, complete = _list_decks(user_name, fmt)
         for d in decks:
             catalog.upsert(user_name, d)
         if complete:
             listed = {d.public_id for d in decks}
-            forget_removed_decks(user_name, listed)
-            catalog.forget_missing(user_name, listed)
-            catalog.mark_complete(user_name)
+            if fmt is None:
+                forget_removed_decks(user_name, listed)
+            # a Commander-only listing says nothing about the user's other decks
+            catalog.forget_missing(user_name, listed, fmt)
+            catalog.mark_complete(user_name, scope)
         _update(user_name, token, total=len(decks))
         done = failed = 0
         for deck in decks:

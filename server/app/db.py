@@ -249,9 +249,15 @@ def _cache_m4(d: Database) -> None:
     d.execute("CREATE INDEX IF NOT EXISTS idx_user_list_cache_owner ON user_list_cache(owner)")
 
 
+def _cache_m5(d: Database) -> None:
+    # Scans can cover every deck ("all") or only Commander decks ("commander").
+    d.ensure_column("deck_index_jobs", "scope", "TEXT NOT NULL DEFAULT 'all'")
+    d.ensure_column("user_catalog", "scope", "TEXT NOT NULL DEFAULT 'all'")
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1]
-CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4]
+CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4, _cache_m5]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

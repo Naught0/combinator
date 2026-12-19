@@ -140,7 +140,7 @@ def _stored_catalog(req: MoxfieldUserSearchParams, name: str):
         or req.filter
         or req.min_bracket is not None
         or req.max_bracket is not None
-        or not catalog.has_catalog(name)
+        or not catalog.has_catalog(name, req.fmt)
     ):
         return None
     decks = catalog.load(name)

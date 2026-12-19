@@ -9,7 +9,7 @@ from app import db, indexing
 def fake(monkeypatch):
     built = []
     D = lambda i: types.SimpleNamespace(public_id=f"d{i}", last_updated_at_utc="2024-01-01T00:00:00Z")
-    monkeypatch.setattr(indexing, "_list_decks", lambda n: ([D(i) for i in range(5)], True))
+    monkeypatch.setattr(indexing, "_list_decks", lambda n, fmt=None: ([D(i) for i in range(5)], True))
 
     def load(src, did):
         return types.SimpleNamespace(

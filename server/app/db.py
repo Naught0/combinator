@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from app import const
 
-IS_DEV = os.getenv("ENV", "").startswith("dev")
+IS_DEV = const.IS_DEV
 LOCAL_DB_PATH = Path(__file__).resolve().parent.parent / "local.sqlite"
 
 _conn = None

@@ -1,8 +1,20 @@
+from datetime import datetime, timezone
 from functools import reduce
 from typing import Any, Hashable
 
 from app.const import FORMAT_ALIASES
 from app.models.api import Source
+
+
+def parse_utc(value: str) -> datetime:
+    """Parse an ISO timestamp (trailing Z, offset or naive SQLite UTC) as an aware datetime."""
+    parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def owner_key(name: str) -> str:
+    """Canonical form of a deck-site username for keys and lookups."""
+    return name.strip().lower()
 
 
 def iso_utc(value: str) -> str:

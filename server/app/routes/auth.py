@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/auth")
 
 STATE_COOKIE = "oauth_state"
 DISCORD_API = "https://discord.com/api"
-IS_DEV = os.getenv("ENV", "").startswith("dev")
+IS_DEV = const.IS_DEV
 
 
 def _require_enabled():
@@ -160,6 +160,7 @@ def me(user: Optional[dict] = Depends(get_optional_user)):
 def delete_me(user: dict = Depends(require_user)):
     db.execute("UPDATE users SET deleted_at = datetime('now') WHERE id = ?", (user["id"],))
     db.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+    db.execute("DELETE FROM user_history WHERE user_id = ?", (user["id"],))
     resp = Response(status_code=204)
     resp.delete_cookie(COOKIE_NAME)
     return resp

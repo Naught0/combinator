@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Optional
 
 from app import db
@@ -33,7 +34,16 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
             counts[1],
         ),
     )
+    purge_expired()
     return counts
+
+
+def purge_expired() -> None:
+    """Real expiry for snapshots; the read-side TTL filter alone never frees storage."""
+    db.execute(
+        "DELETE FROM deck_snapshots WHERE created_at <= datetime('now', ?)",
+        (db.SNAPSHOT_TTL,),
+    )
 
 
 def link_deck_meta(
@@ -44,11 +54,13 @@ def link_deck_meta(
     deck: Optional[DeckResponse] = None,
     source_updated_at: Optional[str] = None,
     owner: Optional[str] = None,
+    fetched_at: Optional[datetime] = None,
 ) -> None:
     db.execute(
         "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
-        "game_changer_count, deck_name, deck_json, source_updated_at, owner, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) "
+        "game_changer_count, deck_name, deck_json, source_updated_at, owner, updated_at, "
+        "index_error_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), NULL) "
         "ON CONFLICT(source, deck_id) DO UPDATE SET card_hash = excluded.card_hash, "
         "combo_count = excluded.combo_count, "
         "game_changer_count = excluded.game_changer_count, "
@@ -56,7 +68,7 @@ def link_deck_meta(
         "deck_json = COALESCE(excluded.deck_json, deck_json), "
         "source_updated_at = COALESCE(excluded.source_updated_at, source_updated_at), "
         "owner = COALESCE(excluded.owner, owner), "
-        "updated_at = excluded.updated_at",
+        "updated_at = excluded.updated_at, index_error_at = NULL",
         (
             source,
             deck_id,
@@ -67,5 +79,8 @@ def link_deck_meta(
             db.pack_json(deck.meta.model_dump(mode="json")) if deck else None,
             source_updated_at,
             owner,
+            fetched_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+            if fetched_at
+            else None,
         ),
     )

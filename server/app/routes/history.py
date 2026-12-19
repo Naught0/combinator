@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app import db
-from app.auth import require_user
+from app.auth import require_db, require_user
 from app.util import iso_utc
 
 router = APIRouter(prefix="/api/me/history")
@@ -20,14 +20,8 @@ class HistoryEntry(BaseModel):
     source: Optional[str] = Field(default=None, max_length=50)
 
 
-def _require_db():
-    if not db.is_configured():
-        raise HTTPException(status_code=503, detail="Database not configured")
-
-
-@router.get("")
+@router.get("", dependencies=[Depends(require_db)])
 def list_history(kind: Optional[Kind] = None, user: dict = Depends(require_user)):
-    _require_db()
     sql = "SELECT kind, value, title, source, visited_at FROM user_history WHERE user_id = ?"
     params: tuple = (user["id"],)
     if kind:
@@ -51,9 +45,8 @@ def list_history(kind: Optional[Kind] = None, user: dict = Depends(require_user)
     return out
 
 
-@router.put("", status_code=204)
+@router.put("", status_code=204, dependencies=[Depends(require_db)])
 def put_history(body: HistoryEntry, user: dict = Depends(require_user)):
-    _require_db()
     db.execute(
         "INSERT INTO user_history (user_id, kind, value, title, source, visited_at) "
         "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now')) "
@@ -70,13 +63,12 @@ def put_history(body: HistoryEntry, user: dict = Depends(require_user)):
     )
 
 
-@router.delete("", status_code=204)
+@router.delete("", status_code=204, dependencies=[Depends(require_db)])
 def delete_history(
     kind: Optional[Kind] = None,
     value: Optional[str] = None,
     user: dict = Depends(require_user),
 ):
-    _require_db()
     if value is not None and kind is None:
         raise HTTPException(status_code=400, detail="value requires kind")
     sql = "DELETE FROM user_history WHERE user_id = ?"

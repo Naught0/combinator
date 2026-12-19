@@ -102,3 +102,30 @@ def test_me_and_soft_delete(client, user, anon):
 def test_bad_cookie_is_anonymous(anon):
     anon.cookies.set("session", "tampered")
     assert anon.get("/api/auth/me").status_code == 401
+
+
+def test_soft_delete_wipes_history(client, user):
+    client.put("/api/me/history", json={"kind": "user", "value": "bob"})
+    assert db.fetch_one("SELECT COUNT(*) FROM user_history")[0] == 1
+    client.delete("/api/auth/me")
+    assert db.fetch_one("SELECT COUNT(*) FROM user_history")[0] == 0
+
+
+def test_purge_expired_snapshots():
+    from app import snapshots
+
+    db.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) VALUES ('old','x','x',1,0,datetime('now','-8 days'))")
+    db.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) VALUES ('new','x','x',1,0)")
+    snapshots.purge_expired()
+    assert [r[0] for r in db.fetch_all("SELECT hash FROM deck_snapshots")] == ["new"]
+
+
+def test_moxfield_failures_map_to_502(client, monkeypatch):
+    from app.sources.moxfield import api as mox
+
+    class R:
+        status_code, ok = 429, False
+
+    monkeypatch.setattr(mox.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(mox, "_throttle", lambda: None)
+    assert client.get("/api/deck/moxfield/abc").status_code == 502

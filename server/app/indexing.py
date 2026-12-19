@@ -8,6 +8,7 @@ from app import db
 from app.logs import logger
 from app.models.moxfield import MoxfieldUserSearchParams
 from app.sources.moxfield import limiter
+from app.util import parse_utc
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 from app.sources.moxfield.api import NoDecksFoundError, get_moxfield_user_decks
 
@@ -22,25 +23,26 @@ FAILED_RETRY_S = 60
 _acquire_lock = threading.Lock()
 
 
+JOB_COLS = (
+    "status",
+    "total",
+    "done",
+    "failed",
+    "started_at",
+    "heartbeat",
+    "locked_until",
+    "requested_by",
+)
+
+
 def get_job(user_name: str) -> Optional[dict]:
     row = db.fetch_one(
-        "SELECT status, total, done, failed, started_at, heartbeat, locked_until, "
-        "requested_by FROM deck_index_jobs WHERE user_name = ?",
+        f"SELECT {', '.join(JOB_COLS)} FROM deck_index_jobs WHERE user_name = ?",
         (user_name,),
     )
     if row is None:
         return None
-    keys = (
-        "status",
-        "total",
-        "done",
-        "failed",
-        "started_at",
-        "heartbeat",
-        "locked_until",
-        "requested_by",
-    )
-    job = dict(zip(keys, row))
+    job = dict(zip(JOB_COLS, row))
     if job["status"] == "running" and time.time() - job["heartbeat"] > STALE_HEARTBEAT_S:
         job["status"] = "failed"
     return job
@@ -65,7 +67,7 @@ def pending_count(user_name: str) -> int:
     """Decks seen on Moxfield (new or changed) that still need a snapshot."""
     row = db.fetch_one(
         "SELECT COUNT(*) FROM deck_meta WHERE source = 'moxfield' AND owner = ? "
-        "AND card_hash IS NULL",
+        "AND card_hash IS NULL AND index_error_at IS NULL",
         (user_name,),
     )
     return row[0] if row else 0
@@ -75,8 +77,8 @@ def unlock(user_name: str) -> None:
     """Let a finished index be re-run right away because decks changed."""
     db.execute(
         "UPDATE deck_index_jobs SET locked_until = 0 "
-        "WHERE user_name = ? AND status != 'running'",
-        (user_name,),
+        "WHERE user_name = ? AND (status != 'running' OR heartbeat < ?)",
+        (user_name, int(time.time()) - STALE_HEARTBEAT_S),
     )
 
 
@@ -102,8 +104,8 @@ def try_start(user_name: str, user_id: int) -> Optional[str]:
         db.execute(
             "UPDATE deck_index_jobs SET token = ?, requested_by = ?, status = 'running', "
             "total = 0, done = 0, failed = 0, started_at = ?, heartbeat = ?, "
-            "locked_until = ? WHERE user_name = ? AND locked_until <= ? "
-            "AND (status != 'running' OR heartbeat < ?)",
+            "locked_until = ? WHERE user_name = ? AND "
+            "((status != 'running' AND locked_until <= ?) OR heartbeat < ?)",
             (
                 token,
                 user_id,
@@ -145,18 +147,16 @@ def _is_cached(deck_id: str, last_updated: str) -> bool:
     if not row:
         return False
     try:
-        cached_at = datetime.fromisoformat(row[0]).replace(tzinfo=timezone.utc)
-        updated = datetime.fromisoformat(last_updated.replace("Z", "+00:00"))
-        if updated.tzinfo is None:
-            updated = updated.replace(tzinfo=timezone.utc)
+        return parse_utc(row[0]) >= parse_utc(last_updated)
     except ValueError:
         return False
-    return cached_at >= updated
 
 
-def _list_decks(user_name: str) -> list:
+def _list_decks(user_name: str) -> tuple[list, bool]:
+    """All of a user's decks (up to INDEX_MAX_DECKS) and whether the listing is complete."""
     decks = []
     page = 1
+    complete = False
     while len(decks) < INDEX_MAX_DECKS:
         params = MoxfieldUserSearchParams(
             authorUserNames=[user_name], pageNumber=page, pageSize=100
@@ -164,12 +164,41 @@ def _list_decks(user_name: str) -> list:
         try:
             data = get_moxfield_user_decks(params)
         except NoDecksFoundError:
+            complete = True
             break
         decks.extend(data.data)
         if page >= data.total_pages:
+            complete = True
             break
         page += 1
-    return decks[:INDEX_MAX_DECKS]
+    return decks[:INDEX_MAX_DECKS], complete and len(decks) <= INDEX_MAX_DECKS
+
+
+def forget_removed_decks(user_name: str, listed: set[str]) -> None:
+    """Drop rows for decks the user no longer has, so they cannot stay pending forever."""
+    rows = db.fetch_all(
+        "SELECT deck_id FROM deck_meta WHERE source = 'moxfield' AND owner = ?",
+        (user_name,),
+    )
+    for (deck_id,) in rows:
+        if deck_id not in listed:
+            db.execute(
+                "DELETE FROM deck_meta WHERE source = 'moxfield' AND deck_id = ?",
+                (deck_id,),
+            )
+
+
+def _mark_failed(user_name: str, deck_id: str) -> None:
+    db.execute(
+        "INSERT OR IGNORE INTO deck_meta (source, deck_id, owner) "
+        "VALUES ('moxfield', ?, ?)",
+        (deck_id, user_name),
+    )
+    db.execute(
+        "UPDATE deck_meta SET index_error_at = datetime('now') "
+        "WHERE source = 'moxfield' AND deck_id = ?",
+        (deck_id,),
+    )
 
 
 def _run(user_name: str, token: str) -> None:
@@ -179,11 +208,14 @@ def _run(user_name: str, token: str) -> None:
 
 def _run_crawl(user_name: str, token: str) -> None:
     try:
-        decks = _list_decks(user_name)
+        decks, complete = _list_decks(user_name)
+        if complete:
+            forget_removed_decks(user_name, {d.public_id for d in decks})
         _update(user_name, token, total=len(decks))
         done = failed = 0
         for deck in decks:
             if not _is_cached(deck.public_id, deck.last_updated_at_utc):
+                fetched_at = datetime.now(timezone.utc)
                 try:
                     full = load_deck("moxfield", deck.public_id)
                     counts = build_snapshot(full)
@@ -195,10 +227,12 @@ def _run_crawl(user_name: str, token: str) -> None:
                         full,
                         source_updated_at=deck.last_updated_at_utc,
                         owner=user_name,
+                        fetched_at=fetched_at,
                     )
                 except Exception:
                     logger.exception(f"Index failed for deck {deck.public_id}")
                     failed += 1
+                    _mark_failed(user_name, deck.public_id)
                 time.sleep(SECONDS_BETWEEN_DECKS)
             done += 1
             _update(user_name, token, done=done, failed=failed)

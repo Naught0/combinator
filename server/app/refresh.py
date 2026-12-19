@@ -51,7 +51,8 @@ def _bust(deck_id: str, source_updated_at: str, owner: str) -> None:
     """Record the new timestamp and drop derived data so the deck is re-indexed."""
     db.execute(
         "UPDATE deck_meta SET source_updated_at = ?, card_hash = NULL, "
-        "combo_count = NULL, game_changer_count = NULL, owner = ? "
+        "combo_count = NULL, game_changer_count = NULL, owner = ?, "
+        "index_error_at = NULL "
         "WHERE source = 'moxfield' AND deck_id = ?",
         (source_updated_at, owner, deck_id),
     )

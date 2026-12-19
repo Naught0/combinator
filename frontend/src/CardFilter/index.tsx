@@ -38,7 +38,7 @@ export const CardFilter = ({
   const containerClass =
     viewMode === "image"
       ? "flex flex-row flex-wrap justify-start gap-3"
-      : "grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm lg:grid-cols-3 xl:grid-cols-4";
+      : "columns-2 gap-x-4 text-sm lg:columns-3 xl:columns-4";
   const availableTypes = useMemo(
     () =>
       Array.from(
@@ -152,7 +152,7 @@ export const CardFilter = ({
                   className={
                     viewMode === "image"
                       ? "flex min-w-64 basis-1/5"
-                      : "flex min-w-0"
+                      : "flex min-w-0 break-inside-avoid pb-0.5"
                   }
                 >
                   {viewMode === "text" ? (

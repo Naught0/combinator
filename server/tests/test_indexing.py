@@ -12,6 +12,12 @@ def fake(monkeypatch):
     monkeypatch.setattr(indexing, "_list_decks", lambda n, fmt=None: ([D(i) for i in range(5)], True))
 
     def load(src, did):
+        # the real load_deck keeps a stored copy of every deck it fetches
+        db.cache.execute(
+            "INSERT OR REPLACE INTO deck_cache (source, deck_id, hash, meta_json, cards_json) "
+            "VALUES (?, ?, ?, '{}', '[]')",
+            (src, did, "h" * 63 + did[1:]),
+        )
         return types.SimpleNamespace(
             hash="h" * 63 + did[1:],
             meta=types.SimpleNamespace(name="n", model_dump=lambda mode=None: {"name": "n"}),
@@ -139,3 +145,17 @@ def test_interrupted_scan_resumes_and_skips_finished_decks(fake, user, monkeypat
     job = indexing.get_job("bob")
     assert job["status"] == "done" and job["done"] == 5
     assert fake == []  # nothing fetched again
+
+
+def test_decks_scanned_without_a_stored_copy_are_fetched_again(fake, user):
+    # scans before decks were stored left combos but no copy for the deck page
+    t = indexing.try_start("bob", 1)
+    indexing._run("bob", t)
+    db.cache.execute("DELETE FROM deck_cache WHERE deck_id IN ('d1', 'd3')")
+    assert indexing.pending_count("bob") == 2
+    assert indexing.is_fully_indexed("bob")  # combo counts are all there
+
+    fake.clear()
+    indexing._run("bob", indexing.try_start("bob", 1))
+    assert sorted(fake) == ["h" * 63 + "1", "h" * 63 + "3"]
+    assert indexing.pending_count("bob") == 0

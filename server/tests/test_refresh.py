@@ -44,6 +44,10 @@ def test_refresh_flow(feed):
 
     # pretend indexing completed
     db.cache.execute("UPDATE deck_meta SET card_hash = ?, combo_count = 1", ("a" * 64,))
+    db.cache.execute(
+        "INSERT INTO deck_cache (source, deck_id, hash, meta_json, cards_json) "
+        "SELECT source, deck_id, card_hash, '{}', '[]' FROM deck_meta"
+    )
     now = int(time.time())
     db.cache.execute(
         "INSERT INTO deck_index_jobs(user_name, token, requested_by, status, total, done, "

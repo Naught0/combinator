@@ -66,13 +66,14 @@ def is_fully_indexed(user_name: str) -> bool:
     return bool(
         job
         and job["status"] == "done"
-        and pending_count(user_name) == 0
+        # counts are what combo sorting needs; a missing stored deck doesn't stop it
+        and _missing_snapshots(user_name) == 0
         and job["failed"] * 20 <= job["total"]
         and time.time() - job["heartbeat"] < INDEX_VALID_S
     )
 
 
-def pending_count(user_name: str) -> int:
+def _missing_snapshots(user_name: str) -> int:
     """Decks seen on Moxfield (new or changed) that still need a snapshot."""
     row = db.cache.fetch_one(
         "SELECT COUNT(*) FROM deck_meta WHERE source = 'moxfield' AND owner = ? "
@@ -80,6 +81,22 @@ def pending_count(user_name: str) -> int:
         (user_name,),
     )
     return row[0] if row else 0
+
+
+def _missing_stored_decks(user_name: str) -> int:
+    """Decks with combos but no stored copy, so their page would wait on Moxfield."""
+    row = db.cache.fetch_one(
+        "SELECT COUNT(*) FROM deck_meta m WHERE m.source = 'moxfield' AND m.owner = ? "
+        "AND m.card_hash IS NOT NULL AND m.index_error_at IS NULL AND NOT EXISTS "
+        "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)",
+        (user_name,),
+    )
+    return row[0] if row else 0
+
+
+def pending_count(user_name: str) -> int:
+    """Decks a scan would still fetch: no snapshot yet, or no stored copy."""
+    return _missing_snapshots(user_name) + _missing_stored_decks(user_name)
 
 
 def running_job_for(user_id: int) -> Optional[dict]:
@@ -189,9 +206,11 @@ def _update(user_name: str, token: str, **fields) -> None:
 
 
 def _is_cached(deck_id: str, last_updated: str) -> bool:
+    """Current only with both its combos and a stored copy for instant page loads."""
     row = db.cache.fetch_one(
-        "SELECT updated_at FROM deck_meta WHERE source = 'moxfield' AND deck_id = ? "
-        "AND card_hash IS NOT NULL",
+        "SELECT m.updated_at FROM deck_meta m WHERE m.source = 'moxfield' "
+        "AND m.deck_id = ? AND m.card_hash IS NOT NULL AND EXISTS "
+        "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)",
         (deck_id,),
     )
     if not row:

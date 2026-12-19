@@ -16,6 +16,11 @@ code and this file disagree, one of them is a bug.
 - **Stale first, always.** Serve what we already have immediately. Then check
   in the background and update in place. Never make someone wait on Moxfield,
   Scryfall or Commander Spellbook when we have an older answer.
+- **Rechecks happen when someone views the deck, never on a timer.** There is no
+  background job re-verifying old decks or combos. Viewing a deck shows the stored
+  copy at once, then checks in the background whether the deck or its combos
+  changed, with a spinner on the deck and a notice if something was updated.
+  It is the old live-fetch behaviour, with the stored copy shown first.
 - **Update piecemeal.** Only refetch a deck when its Moxfield `updated` time
   changed. Only recompute combos when the deck's cards changed or the combo
   results themselves are updated. Everything else stays as stored.
@@ -29,7 +34,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | Table | Holds |
 | --- | --- |
 | `deck_cache` | a fetched deck (meta + cards), least recently used eviction at 30k rows |
-| `deck_snapshots` | combos for a card list, keyed by its hash, **purged after 7 days** |
+| `deck_snapshots` | combos for a card list, keyed by its hash; kept while any deck points at it, superseded ones are purged after 7 days |
 | `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts |
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
@@ -46,11 +51,12 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 
 1. A user's deck list (`POST /api/user`) goes to Moxfield on every request. Only
    the combo sort keeps an in-memory list, for five minutes.
-2. Combo snapshots expire after 7 days instead of living until the deck or the
-   combo results change.
+2. ~~Combo snapshots expire after 7 days.~~ Fixed: a snapshot a deck still uses
+   is kept.
 3. The user page shows nothing until the list request returns. It should render
    the stored list first and refresh in the background.
-4. Nothing detects "the combo results themselves were updated".
+4. Viewing a deck does not yet recompute combos to see whether the combo
+   results themselves changed (only deck changes are noticed).
 5. The React Query cache is in memory, so a reload shows loading states. This is
    fine once the server answers instantly from its database.
 

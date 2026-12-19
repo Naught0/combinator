@@ -13,6 +13,7 @@ CACHE_DB_PATH = Path(const.CACHE_DB_PATH) if const.CACHE_DB_PATH else (
     Path(__file__).resolve().parent.parent / "cache.sqlite"
 )
 
+# how long a snapshot no deck points at is kept
 SNAPSHOT_TTL = "-7 days"
 
 

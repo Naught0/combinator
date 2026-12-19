@@ -80,7 +80,7 @@ def test_get_combos(client, combos_calls):
     assert client.get("/api/combos/zz").status_code == 404
 
 
-def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
+def test_replay_of_old_token_409_and_old_snapshot_still_served(client, combos_calls):
     old = issue_token("moxfield", "x", HASH)
     assert post(client, "x", old).status_code == 200
 
@@ -98,7 +98,7 @@ def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
         "UPDATE deck_snapshots SET created_at = datetime('now','-8 days') WHERE hash=?",
         (HASH,),
     )
-    assert client.get(f"/api/combos/{HASH}").status_code == 404
+    assert client.get(f"/api/combos/{HASH}").status_code == 200
 
 
 def test_anonymous_view_caches_deck_for_everyone(anon, monkeypatch):

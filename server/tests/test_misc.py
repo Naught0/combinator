@@ -189,3 +189,17 @@ def test_my_index_reports_the_users_running_scan(client, user):
 
 def test_my_index_needs_login(anon):
     assert anon.get("/api/me/index").status_code == 401
+
+
+def test_snapshot_a_deck_still_uses_is_kept_when_old():
+    from app import snapshots
+
+    for h in ("used", "orphan"):
+        db.cache.execute(
+            "INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) "
+            "VALUES (?,'x','x',1,0,datetime('now','-30 days'))",
+            (h,),
+        )
+    db.cache.execute("INSERT INTO deck_meta(source,deck_id,card_hash) VALUES ('moxfield','d','used')")
+    snapshots.purge_expired()
+    assert [r[0] for r in db.cache.fetch_all("SELECT hash FROM deck_snapshots")] == ["used"]

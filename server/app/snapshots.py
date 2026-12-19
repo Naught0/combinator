@@ -39,9 +39,12 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
 
 
 def purge_expired() -> None:
-    """Real expiry for snapshots; the read-side TTL filter alone never frees storage."""
+    """Drop superseded snapshots. One a deck still points at is kept however old,
+    so there is always something to show first while a recheck runs."""
     db.cache.execute(
-        "DELETE FROM deck_snapshots WHERE created_at <= datetime('now', ?)",
+        "DELETE FROM deck_snapshots WHERE created_at <= datetime('now', ?) "
+        "AND hash NOT IN (SELECT card_hash FROM deck_meta WHERE card_hash IS NOT NULL) "
+        "AND hash NOT IN (SELECT hash FROM deck_cache)",
         (db.SNAPSHOT_TTL,),
     )
 

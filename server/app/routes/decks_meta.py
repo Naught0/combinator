@@ -114,9 +114,8 @@ def update_deck_meta(
     hash, issued = claim[2], claim[3]
 
     snap = db.cache.fetch_one(
-        "SELECT combo_count, game_changer_count FROM deck_snapshots WHERE hash = ? "
-        "AND created_at > datetime('now', ?)",
-        (hash, db.SNAPSHOT_TTL),
+        "SELECT combo_count, game_changer_count FROM deck_snapshots WHERE hash = ?",
+        (hash,),
     )
     cached = snap is not None
     deck = None
@@ -187,9 +186,8 @@ def stored_combos(hash: str):
     if not HASH_RE.fullmatch(hash) or not db.cache.available:
         raise HTTPException(status_code=404, detail="No stored combos")
     row = db.cache.fetch_one(
-        "SELECT combos_json FROM deck_snapshots WHERE hash = ? "
-        "AND created_at > datetime('now', ?)",
-        (hash, db.SNAPSHOT_TTL),
+        "SELECT combos_json FROM deck_snapshots WHERE hash = ?",
+        (hash,),
     )
     if not row:
         raise HTTPException(status_code=404, detail="No stored combos")

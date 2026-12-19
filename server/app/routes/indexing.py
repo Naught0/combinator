@@ -51,7 +51,7 @@ def start_index(user_name: str, user: dict = Depends(require_user)):
     if len(running) >= indexing.MAX_RUNNING_JOBS or any(
         by == user["id"] for _, by in running
     ):
-        raise HTTPException(status_code=429, detail="Too many indexing jobs running")
+        raise HTTPException(status_code=429, detail="Indexing is busy, try again soon")
     token = indexing.try_start(name, user["id"])
     if token is None:
         raise HTTPException(status_code=409, detail=_status(name))

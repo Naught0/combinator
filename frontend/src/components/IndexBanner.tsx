@@ -10,6 +10,23 @@ import { Button } from "./ui/button";
 
 const POLL_MS = 3000;
 
+const ExternalLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noreferrer"
+    className="text-zinc-200 underline hover:text-white"
+  >
+    {children}
+  </a>
+);
+
 const formatTime = (epochSeconds: number) =>
   new Date(epochSeconds * 1000).toLocaleTimeString([], {
     hour: "numeric",
@@ -51,11 +68,11 @@ export function IndexBanner({
           typeof detail === "object" ? detail?.locked_until : undefined;
         toast.error(
           until
-            ? `Indexing is on cooldown until ${formatTime(until)}`
-            : "Indexing is on cooldown",
+            ? `Indexing was run recently. Try again after ${formatTime(until)}.`
+            : "Indexing was run recently. Try again later.",
         );
       } else if (status === 429) {
-        toast.error("Too many indexing jobs running, try again soon");
+        toast.error("Indexing is busy right now, try again soon");
       } else {
         toast.error("Couldn't start indexing");
       }
@@ -94,28 +111,51 @@ export function IndexBanner({
   const lockedUntil = status.locked_until
     ? formatTime(status.locked_until)
     : null;
+  const firstTime = status.status === "none";
 
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-col gap-0.5">
-        {capped && (
-          <p>
-            Sorting only considers {considered} of {totalAvailable} decks.
-          </p>
+        {firstTime ? (
+          <>
+            <p className="font-medium">
+              Do you want to import and scan all of your Moxfield decks?
+            </p>
+            <p className="text-zinc-400">
+              Sorting only considers {considered} of {totalAvailable} decks
+              right now. Scanning the rest takes a while, because we go slowly
+              to be respectful of the sites we get this data from:{" "}
+              <ExternalLink href="https://moxfield.com">Moxfield</ExternalLink>,{" "}
+              <ExternalLink href="https://scryfall.com">Scryfall</ExternalLink>{" "}
+              and{" "}
+              <ExternalLink href="https://commanderspellbook.com">
+                Commander Spellbook
+              </ExternalLink>
+              .
+            </p>
+          </>
+        ) : (
+          <>
+            {capped && (
+              <p>
+                Sorting only considers {considered} of {totalAvailable} decks.
+              </p>
+            )}
+            {pending > 0 && (
+              <p>
+                {pending} deck{pending === 1 ? " is" : "s are"} new or changed
+                since the last index.
+              </p>
+            )}
+            <p className="text-zinc-400">
+              {running
+                ? `Indexing ${status.done} / ${status.total} decks. This takes a while.`
+                : lockedUntil
+                  ? `Indexed recently. You can re-index after ${lockedUntil}.`
+                  : "Re-index to pick up the latest changes."}
+            </p>
+          </>
         )}
-        {pending > 0 && (
-          <p>
-            {pending} deck{pending === 1 ? " is" : "s are"} new or changed since
-            the last index.
-          </p>
-        )}
-        <p className="text-zinc-400">
-          {running
-            ? `Indexing ${status.done} / ${status.total} decks. About one deck every two seconds.`
-            : lockedUntil
-              ? `Indexing is on cooldown until ${lockedUntil}.`
-              : "Indexing crawls every deck slowly, about one every two seconds."}
-        </p>
       </div>
       {me ? (
         <Button
@@ -125,13 +165,15 @@ export function IndexBanner({
         >
           {running
             ? "Indexing…"
-            : capped
-              ? "Index all decks"
-              : "Re-index changed decks"}
+            : firstTime
+              ? "Import and scan all decks"
+              : capped
+                ? "Index all decks"
+                : "Re-index changed decks"}
         </Button>
       ) : (
         <Button size="sm" onClick={() => window.location.assign(loginUrl)}>
-          Log in to index all decks
+          Log in to scan all decks
         </Button>
       )}
     </div>

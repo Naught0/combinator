@@ -8,6 +8,16 @@ from app.auth import require_user
 from app.sources.moxfield.api import MoxfieldError, moxfield_user_exists
 
 router = APIRouter(prefix="/api/user/moxfield/{user_name}/index")
+me_router = APIRouter(prefix="/api/me/index")
+
+
+@me_router.get("")
+def my_index(user: dict = Depends(require_user)):
+    try:
+        job = indexing.running_job_for(user["id"]) if db.cache.available else None
+    except Exception:
+        job = None
+    return {"running": True, **job} if job else {"running": False}
 
 
 def _status(user_name: str) -> dict:

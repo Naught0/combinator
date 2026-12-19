@@ -171,3 +171,21 @@ def test_login_sets_next_cookie_only_for_safe_paths(anon):
     assert "oauth_next" in r.headers.get("set-cookie", "")
     r = anon.get("/api/auth/discord/login?next=https://evil.com", follow_redirects=False)
     assert "oauth_next" not in r.headers.get("set-cookie", "")
+
+
+def test_my_index_reports_the_users_running_scan(client, user):
+    import time
+
+    assert client.get("/api/me/index").json() == {"running": False}
+    now = int(time.time())
+    db.cache.execute(
+        "INSERT INTO deck_index_jobs (user_name, token, requested_by, status, total, done, failed, "
+        "started_at, heartbeat, locked_until) VALUES ('bob','t',?, 'running', 23, 5, 0, ?, ?, ?)",
+        (user["id"], now, now, now + 3600),
+    )
+    out = client.get("/api/me/index").json()
+    assert out == {"running": True, "user_name": "bob", "total": 23, "done": 5, "failed": 0}
+
+
+def test_my_index_needs_login(anon):
+    assert anon.get("/api/me/index").status_code == 401

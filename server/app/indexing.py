@@ -73,6 +73,19 @@ def pending_count(user_name: str) -> int:
     return row[0] if row else 0
 
 
+def running_job_for(user_id: int) -> Optional[dict]:
+    """The scan this user started that is still alive, if any."""
+    row = db.cache.fetch_one(
+        "SELECT user_name, total, done, failed FROM deck_index_jobs "
+        "WHERE status = 'running' AND requested_by = ? AND heartbeat > ? "
+        "ORDER BY started_at DESC LIMIT 1",
+        (user_id, int(time.time()) - STALE_HEARTBEAT_S),
+    )
+    if row is None:
+        return None
+    return {"user_name": row[0], "total": row[1], "done": row[2], "failed": row[3]}
+
+
 def unlock(user_name: str) -> None:
     """Let a finished index be re-run right away because decks changed."""
     db.cache.execute(

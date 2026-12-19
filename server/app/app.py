@@ -57,5 +57,6 @@ if db.is_configured():
 app.include_router(api.router)
 app.include_router(auth.router)
 app.include_router(indexing.router)
+app.include_router(indexing.me_router)
 app.include_router(decks_meta.router)
 app.include_router(history.router)

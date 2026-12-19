@@ -85,6 +85,8 @@ class MoxfieldUserSearchParams(BaseModel):
     board: Optional[str] = Field(alias="board", default=None)
     filter: Optional[str] = Field(alias="filter", default=None)
     fmt: Optional[str] = Field(alias="fmt", default=None)
+    min_bracket: Optional[int] = Field(alias="minBracket", default=None)
+    max_bracket: Optional[int] = Field(alias="maxBracket", default=None)
 
     @field_serializer("author_user_names")
     def _user_names(self, value: list[str], *_, **__):

@@ -148,3 +148,11 @@ def test_bracket_sort_is_delegated_to_moxfield(client, monkeypatch):
     r = client.post("/api/user", json={"authorUserNames": ["x"], "sortType": "bracket"})
     assert r.status_code == 200
     assert seen["sort"] == "deckBracket"
+
+
+def test_bracket_range_is_sent_to_moxfield():
+    from app.models.moxfield import MoxfieldUserSearchParams
+
+    p = MoxfieldUserSearchParams(authorUserNames=["x"], minBracket=3, maxBracket=3)
+    out = p.model_dump(by_alias=True, exclude_none=True)
+    assert out["minBracket"] == 3 and out["maxBracket"] == 3

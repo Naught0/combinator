@@ -1,79 +1,85 @@
-import { faCalendarDays, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { BsExclamationTriangleFill } from "react-icons/bs";
-import { TbCardsFilled } from "react-icons/tb";
 import { FC } from "react";
 import { Link } from "react-router";
-import { IconText } from "./IconText";
-import { Badge } from "./components/ui/badge";
 import { isCommanderFormat } from "./DeckFormat";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { formats } from "./util/moxfield";
 
 interface Props {
   deck: Deck;
 }
 
+const formatName = (format: string) =>
+  format === "none"
+    ? null
+    : (formats.find((f) => f.value === format)?.display ?? format);
+
+const pill =
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold";
+
 export const Deck: FC<Props> = ({ deck }) => {
+  const bracket = isCommanderFormat(deck.format)
+    ? deck.bracket || deck.autoBracket
+    : null;
+  const details = [
+    formatName(deck.format),
+    `${deck.mainboardCount} cards`,
+    new Date(deck.lastUpdatedAtUtc).toLocaleDateString(undefined, {
+      month: "short",
+      year: "numeric",
+    }),
+  ].filter(Boolean);
+
   return (
     <Link
       to={`/user/moxfield/${deck.authors[0].userName}/deck/${deck.publicId}`}
-      className="overflow-hidden rounded-xl border border-zinc-700 text-zinc-100 transition duration-200 visited:text-zinc-200 hover:-translate-y-0.5 hover:border-matisse-500 hover:text-white hover:no-underline hover:shadow-lg hover:shadow-black/40"
+      className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 text-zinc-100 transition duration-200 visited:text-zinc-200 hover:-translate-y-0.5 hover:border-matisse-500 hover:text-white hover:no-underline hover:shadow-lg hover:shadow-black/40"
     >
-      <div
-        className="flex h-full flex-col justify-between gap-2 bg-zinc-950 bg-no-repeat p-4"
-        style={{
-          backgroundImage: deck.mainCardId
-            ? `radial-gradient(transparent, rgb(0, 0, 0)),
-        url("https://assets.moxfield.net/cards/card-${deck.mainCardId}-art_crop.webp")`
-            : "",
-          backgroundSize: "100%",
-        }}
-      >
-        <p className="overflow-hidden text-ellipsis whitespace-nowrap font-serif text-lg">
+      {deck.mainCardId && (
+        <img
+          src={`https://assets.moxfield.net/cards/card-${deck.mainCardId}-art_crop.webp`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover object-[center_25%] transition-transform duration-300 group-hover:scale-105"
+        />
+      )}
+      {/* Art shows clean up top and fades to a solid base under the text */}
+      <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-zinc-950/10" />
+      <div className="relative flex flex-col gap-2 p-4">
+        <p
+          className="line-clamp-2 font-serif text-xl font-bold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]"
+          title={deck.name}
+        >
           {deck.name}
         </p>
-        <div>
-          <Badge className="text-sm capitalize" title={"deck format"}>
-            {deck.format}
-          </Badge>
-        </div>
-        <div className="flex flex-row flex-wrap gap-1">
-          <Badge title={"# cards in deck"}>
-            <div className="5 inline-flex items-center gap-1">
-              <TbCardsFilled />
-              {deck.mainboardCount}
-            </div>
-          </Badge>
-          <Badge
-            className={`inline-flex items-center gap-1.5 ${deck.isLegal ? "" : "!text-rose-300"}`}
-          >
-            {deck.isLegal ? (
-              <FontAwesomeIcon icon={faCheck} />
-            ) : (
-              <BsExclamationTriangleFill />
+        <p className="text-sm text-zinc-300">{details.join(" · ")}</p>
+        {(deck.combo_count != null || !!bracket || !deck.isLegal) && (
+          <div className="flex flex-wrap gap-1.5">
+            {deck.combo_count != null && (
+              <span
+                className={`${pill} bg-matisse-600 text-zinc-50`}
+                title="Combos in this deck"
+              >
+                {deck.combo_count} {deck.combo_count === 1 ? "combo" : "combos"}
+              </span>
             )}
-            {deck.isLegal ? "Legal" : "Not legal"}
-          </Badge>
-          {isCommanderFormat(deck.format) &&
-            !!(deck.bracket || deck.autoBracket) && (
-              <Badge title={"Commander bracket"}>
-                Bracket {deck.bracket || deck.autoBracket}
-              </Badge>
+            {!!bracket && (
+              <span
+                className={`${pill} border border-zinc-600 bg-zinc-900/80 text-zinc-200`}
+                title="Commander bracket"
+              >
+                Bracket {bracket}
+              </span>
             )}
-          {deck.combo_count != null && (
-            <Badge title={"# combos in deck"}>
-              {deck.combo_count} {deck.combo_count === 1 ? "combo" : "combos"}
-            </Badge>
-          )}
-          <Badge title={"Last updated"}>
-            <IconText icon={faCalendarDays}>
-              {new Date(deck.lastUpdatedAtUtc).toLocaleDateString(undefined, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-            </IconText>
-          </Badge>
-        </div>
+            {!deck.isLegal && (
+              <span
+                className={`${pill} border border-rose-500/50 bg-rose-950/80 text-rose-200`}
+              >
+                <BsExclamationTriangleFill />
+                Not legal
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );

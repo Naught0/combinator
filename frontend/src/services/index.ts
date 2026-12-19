@@ -68,7 +68,7 @@ export const getCardData = async (cards: string[]): Promise<CardResponse> => {
 export const postDeckMeta = async (
   source: DeckSource,
   id: string,
-  hash: string,
+  sig: string,
 ) => {
   const { data } = await cachedClient.post<{
     combo_count: number;
@@ -77,21 +77,16 @@ export const postDeckMeta = async (
     cached: boolean;
   }>(
     `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}/meta`,
-    { hash },
+    { sig },
     { withCredentials: true },
   );
   return data;
 };
 
-export const getStoredCombos = async (
-  source: DeckSource,
-  id: string,
-  hash: string,
-): Promise<Results | null> => {
+export const getStoredCombos = async (hash: string): Promise<Results | null> => {
   try {
     const { data } = await cachedClient.get<Results>(
-      `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}/combos`,
-      { params: { hash } },
+      `${import.meta.env.VITE_API_URL}/api/combos/${hash}`,
     );
     return data;
   } catch (e) {

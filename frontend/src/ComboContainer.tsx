@@ -62,7 +62,7 @@ export const ComboContainer = ({
         />
       )}
       {effectiveDeckData && (
-        <ComboTabs deckData={effectiveDeckData} originalFormat={metaFormat} />
+        <ComboTabs deckData={effectiveDeckData} />
       )}
     </div>
   );

@@ -23,6 +23,8 @@ interface DeckData {
   source: DeckSource;
   meta?: DeckMeta;
   cards: DeckCard[];
+  hash?: string | null;
+  sig?: string | null;
 }
 
 interface CardResponse {

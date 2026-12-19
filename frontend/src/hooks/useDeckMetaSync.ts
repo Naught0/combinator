@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { useMe } from "@/hooks/useMe";
 import { postDeckMeta } from "@/services";
 import { putHistory } from "@/services/history";
-import { deckHash } from "@/util/hash";
 
 export const useDeckMetaSync = (deckData?: DeckData) => {
   const { data: me } = useMe();
@@ -23,11 +22,10 @@ export const useDeckMetaSync = (deckData?: DeckData) => {
         recorded.current = null;
       });
     }
-    const hash = deckHash(deckData);
-    const key = `${value}/${hash}`;
-    if (synced.current === key) return;
-    synced.current = key;
-    postDeckMeta(deckData.source, deckData.id, hash).catch(() => {
+    const { sig } = deckData;
+    if (!sig || synced.current === sig) return;
+    synced.current = sig;
+    postDeckMeta(deckData.source, deckData.id, sig).catch(() => {
       synced.current = null;
     });
   }, [me, deckData]);

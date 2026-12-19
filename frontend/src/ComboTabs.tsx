@@ -26,15 +26,9 @@ import {
   TooltipTrigger,
 } from "./components/ui/tooltip";
 import { useMemo, useState } from "react";
-import { deckHash, hashList } from "./util/hash";
+import { hashList } from "./util/hash";
 
-export function ComboTabs({
-  deckData,
-  originalFormat,
-}: {
-  deckData: DeckData;
-  originalFormat?: string | null;
-}) {
+export function ComboTabs({ deckData }: { deckData: DeckData }) {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "combos";
 
@@ -54,13 +48,9 @@ export function ComboTabs({
       { source: deckData.source, id: deckData.id, cards: cardsKey },
     ],
     queryFn: async () => {
-      if (deckData.source !== "paste") {
+      if (deckData.hash) {
         try {
-          const stored = await getStoredCombos(
-            deckData.source,
-            deckData.id,
-            deckHash(deckData, originalFormat),
-          );
+          const stored = await getStoredCombos(deckData.hash);
           if (stored) return stored;
         } catch {
           // fall back to computing combos

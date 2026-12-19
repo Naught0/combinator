@@ -1,0 +1,61 @@
+# Caching: intent and current state
+
+This file is the source of truth for how caching is supposed to work. If the
+code and this file disagree, one of them is a bug.
+
+## Intent
+
+- **Server side, in the database.** Not localStorage, not IndexedDB, not any
+  browser storage. A reload must not lose anything, and neither should a
+  different browser or a logged out visitor.
+- **Everything is public, so everything is cached for everyone.** No private
+  decks are ever shown. A deck, its combos and a user's deck list are cached
+  whether or not the person loading them is logged in.
+- **Logged in users get their whole collection stored**: the deck list, every
+  deck, and every deck's combo results, all in the database.
+- **Stale first, always.** Serve what we already have immediately. Then check
+  in the background and update in place. Never make someone wait on Moxfield,
+  Scryfall or Commander Spellbook when we have an older answer.
+- **Update piecemeal.** Only refetch a deck when its Moxfield `updated` time
+  changed. Only recompute combos when the deck's cards changed or the combo
+  results themselves are updated. Everything else stays as stored.
+- **Show that an update is happening.** The deck shows a spinner while a
+  background refresh runs, and a notification when an update was found.
+
+## Current state (what the code does today)
+
+Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
+
+| Table | Holds |
+| --- | --- |
+| `deck_cache` | a fetched deck (meta + cards), least recently used eviction at 30k rows |
+| `deck_snapshots` | combos for a card list, keyed by its hash, **purged after 7 days** |
+| `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts |
+| `user_refresh` | when we last cheaply checked a user's decks for changes |
+| `deck_index_jobs` | the background scan of a user's decks |
+
+- `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
+  it first with an "Updating" spinner while the live request runs.
+- `POST /api/user/moxfield/{user}/refresh` is the cheap change check: one search
+  request, stopping at the first deck we already know is current.
+- The scan (`deck_index_jobs`) only runs when a logged in user asks for it.
+- Combo sorting reads stored counts from `deck_meta`. Bracket sorting is done by
+  Moxfield (`sortType=deckBracket`).
+
+## Gaps against the intent
+
+1. A user's deck list (`POST /api/user`) goes to Moxfield on every request. Only
+   the combo sort keeps an in-memory list, for five minutes.
+2. Combo snapshots expire after 7 days instead of living until the deck or the
+   combo results change.
+3. The user page shows nothing until the list request returns. It should render
+   the stored list first and refresh in the background.
+4. Nothing detects "the combo results themselves were updated".
+5. The React Query cache is in memory, so a reload shows loading states. This is
+   fine once the server answers instantly from its database.
+
+## Dev notes
+
+- The dev cache DB lives on the `cache-data` Docker volume at `/data`. SQLite
+  WAL does not work on the macOS bind mount, so keep it off `./server`.
+- `uvicorn --reload` restarts on every saved file and kills a running scan.

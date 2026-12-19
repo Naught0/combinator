@@ -10,7 +10,7 @@ import { DeckInfo } from "./DeckInfo";
 import { Error } from "./Error";
 import { useDeckMetaSync } from "./hooks/useDeckMetaSync";
 import { useSearchParams } from "react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export const ComboContainer = ({
   deckId,
@@ -38,7 +38,20 @@ export const ComboContainer = ({
   });
   const deckData = liveData ?? cachedData;
   const isLoading = !deckData && isFetching;
-  const updating = !liveData && !!cachedData && isFetching;
+  // any background refetch while we already have something on screen
+  const updating = !!deckData && isFetching;
+  const lastSeen = useRef<{ id: string; hash?: string | null } | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    const hash = deckData?.hash;
+    if (!hash) return;
+    const prev = lastSeen.current;
+    if (prev && prev.id === deckId && prev.hash && prev.hash !== hash) {
+      toast.info("This deck changed. Updating its combos");
+    }
+    lastSeen.current = { id: deckId, hash };
+  }, [deckData?.hash, deckId]);
   useDeckMetaSync(deckData);
   const { data: me } = useMe();
   const queryClient = useQueryClient();

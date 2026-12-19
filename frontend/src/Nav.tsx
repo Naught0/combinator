@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import logo from "./images/logo.svg";
-import { SettingsButton } from "./SettingsButton";
 import { AccountMenu } from "./components/AccountMenu";
 
 export default function Nav() {
@@ -8,7 +7,6 @@ export default function Nav() {
     <div className="relative flex w-full flex-row flex-wrap items-center justify-center gap-3 px-14">
       <div className="absolute right-0 top-0 flex flex-row items-center gap-2">
         <AccountMenu />
-        <SettingsButton />
       </div>
       <div className="flex flex-row items-center gap-2">
         <Link

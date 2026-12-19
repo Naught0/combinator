@@ -2,10 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useOnclickOutside from "react-cool-onclickoutside";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faGear } from "@fortawesome/free-solid-svg-icons";
 import { FaDiscord } from "react-icons/fa";
 import { toast } from "sonner";
 import { useMe } from "../hooks/useMe";
 import { loginUrl, logout } from "../services/auth";
+import { SettingsDialog } from "../SettingsDialog";
 import { Avatar } from "./Avatar";
 
 export function AccountMenu() {
@@ -13,6 +16,7 @@ export function AccountMenu() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const ref = useOnclickOutside(() => setOpen(false));
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -56,18 +60,6 @@ export function AccountMenu() {
       </button>
     );
 
-  if (!me)
-    return (
-      <a
-        href={loginUrl}
-        className="flex h-11 items-center gap-2 rounded-full bg-[#5865F2] px-4 text-sm font-medium text-white no-underline shadow-sm transition-colors hover:bg-[#4752c4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300"
-      >
-        <FaDiscord className="h-5 w-5" aria-hidden />
-        <span className="hidden sm:inline">Log in with Discord</span>
-        <span className="sm:hidden">Log in</span>
-      </a>
-    );
-
   const itemClass =
     "block w-full px-4 py-2 text-left text-sm text-zinc-200 no-underline transition-colors hover:bg-zinc-700 hover:text-white focus-visible:bg-zinc-700 focus-visible:outline-none";
 
@@ -75,48 +67,78 @@ export function AccountMenu() {
     <div ref={ref} className="relative">
       <button
         ref={triggerRef}
-        aria-label="Account menu"
+        aria-label={me ? "Account menu" : "Menu"}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 p-0.5 transition-colors hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 p-0.5 text-xl text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
       >
-        <Avatar
-          url={me.avatar_url}
-          name={me.username}
-          className="h-full w-full"
-        />
+        {me ? (
+          <Avatar
+            url={me.avatar_url}
+            name={me.username}
+            className="h-full w-full"
+          />
+        ) : (
+          <FontAwesomeIcon icon={faGear} />
+        )}
       </button>
       {open && (
         <div
           id={menuId}
           className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800 shadow-xl"
         >
-          <div className="border-b border-zinc-700 px-4 py-3">
-            <p className="text-xs text-zinc-400">Signed in as</p>
-            <p className="truncate text-sm font-semibold text-zinc-100">
-              {me.username}
-            </p>
-          </div>
-          <Link
-            to="/account"
-            className={itemClass}
-            onClick={() => setOpen(false)}
-          >
-            Account
-          </Link>
+          {me ? (
+            <>
+              <div className="border-b border-zinc-700 px-4 py-3">
+                <p className="text-xs text-zinc-400">Signed in as</p>
+                <p className="truncate text-sm font-semibold text-zinc-100">
+                  {me.username}
+                </p>
+              </div>
+              <Link
+                to="/account"
+                className={itemClass}
+                onClick={() => setOpen(false)}
+              >
+                Account
+              </Link>
+            </>
+          ) : (
+            <a
+              href={loginUrl}
+              className={`${itemClass} flex items-center gap-2 text-white`}
+            >
+              <FaDiscord className="h-4 w-4 text-[#7983f5]" aria-hidden />
+              Log in with Discord
+            </a>
+          )}
           <button
             className={itemClass}
-            onClick={async () => {
+            onClick={() => {
               setOpen(false);
-              await logout(queryClient);
-              navigate("/");
+              setSettingsOpen(true);
             }}
           >
-            Log out
+            Settings
           </button>
+          {me && (
+            <button
+              className={itemClass}
+              onClick={() => {
+                setOpen(false);
+                logoutMutation.mutate();
+              }}
+            >
+              Log out
+            </button>
+          )}
         </div>
       )}
+      <SettingsDialog
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
     </div>
   );
 }

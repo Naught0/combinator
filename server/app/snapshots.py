@@ -42,16 +42,20 @@ def link_deck_meta(
     hash: str,
     counts: tuple[int, int],
     deck: Optional[DeckResponse] = None,
+    source_updated_at: Optional[str] = None,
+    owner: Optional[str] = None,
 ) -> None:
     db.execute(
         "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
-        "game_changer_count, deck_name, deck_json, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) "
+        "game_changer_count, deck_name, deck_json, source_updated_at, owner, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) "
         "ON CONFLICT(source, deck_id) DO UPDATE SET card_hash = excluded.card_hash, "
         "combo_count = excluded.combo_count, "
         "game_changer_count = excluded.game_changer_count, "
         "deck_name = COALESCE(excluded.deck_name, deck_name), "
         "deck_json = COALESCE(excluded.deck_json, deck_json), "
+        "source_updated_at = COALESCE(excluded.source_updated_at, source_updated_at), "
+        "owner = COALESCE(excluded.owner, owner), "
         "updated_at = excluded.updated_at",
         (
             source,
@@ -61,5 +65,7 @@ def link_deck_meta(
             counts[1],
             deck.meta.name if deck else None,
             db.pack_json(deck.meta.model_dump(mode="json")) if deck else None,
+            source_updated_at,
+            owner,
         ),
     )

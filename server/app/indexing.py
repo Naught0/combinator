@@ -54,8 +54,28 @@ def is_fully_indexed(user_name: str) -> bool:
     return bool(
         job
         and job["status"] == "done"
+        and pending_count(user_name) == 0
         and job["failed"] * 20 <= job["total"]
         and time.time() - job["heartbeat"] < INDEX_VALID_S
+    )
+
+
+def pending_count(user_name: str) -> int:
+    """Decks seen on Moxfield (new or changed) that still need a snapshot."""
+    row = db.fetch_one(
+        "SELECT COUNT(*) FROM deck_meta WHERE source = 'moxfield' AND owner = ? "
+        "AND card_hash IS NULL",
+        (user_name,),
+    )
+    return row[0] if row else 0
+
+
+def unlock(user_name: str) -> None:
+    """Let a finished index be re-run right away because decks changed."""
+    db.execute(
+        "UPDATE deck_index_jobs SET locked_until = 0 "
+        "WHERE user_name = ? AND status != 'running'",
+        (user_name,),
     )
 
 
@@ -162,7 +182,15 @@ def _run(user_name: str, token: str) -> None:
                 try:
                     full = load_deck("moxfield", deck.public_id)
                     counts = build_snapshot(full)
-                    link_deck_meta("moxfield", deck.public_id, full.hash, counts, full)
+                    link_deck_meta(
+                        "moxfield",
+                        deck.public_id,
+                        full.hash,
+                        counts,
+                        full,
+                        source_updated_at=deck.last_updated_at_utc,
+                        owner=user_name,
+                    )
                 except Exception:
                     logger.exception(f"Index failed for deck {deck.public_id}")
                     failed += 1

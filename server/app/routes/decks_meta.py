@@ -10,6 +10,8 @@ from app import db
 from app.auth import get_optional_user, require_user
 from app.deck_hash import read_token
 from app.logs import logger
+from app.refresh import refresh_user
+from app.sources.moxfield.api import MoxfieldError
 from app.models.api import Source
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 
@@ -132,3 +134,18 @@ def user_decks_meta(
         r[0]: {"combo_count": r[1], "game_changer_count": r[2]}
         for r in rows
     }
+
+
+@router.post("/user/moxfield/{user_name}/refresh")
+def refresh_user_decks(user_name: str, user: dict = Depends(require_user)):
+    """Cheap, cooldown-limited check for decks updated on Moxfield since we cached them."""
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database not configured")
+    _check_rate_limit(user["id"])
+    try:
+        return refresh_user(user_name.lower())
+    except MoxfieldError:
+        raise HTTPException(status_code=502, detail="Could not reach Moxfield")
+    except Exception:
+        logger.exception(f"Refresh failed for {user_name}")
+        raise HTTPException(status_code=502, detail="Could not check Moxfield")

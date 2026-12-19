@@ -12,8 +12,9 @@ router = APIRouter(prefix="/api/user/moxfield/{user_name}/index")
 def _status(user_name: str) -> dict:
     try:
         job = indexing.get_job(user_name) if db.is_configured() else None
+        pending = indexing.pending_count(user_name) if db.is_configured() else 0
     except Exception:
-        job = None
+        job, pending = None, 0
     now = time.time()
     locked = bool(job and job["locked_until"] > now)
     return {
@@ -21,6 +22,7 @@ def _status(user_name: str) -> dict:
         "total": job["total"] if job else 0,
         "done": job["done"] if job else 0,
         "failed": job["failed"] if job else 0,
+        "pending": pending,
         "locked_until": job["locked_until"] if locked else None,
         "enabled": db.is_configured(),
     }

@@ -147,6 +147,14 @@ def init_schema() -> None:
     ensure_column("users", "deleted_at", "TEXT")
     ensure_column("deck_meta", "deck_json", "TEXT")
     ensure_column("deck_meta", "deck_name", "TEXT")
+    ensure_column("deck_meta", "source_updated_at", "TEXT")
+    ensure_column("deck_meta", "owner", "TEXT")
+    execute(
+        """CREATE TABLE IF NOT EXISTS user_refresh (
+            user_name TEXT PRIMARY KEY,
+            checked_at INTEGER NOT NULL
+        )"""
+    )
     if drop_column("deck_meta", "combos_json"):
         execute("DELETE FROM deck_meta WHERE length(card_hash) IS NOT 64")
     execute(

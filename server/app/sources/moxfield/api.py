@@ -1,4 +1,5 @@
 import time
+from datetime import datetime, timezone
 from typing import Optional
 
 import requests
@@ -138,6 +139,61 @@ def _fetch_decks_cached(fetch_params: MoxfieldUserSearchParams, max_decks: int):
         _deck_list_cache.clear()
     _deck_list_cache[key] = (now, decks, total_available)
     return [d.model_copy() for d in decks], total_available
+
+
+PAGE_DELAY_S = 2.0
+
+
+def invalidate_user_list_cache(user_name: str) -> None:
+    needle = user_name.lower()
+    for key in [k for k in _deck_list_cache if needle in k.lower()]:
+        _deck_list_cache.pop(key, None)
+
+
+def _parse_ts(ts: str) -> datetime:
+    parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def iter_user_decks_by_update(user_name: str, max_decks: int = 1000):
+    """Yield a user's decks newest-update first, one search request per 100 decks.
+
+    The caller can stop iterating early (so unchanged tails cost no requests).
+    Ordering is not trusted blindly: `ordered` on each item says whether every deck
+    seen so far was in non-increasing update order, so a wrong sortType never makes
+    an early stop unsafe.
+    """
+    page, seen = 1, 0
+    prev: Optional[datetime] = None
+    ordered = True
+    while seen < max_decks:
+        if page > 1:
+            time.sleep(PAGE_DELAY_S)
+        params = MoxfieldUserSearchParams(
+            authorUserNames=[user_name],
+            pageNumber=page,
+            pageSize=100,
+            sortType="updated",
+            sortDirection="descending",
+        )
+        try:
+            data = get_moxfield_user_decks(params)
+        except NoDecksFoundError:
+            return
+        for deck in data.data:
+            try:
+                current = _parse_ts(deck.last_updated_at_utc)
+            except ValueError:
+                ordered = False
+            else:
+                if prev is not None and current > prev:
+                    ordered = False
+                prev = current
+            seen += 1
+            yield deck, ordered
+        if page >= data.total_pages:
+            return
+        page += 1
 
 
 def get_moxfield_user_decks_sorted(

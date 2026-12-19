@@ -6,3 +6,7 @@ export const hashList = (items: string[]) => {
   }
   return (hash >>> 0).toString(36);
 };
+
+/** Fingerprint of a deck's card list (and format) for change detection */
+export const hashDeck = (cardNames: string[], format?: string | null) =>
+  hashList([...cardNames, `format:${format ?? ""}`]);

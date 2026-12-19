@@ -63,3 +63,21 @@ export const getCardData = async (cards: string[]): Promise<CardResponse> => {
   );
   return data;
 };
+
+export const postDeckMeta = async (
+  source: DeckSource,
+  id: string,
+  hash: string,
+) => {
+  const { data } = await cachedClient.post<{
+    combo_count: number;
+    game_changer_count: number;
+    hash: string;
+    cached: boolean;
+  }>(
+    `${import.meta.env.VITE_API_URL}/api/deck/${source}/${id}/meta`,
+    { hash },
+    { withCredentials: true },
+  );
+  return data;
+};

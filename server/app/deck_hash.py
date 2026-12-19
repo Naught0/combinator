@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime
 from collections.abc import Iterable
 
 from itsdangerous import BadData, URLSafeTimedSerializer
@@ -20,13 +21,13 @@ def issue_token(source: str, deck_id: str, hash: str) -> str | None:
     )
 
 
-def read_token(token: str) -> tuple[str, str, str] | None:
+def read_token(token: str) -> tuple[str, str, str, datetime] | None:
     if not const.SESSION_SECRET:
         return None
     try:
-        source, deck_id, hash = URLSafeTimedSerializer(
+        (source, deck_id, hash), issued = URLSafeTimedSerializer(
             const.SESSION_SECRET, salt="deck-hash"
-        ).loads(token, max_age=TOKEN_MAX_AGE_S)
+        ).loads(token, max_age=TOKEN_MAX_AGE_S, return_timestamp=True)
     except (BadData, ValueError):
         return None
-    return source, deck_id, hash
+    return source, deck_id, hash, issued

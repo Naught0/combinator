@@ -23,7 +23,7 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
         sum(1 for c in deck.cards if c.game_changer),
     )
     db.execute(
-        "INSERT OR IGNORE INTO deck_snapshots (hash, cards_json, combos_json, "
+        "INSERT OR REPLACE INTO deck_snapshots (hash, cards_json, combos_json, "
         "combo_count, game_changer_count) VALUES (?, ?, ?, ?, ?)",
         (
             deck.hash,

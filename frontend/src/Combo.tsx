@@ -99,7 +99,7 @@ export const Combo = memo(function Combo({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 md:justify-start">
+      <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
         {missingCard && (
           <ComboCardHeading
             card={{ name: missingCard }}

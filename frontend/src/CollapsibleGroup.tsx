@@ -60,9 +60,8 @@ export function CollapsibleGroup({
         {expanded &&
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
-              {/* Cards grow only to a cap, so a lone or leftover combo keeps a
-                  normal width and sits centered */}
-              <div className="flex flex-wrap items-start justify-center gap-3">
+              {/* Empty tracks are kept, so a lone combo keeps a normal width */}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(24rem,100%),1fr))] items-start gap-3">
                 {combos.map((c) => (
                   <Combo
                     cards={cards}
@@ -71,7 +70,7 @@ export function CollapsibleGroup({
                     showImages={showImages}
                     initialExpanded={expandAll}
                     missingCard={cardName}
-                    className="max-w-[28rem] grow basis-[min(24rem,100%)] rounded-lg"
+                    className="rounded-lg"
                   />
                 ))}
               </div>

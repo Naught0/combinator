@@ -5,6 +5,9 @@ import { AxiosError } from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { DeckInfo } from "./DeckInfo";
 import { Error } from "./Error";
+import { useDeckMetaSync } from "./hooks/useDeckMetaSync";
+import { useSearchParams } from "react-router";
+import { useMemo } from "react";
 
 export const ComboContainer = ({
   deckId,
@@ -22,7 +25,25 @@ export const ComboContainer = ({
     queryKey: ["deck-data", { id: deckId, source }],
     queryFn: () => getDeckById(source, deckId),
   });
-  const { meta } = deckData || {};
+  useDeckMetaSync(deckData);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const formatParam = searchParams.get("format");
+  const metaFormat = deckData?.meta?.format;
+  const effectiveFormat = metaFormat ?? formatParam ?? null;
+  const effectiveDeckData = useMemo<DeckData | undefined>(
+    () =>
+      deckData?.meta && !metaFormat && effectiveFormat
+        ? { ...deckData, meta: { ...deckData.meta, format: effectiveFormat } }
+        : deckData,
+    [deckData, metaFormat, effectiveFormat],
+  );
+  const setFormat = (format: string | null) => {
+    const params = new URLSearchParams(searchParams);
+    if (format) params.set("format", format);
+    else params.delete("format");
+    setSearchParams(params, { replace: true });
+  };
+  const meta = effectiveDeckData?.meta;
   if (error?.response?.status === 404 && !deckData)
     return <Error message={"Deck not found"} />;
 
@@ -32,8 +53,15 @@ export const ComboContainer = ({
   return (
     <div className="flex flex-col gap-3">
       {isLoading && <Loading size="lg" message="Loading deck" />}
-      {meta && <DeckInfo meta={meta} />}
-      {deckData && <ComboTabs deckData={deckData} />}
+      {meta && (
+        <DeckInfo
+          meta={meta}
+          cards={deckData?.cards}
+          formatEditable={!metaFormat}
+          onFormatChange={setFormat}
+        />
+      )}
+      {effectiveDeckData && <ComboTabs deckData={effectiveDeckData} />}
     </div>
   );
 };

@@ -11,3 +11,6 @@ export const isIllegalInFormat = (
   combo: AlmostIncluded,
   format?: string | null,
 ) => !!format && combo.legalities?.[toLegalityKey(format)] === false;
+
+export const isCommanderFormat = (format?: string | null) =>
+  !!format && format.toLowerCase() === "commander";

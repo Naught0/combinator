@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { CardImage } from "../CardImage";
 import { HoverableCard } from "../HoverableCard";
 import { SegmentedControl } from "../components/ui/segmented-control";
@@ -6,6 +6,16 @@ import { useDebounce } from "use-debounce";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAlignLeft, faImage } from "@fortawesome/free-solid-svg-icons";
 import { determineCardSuperType } from "@/util/mtg";
+import { GameChangerBadge } from "@/components/GameChangerBadge";
+import { Switch } from "@/components/ui/switch";
+import { DeckFormatContext, isCommanderFormat } from "@/DeckFormat";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export type ViewMode = "image" | "text";
 
@@ -21,14 +31,32 @@ export const CardFilter = ({
   setViewMode: (viewMode: ViewMode) => void;
 }) => {
   const [debouncedFilter] = useDebounce(filter, 300);
-  const containerClass = `gap-3 ${
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [gcOnly, setGcOnly] = useState(false);
+  const showGameChangers = isCommanderFormat(useContext(DeckFormatContext));
+  const gcFilterActive = showGameChangers && gcOnly;
+  const containerClass =
     viewMode === "image"
-      ? "flex flex-row flex-wrap justify-start"
-      : "flex flex-col flex-wrap max-h-96"
-  }`;
+      ? "flex flex-row flex-wrap justify-start gap-3"
+      : "grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm lg:grid-cols-3 xl:grid-cols-4";
+  const availableTypes = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (deckData?.cards ?? []).map((c) => determineCardSuperType(c.type)),
+        ),
+      ).sort(),
+    [deckData],
+  );
   const filteredCards = useMemo(
     () =>
       deckData?.cards.filter((c) => {
+        if (
+          typeFilter !== "all" &&
+          determineCardSuperType(c.type) !== typeFilter
+        )
+          return false;
+        if (gcFilterActive && !c.game_changer) return false;
         const f = debouncedFilter.toLowerCase();
         return (
           c.name.toLowerCase().includes(f) ||
@@ -36,7 +64,7 @@ export const CardFilter = ({
           c.type.toLowerCase().includes(f)
         );
       }),
-    [deckData, debouncedFilter],
+    [deckData, debouncedFilter, typeFilter, gcFilterActive],
   );
   const groupedCards = useMemo(() => {
     if (!filteredCards) return [];
@@ -86,6 +114,28 @@ export const CardFilter = ({
           ]}
         />
       </div>
+      <div className="flex flex-col gap-1">
+        <p className="text-xs font-bold uppercase text-zinc-300">card type</p>
+        <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <SelectTrigger className="w-48 capitalize">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All types</SelectItem>
+            {availableTypes.map((t) => (
+              <SelectItem key={t} value={t} className="capitalize">
+                {t}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {showGameChangers && (
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
+            Game Changers only
+          </label>
+        )}
+      </div>
       <div className="grid gap-6">
         {groupedCards.map(([supertype, cards]) => (
           <div key={supertype}>
@@ -95,11 +145,26 @@ export const CardFilter = ({
             <hr className="mb-3 border-zinc-700" />
             <div className={containerClass}>
               {cards.map((card) => (
-                <div key={card.id} className="flex min-w-64 basis-1/5">
+                <div
+                  key={card.id}
+                  className={
+                    viewMode === "image" ? "flex min-w-64 basis-1/5" : "flex min-w-0"
+                  }
+                >
                   {viewMode === "text" ? (
-                    <HoverableCard cardName={card.name} image={card.image} />
+                    <>
+                      <HoverableCard cardName={card.name} image={card.image} />
+                      {showGameChangers && card.game_changer && (
+                        <GameChangerBadge className="ml-1.5 self-center" />
+                      )}
+                    </>
                   ) : (
-                    <CardImage cardImage={card.image} />
+                    <div className="relative w-full">
+                      <CardImage cardImage={card.image} />
+                      {showGameChangers && card.game_changer && (
+                        <GameChangerBadge className="absolute right-2 top-2 h-7 w-7 text-sm" />
+                      )}
+                    </div>
                   )}
                 </div>
               ))}

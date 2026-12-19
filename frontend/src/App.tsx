@@ -9,7 +9,7 @@ export const App = () => {
   useHistorySync();
   return (
     <main className="flex h-full min-h-screen w-full flex-col items-center bg-zinc-900 text-zinc-100">
-      <div className="flex w-full flex-grow flex-col items-center md:max-w-screen-xl">
+      <div className="flex w-full flex-grow flex-col items-center md:max-w-screen-xl 2xl:max-w-[1800px] min-[2000px]:max-w-[2400px]">
         <Toaster theme="dark" position="top-center" />
         <div className="flex min-h-screen w-full flex-grow flex-col items-center gap-6 px-6 py-6 md:gap-12 md:px-12">
           <Nav />

@@ -10,7 +10,7 @@ export const MasonryLayout = ({ items, className, wide = true }: Props) => {
     <div
       className={cn(
         "mx-auto w-full columns-1 gap-3 md:columns-2",
-        wide ? "xl:columns-3" : "",
+        wide ? "xl:columns-3 2xl:columns-4 min-[2000px]:columns-5" : "",
         className,
       )}
     >

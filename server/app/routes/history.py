@@ -55,7 +55,7 @@ def put_history(body: HistoryEntry, user: dict = Depends(require_user)):
     _require_db()
     db.execute(
         "INSERT INTO user_history (user_id, kind, value, title, source, visited_at) "
-        "VALUES (?, ?, ?, ?, ?, datetime('now')) "
+        "VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%d %H:%M:%f', 'now')) "
         "ON CONFLICT(user_id, kind, value) DO UPDATE SET "
         "title = excluded.title, source = excluded.source, "
         "visited_at = excluded.visited_at",

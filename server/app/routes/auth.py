@@ -68,8 +68,12 @@ def discord_login():
 
 
 @router.get("/discord/callback")
-def discord_callback(request: Request, code: str = "", state: str = ""):
+def discord_callback(
+    request: Request, code: str = "", state: str = "", error: str = ""
+):
     _require_enabled()
+    if error:
+        return RedirectResponse(f"{const.FRONTEND_URL}/?login=failed")
     raw = request.cookies.get(STATE_COOKIE)
     try:
         expected = serializer("oauth-state").loads(raw) if raw else None
@@ -78,28 +82,31 @@ def discord_callback(request: Request, code: str = "", state: str = ""):
     if not code or not expected or not secrets.compare_digest(expected.encode(), state.encode()):
         raise HTTPException(status_code=400, detail="Invalid OAuth state")
 
-    token_resp = requests.post(
-        f"{DISCORD_API}/oauth2/token",
-        data={
-            "client_id": const.DISCORD_CLIENT_ID,
-            "client_secret": const.DISCORD_CLIENT_SECRET,
-            "grant_type": "authorization_code",
-            "code": code,
-            "redirect_uri": const.DISCORD_REDIRECT_URI,
-        },
-        timeout=10,
-    )
-    if not token_resp.ok:
-        raise HTTPException(status_code=400, detail="Discord token exchange failed")
-    access_token = token_resp.json().get("access_token")
-    me_resp = requests.get(
-        f"{DISCORD_API}/users/@me",
-        headers={"Authorization": f"Bearer {access_token}"},
-        timeout=10,
-    )
-    if not me_resp.ok:
-        raise HTTPException(status_code=400, detail="Discord user fetch failed")
-    me = me_resp.json()
+    failed = RedirectResponse(f"{const.FRONTEND_URL}/?login=failed")
+    try:
+        token_resp = requests.post(
+            f"{DISCORD_API}/oauth2/token",
+            data={
+                "client_id": const.DISCORD_CLIENT_ID,
+                "client_secret": const.DISCORD_CLIENT_SECRET,
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": const.DISCORD_REDIRECT_URI,
+            },
+            timeout=10,
+        )
+        if not token_resp.ok:
+            return failed
+        me_resp = requests.get(
+            f"{DISCORD_API}/users/@me",
+            headers={"Authorization": f"Bearer {token_resp.json().get('access_token')}"},
+            timeout=10,
+        )
+        if not me_resp.ok:
+            return failed
+        me = me_resp.json()
+    except requests.RequestException:
+        return failed
 
     existing = db.fetch_one(
         "SELECT deleted_at FROM users WHERE discord_id = ?", (me["id"],)

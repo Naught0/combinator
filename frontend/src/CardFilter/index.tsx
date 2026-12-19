@@ -87,8 +87,8 @@ export const CardFilter = ({
   }, [filteredCards]);
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end gap-4">
           <div className="flex flex-col gap-1">
             <p className="text-xs font-bold uppercase text-zinc-300">
               view cards as

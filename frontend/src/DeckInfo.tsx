@@ -124,7 +124,7 @@ export const DeckInfo = ({
           )}
         </p>
         {gameChangers.length > 0 && (
-          <details className="group w-full max-w-3xl rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
+          <details className="group w-full max-w-lg rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-zinc-200 [&::-webkit-details-marker]:hidden">
               <FontAwesomeIcon
                 icon={faChevronRight}

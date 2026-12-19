@@ -1,6 +1,8 @@
 import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource-variable/josefin-sans";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { PERSIST_MAX_AGE_MS, persistOptions } from "./services/queryPersist";
 import "mana-font";
 import React, { lazy } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,16 +33,17 @@ const Account = lazy(() =>
   import("./routes/Account").then((m) => ({ default: m.Account })),
 );
 
-// In-memory only: nothing survives a reload, so a refresh always gets fresh data
+// Saved answers show at once on the next visit; anything older than this
+// is refetched in the background while the saved copy stays on screen
 const STALE_TIME_MS = 5 * 60 * 1000;
-const GC_TIME_MS = 30 * 60 * 1000;
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: STALE_TIME_MS,
       retry: false,
-      gcTime: GC_TIME_MS,
+      // as long as the saved copy, or unused queries drop out of the save
+      gcTime: PERSIST_MAX_AGE_MS,
       refetchOnWindowFocus: false,
     },
   },
@@ -51,7 +54,10 @@ if (elem) {
   const root = createRoot(elem);
   root.render(
     <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+      >
         <BrowserRouter>
           <Routes>
             <Route element={<App />}>
@@ -72,7 +78,7 @@ if (elem) {
             </Route>
           </Routes>
         </BrowserRouter>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </React.StrictMode>,
   );
 }

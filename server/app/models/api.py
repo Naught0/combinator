@@ -41,6 +41,7 @@ class ScryfallCard(BaseModel):
     name: str
     image: str
     type: str
+    game_changer: bool = False
 
 
 class ScryfallCardResponse(BaseModel):

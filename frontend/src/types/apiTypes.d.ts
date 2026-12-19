@@ -3,6 +3,7 @@ interface DeckMeta {
   author: string;
   url?: string;
   format?: string | null;
+  colors?: string[];
 }
 
 type CardsWithImages = Record<string, string>;
@@ -13,6 +14,7 @@ interface DeckCard {
   image: string;
   oracle_text: string;
   type: string;
+  game_changer?: boolean;
 }
 
 type DeckSource = "moxfield" | "archidekt" | "mtggoldfish" | "paste";

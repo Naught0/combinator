@@ -55,6 +55,7 @@ def scryfall_request(card_names: list[str]) -> list[dict]:
                 "id": card["id"],
                 "oracle_text": card["oracle_text"] if "oracle_text" in card else "",
                 "type": card.get("type_line", ""),
+                "game_changer": bool(card.get("game_changer", False)),
             }
         )
 
@@ -63,7 +64,12 @@ def scryfall_request(card_names: list[str]) -> list[dict]:
 
 def get_scryfall_cards(
     card_names: list[str],
-) -> list[Mapping[Literal["id", "oracle_text", "name", "type", "image"], str]]:
+) -> list[
+    Mapping[
+        Literal["id", "oracle_text", "name", "type", "image", "game_changer"],
+        str | bool,
+    ]
+]:
     # Respect scryfall API
     card_chunks = chunk_array(card_names, 75)
     ret = []

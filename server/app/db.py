@@ -122,3 +122,13 @@ def init_schema() -> None:
     ensure_column("deck_meta", "deck_json", "TEXT")
     ensure_column("deck_meta", "combos_json", "TEXT")
     ensure_column("deck_meta", "deck_name", "TEXT")
+    execute(
+        """CREATE TABLE IF NOT EXISTS deck_snapshots (
+            hash TEXT PRIMARY KEY,
+            cards_json TEXT NOT NULL,
+            combos_json TEXT NOT NULL,
+            combo_count INTEGER NOT NULL,
+            game_changer_count INTEGER NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"""
+    )

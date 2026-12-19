@@ -29,6 +29,8 @@ class Deck(BaseModel):
     id: str
     meta: DeckMeta
     cards: list[str]
+    hash: str | None = None
+    sig: str | None = None
 
 
 class CardSearchPayload(BaseModel):

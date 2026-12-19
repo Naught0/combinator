@@ -24,7 +24,11 @@ def my_index(user: dict = Depends(require_user)):
 def _status(user_name: str) -> dict:
     try:
         job = indexing.get_job(user_name) if db.cache.available else None
-        pending = indexing.pending_count(user_name) if db.cache.available else 0
+        pending = (
+            indexing.pending_count(user_name, job["scope"] if job else None)
+            if db.cache.available
+            else 0
+        )
     except Exception:
         job, pending = None, 0
     now = time.time()

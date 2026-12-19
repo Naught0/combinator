@@ -67,36 +67,49 @@ def is_fully_indexed(user_name: str) -> bool:
         job
         and job["status"] == "done"
         # counts are what combo sorting needs; a missing stored deck doesn't stop it
-        and _missing_snapshots(user_name) == 0
+        and _missing_snapshots(user_name, job["scope"]) == 0
         and job["failed"] * 20 <= job["total"]
         and time.time() - job["heartbeat"] < INDEX_VALID_S
     )
 
 
-def _missing_snapshots(user_name: str) -> int:
+def _in_scope(scope: Optional[str]) -> str:
+    """SQL limiting deck_meta `m` to the decks a scan of `scope` would visit. A
+    Commander-only scan never touches the user's other decks, so they can't count
+    against it."""
+    if scope != "commander":
+        return ""
+    return (
+        " AND EXISTS (SELECT 1 FROM user_decks u WHERE u.source = m.source "
+        "AND u.deck_id = m.deck_id AND json_extract(u.list_json, '$.format') = 'commander')"
+    )
+
+
+def _missing_snapshots(user_name: str, scope: Optional[str] = None) -> int:
     """Decks seen on Moxfield (new or changed) that still need a snapshot."""
     row = db.cache.fetch_one(
-        "SELECT COUNT(*) FROM deck_meta WHERE source = 'moxfield' AND owner = ? "
-        "AND card_hash IS NULL AND index_error_at IS NULL",
+        "SELECT COUNT(*) FROM deck_meta m WHERE m.source = 'moxfield' AND m.owner = ? "
+        "AND m.card_hash IS NULL AND m.index_error_at IS NULL" + _in_scope(scope),
         (user_name,),
     )
     return row[0] if row else 0
 
 
-def _missing_stored_decks(user_name: str) -> int:
+def _missing_stored_decks(user_name: str, scope: Optional[str] = None) -> int:
     """Decks with combos but no stored copy, so their page would wait on Moxfield."""
     row = db.cache.fetch_one(
         "SELECT COUNT(*) FROM deck_meta m WHERE m.source = 'moxfield' AND m.owner = ? "
         "AND m.card_hash IS NOT NULL AND m.index_error_at IS NULL AND NOT EXISTS "
-        "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)",
+        "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)"
+        + _in_scope(scope),
         (user_name,),
     )
     return row[0] if row else 0
 
 
-def pending_count(user_name: str) -> int:
-    """Decks a scan would still fetch: no snapshot yet, or no stored copy."""
-    return _missing_snapshots(user_name) + _missing_stored_decks(user_name)
+def pending_count(user_name: str, scope: Optional[str] = None) -> int:
+    """Decks a scan of `scope` would still fetch: no snapshot yet, or no stored copy."""
+    return _missing_snapshots(user_name, scope) + _missing_stored_decks(user_name, scope)
 
 
 def running_job_for(user_id: int) -> Optional[dict]:

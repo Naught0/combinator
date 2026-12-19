@@ -159,3 +159,21 @@ def test_decks_scanned_without_a_stored_copy_are_fetched_again(fake, user):
     indexing._run("bob", indexing.try_start("bob", 1))
     assert sorted(fake) == ["h" * 63 + "1", "h" * 63 + "3"]
     assert indexing.pending_count("bob") == 0
+
+
+def test_a_commander_scan_only_counts_commander_decks_as_pending(fake, user):
+    # an earlier full scan left a draft deck with combos but no stored copy
+    for deck_id, fmt in (("cmd", "commander"), ("draft", "none")):
+        db.cache.execute(
+            "INSERT INTO deck_meta(source, deck_id, card_hash, owner) "
+            "VALUES ('moxfield', ?, 'x', 'bob')",
+            (deck_id,),
+        )
+        db.cache.execute(
+            "INSERT INTO user_decks(source, deck_id, owner, list_json) "
+            "VALUES ('moxfield', ?, 'bob', json_object('format', ?))",
+            (deck_id, fmt),
+        )
+    assert indexing.pending_count("bob") == 2
+    assert indexing.pending_count("bob", "all") == 2
+    assert indexing.pending_count("bob", "commander") == 1

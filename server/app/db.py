@@ -106,7 +106,7 @@ def drop_column(table: str, column: str) -> bool:
     return True
 
 
-def init_schema() -> None:
+def _m1_baseline() -> None:
     statements = [
         """CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -181,6 +181,27 @@ def init_schema() -> None:
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         )"""
     )
+
+
+def _m2_extensibility() -> None:
+    drop_column("deck_meta", "bracket")
+    ensure_column("deck_meta", "index_error_at", "TEXT")
+    execute("CREATE INDEX IF NOT EXISTS idx_deck_meta_owner ON deck_meta(source, owner)")
+    execute("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)")
+    execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)")
+
+
+# Append only: a migration that has run on any database must never be edited.
+MIGRATIONS = [_m1_baseline, _m2_extensibility]
+
+
+def init_schema() -> None:
+    execute("CREATE TABLE IF NOT EXISTS schema_version (v INTEGER PRIMARY KEY)")
+    row = fetch_one("SELECT MAX(v) FROM schema_version")
+    current = (row[0] if row else None) or 0
+    for version, migrate in enumerate(MIGRATIONS[current:], start=current + 1):
+        migrate()
+        execute("INSERT OR IGNORE INTO schema_version (v) VALUES (?)", (version,))
 
 
 SNAPSHOT_TTL = "-7 days"

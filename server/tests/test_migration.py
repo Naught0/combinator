@@ -23,3 +23,31 @@ def test_legacy_cleanup_and_idempotent(tmp_path, monkeypatch):
     cols = {r[1] for r in db.fetch_all("PRAGMA table_info(deck_meta)")}
     assert "combos_json" not in cols
     assert {"source_updated_at", "owner"} <= cols
+    assert "bracket" not in cols
+    assert "index_error_at" in cols
+
+
+def test_schema_version_tracks_migrations_and_is_idempotent():
+    assert db.fetch_one("SELECT MAX(v) FROM schema_version")[0] == len(db.MIGRATIONS)
+    db.init_schema()
+    versions = [r[0] for r in db.fetch_all("SELECT v FROM schema_version ORDER BY v")]
+    assert versions == list(range(1, len(db.MIGRATIONS) + 1))
+
+
+def test_new_migration_runs_once(monkeypatch):
+    ran = []
+
+    def m3():
+        ran.append(1)
+        db.execute("CREATE TABLE IF NOT EXISTS extra (x INTEGER)")
+
+    monkeypatch.setattr(db, "MIGRATIONS", [*db.MIGRATIONS, m3])
+    db.init_schema()
+    db.init_schema()
+    assert ran == [1]
+    assert db.fetch_one("SELECT MAX(v) FROM schema_version")[0] == len(db.MIGRATIONS)
+
+
+def test_indexes_exist():
+    names = {r[1] for r in db.fetch_all("PRAGMA index_list(deck_meta)")}
+    assert "idx_deck_meta_owner" in names

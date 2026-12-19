@@ -78,7 +78,11 @@ export function IndexBanner({
             : "Indexing was run recently. Try again later.",
         );
       } else if (status === 429) {
-        toast.error("Indexing is busy right now, try again soon");
+        toast.error(
+          typeof detail === "string"
+            ? detail
+            : "Indexing is busy right now, try again soon",
+        );
       } else {
         toast.error("Couldn't start indexing");
       }

@@ -9,7 +9,7 @@ import { SyncInput } from "@/sync-to-url/SyncInput";
 import { SyncSelect } from "@/sync-to-url/SyncSelect";
 import { useSearchParams } from "react-router";
 import { useMe } from "@/hooks/useMe";
-import { removeDefaultParams } from "../hooks/useRemoveDefaultParams";
+import { applyParams } from "../hooks/useRemoveDefaultParams";
 
 // Commander Brackets, as named by Wizards of the Coast
 const bracketOptions = [
@@ -135,13 +135,12 @@ export const UserDeckFilters = ({
             size="icon"
             onClick={(e) => {
               e.preventDefault();
-              setParams((prev) => {
-                prev.set(
-                  "sortDirection",
-                  sortDirection === "ascending" ? "descending" : "ascending",
-                );
-                return removeDefaultParams(prev);
-              });
+              setParams((prev) =>
+                applyParams(prev, {
+                  sortDirection:
+                    sortDirection === "ascending" ? "descending" : "ascending",
+                }),
+              );
             }}
           >
             <span>{sortDirIconMap.get(sortDirection)}</span>

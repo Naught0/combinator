@@ -1,4 +1,4 @@
-import { removeDefaultParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
+import { applyParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useDebounce } from "use-debounce";
@@ -17,13 +17,9 @@ export function useSyncValueDebounced({
 
   useEffect(
     function sync() {
-      setParams(
-        (prev) => {
-          prev.set(name, value);
-          return removeDefaultParams(prev);
-        },
-        { replace: true },
-      );
+      setParams((prev) => applyParams(prev, { [name]: value }), {
+        replace: true,
+      });
     },
     [debouncedValue],
   );

@@ -12,7 +12,10 @@ import { Paginate } from "@/Paginate/Paginate";
 import { useEffect, useState } from "react";
 import { Error } from "@/Error";
 import { Loading } from "@/Loading";
-import { removeDefaultParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
+import {
+  applyParams,
+  removeDefaultParams,
+} from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { formats } from "@/util/moxfield";
 import { Hyperlink } from "@/Hyperlink";
 import { IndexBanner } from "@/components/IndexBanner";
@@ -174,11 +177,9 @@ export function MoxfieldUser() {
         <Paginate
           pageIndex={(data?.pageNumber ?? 1) - 1}
           setIndex={(i) =>
-            setSearchParams((prev) => {
-              const pageNumber = i + 1;
-              prev.set("pageNumber", String(pageNumber));
-              return prev;
-            })
+            setSearchParams((prev) =>
+              applyParams(prev, { pageNumber: String(i + 1) }),
+            )
           }
           totalPages={totalPages}
         />

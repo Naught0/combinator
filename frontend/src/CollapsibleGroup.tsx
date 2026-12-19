@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
+import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
@@ -60,9 +61,8 @@ export function CollapsibleGroup({
         {expanded &&
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
-              {/* Empty tracks are kept, so a lone combo keeps a normal width */}
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(24rem,100%),1fr))] items-start gap-3">
-                {combos.map((c) => (
+              <MasonryLayout
+                items={combos.map((c) => (
                   <Combo
                     cards={cards}
                     key={c.id}
@@ -73,7 +73,7 @@ export function CollapsibleGroup({
                     className="rounded-lg"
                   />
                 ))}
-              </div>
+              />
             </div>
           ) : (
             <ComboTable

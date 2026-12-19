@@ -4,12 +4,9 @@ from app import db
 from app.logs import logger
 from app.models.api import Deck
 
-MAX_ROWS = 30_000
-EVICT_TO = int(MAX_ROWS * 0.9)
-
-
 def store(deck: Deck) -> None:
-    """Keep the server-fetched deck so any later visitor gets an instant first paint."""
+    """Keep the server-fetched deck so any later visitor gets an instant first paint.
+    Never evicted: stored decks are evergreen, replaced only by a newer fetch."""
     if not db.cache.available or not deck.hash:
         return
     try:
@@ -24,7 +21,6 @@ def store(deck: Deck) -> None:
                 db.pack_json([_card(c) for c in deck.cards]),
             ),
         )
-        evict()
     except Exception:
         logger.exception("Could not cache deck")
 
@@ -36,18 +32,6 @@ def forget(source: str, deck_id: str) -> None:
         )
     except Exception:
         logger.exception("Could not drop cached deck")
-
-
-def evict() -> None:
-    """Least recently used rows go first once the table passes MAX_ROWS."""
-    row = db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")
-    if not row or row[0] <= MAX_ROWS:
-        return
-    db.cache.execute(
-        "DELETE FROM deck_cache WHERE rowid IN "
-        "(SELECT rowid FROM deck_cache ORDER BY last_used_at ASC LIMIT ?)",
-        (row[0] - EVICT_TO,),
-    )
 
 
 def load(source: str, deck_id: str) -> Optional[dict]:

@@ -1,14 +1,18 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from app import db
+from app import db, deck_cache
 from app.models.api import Card, ComboSearchPayload, DeckResponse, Source
 from app.process import get_deck
 from app.spellbook import fetch_combos
 
 
 def load_deck(source: Source, deck_id: str) -> DeckResponse:
-    return DeckResponse.model_validate(get_deck(source, deck_id), from_attributes=True)
+    """Fetch a deck from its host and keep the copy, so its page paints from the
+    database for anyone later (scans and change checks included)."""
+    deck = DeckResponse.model_validate(get_deck(source, deck_id), from_attributes=True)
+    deck_cache.store(deck)
+    return deck
 
 
 def build_snapshot(deck: DeckResponse) -> tuple[int, int]:

@@ -151,6 +151,28 @@ def _stored_catalog(req: MoxfieldUserSearchParams, name: str):
     return decks
 
 
+def _with_combo_counts(response: dict) -> dict:
+    """Add each listed deck's stored combo count, whatever the sort: it's the
+    main thing people come here to see."""
+    decks = response.get("data") or []
+    ids = [d.get("publicId") for d in decks if d.get("publicId")]
+    if not ids or not db.cache.available:
+        return response
+    try:
+        rows = db.cache.fetch_all(
+            "SELECT deck_id, combo_count FROM deck_meta WHERE source = 'moxfield' "
+            f"AND deck_id IN ({','.join('?' for _ in ids)})",
+            tuple(ids),
+        )
+    except Exception:
+        logger.exception("Could not look up combo counts")
+        return response
+    counts = {r[0]: r[1] for r in rows}
+    for d in decks:
+        d["combo_count"] = counts.get(d.get("publicId"))
+    return response
+
+
 @router.post("/user")
 def user_search(
     req: MoxfieldUserSearchParams,
@@ -179,10 +201,10 @@ def user_search(
                 update={"sort_type": MOXFIELD_SORT_NAMES[req.sort_type]}
             )
         if not live and (stored_list := list_cache.load(req)) is not None:
-            return stored_list
+            return _with_combo_counts(stored_list)
         fresh = get_moxfield_user_decks(req).model_dump(by_alias=True, mode="json")
         list_cache.store(req, owner_key(",".join(req.author_user_names or [])), fresh)
-        return fresh
+        return _with_combo_counts(fresh)
     except NoDecksFoundError as e:
         logger.warning(f"No decks found for user {req.author_user_names}")
         raise HTTPException(status_code=404, detail=str(e))

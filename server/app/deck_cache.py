@@ -24,10 +24,6 @@ def store(deck: Deck) -> None:
                 db.pack_json([_card(c) for c in deck.cards]),
             ),
         )
-        db.cache.execute(
-            "DELETE FROM deck_cache WHERE fetched_at <= datetime('now', ?)",
-            (db.SNAPSHOT_TTL,),
-        )
         evict()
     except Exception:
         logger.exception("Could not cache deck")
@@ -57,8 +53,8 @@ def evict() -> None:
 def load(source: str, deck_id: str) -> Optional[dict]:
     row = db.cache.fetch_one(
         "SELECT hash, meta_json, cards_json, fetched_at FROM deck_cache "
-        "WHERE source = ? AND deck_id = ? AND fetched_at > datetime('now', ?)",
-        (source, deck_id, db.SNAPSHOT_TTL),
+        "WHERE source = ? AND deck_id = ?",
+        (source, deck_id),
     )
     if not row:
         return None

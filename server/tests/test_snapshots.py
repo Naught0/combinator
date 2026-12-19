@@ -123,8 +123,8 @@ def test_anonymous_view_caches_deck_for_everyone(anon, monkeypatch):
     assert body["hash"] == HASH and body["meta"]["name"] == "D"
     assert [c["name"] for c in body["cards"]] == NAMES
     assert "sig" not in body
-    db.cache.execute("UPDATE deck_cache SET fetched_at = datetime('now','-8 days')")
-    assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404
+    db.cache.execute("UPDATE deck_cache SET fetched_at = datetime('now','-400 days')")
+    assert anon.get("/api/deck/moxfield/d1/cached").status_code == 200
 
 
 def test_read_deck_route_stores_cache(anon, monkeypatch):

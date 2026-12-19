@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDebouncedCallback } from "use-debounce";
 import { cn } from "./lib/utils";
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
 
 const MIN_COLUMN_REM = 24;
 const GAP_PX = 12; // gap-3
+// Re-deal only once a resize settles: re-dealing remounts the cards
+const RESIZE_DEBOUNCE_MS = 250;
 
 function columnsThatFit(width: number) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -23,17 +26,25 @@ function columnsThatFit(width: number) {
 export const MasonryLayout = ({ items, className }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
+  const onResize = useDebouncedCallback(
+    (width: number) => setFit(columnsThatFit(width)),
+    RESIZE_DEBOUNCE_MS,
+  );
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Measure right away on mount so the first paint has the right columns
     setFit(columnsThatFit(el.clientWidth));
     const observer = new ResizeObserver(([entry]) =>
-      setFit(columnsThatFit(entry.contentRect.width)),
+      onResize(entry.contentRect.width),
     );
     observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      onResize.cancel();
+    };
+  }, [onResize]);
 
   const count = Math.max(1, Math.min(fit, items.length));
   const columns: React.ReactNode[][] = Array.from({ length: count }, () => []);

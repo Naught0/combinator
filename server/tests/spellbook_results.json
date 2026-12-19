@@ -1,0 +1,399 @@
+{
+ "identity": "UB",
+ "included": [
+  {
+   "id": "742-1295",
+   "of": [
+    {
+     "id": 34820
+    }
+   ],
+   "salt": 3.47,
+   "uses": [
+    {
+     "card": {
+      "id": 742,
+      "name": "Demonic Consultation",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "9a1412db-45ad-46ea-8f12-a85d203113d8",
+      "typeLine": "Instant",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.png?1797246704",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.webp?1797246704",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.webp?1797246704",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.webp?1797246704",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.webp?1797246704"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 1295,
+      "name": "Thassa's Oracle",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "1de1b591-a73f-4974-b507-8c63e07a0868",
+      "typeLine": "Creature \u2014 Merfolk Wizard",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.png?1783931575",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "23.94",
+    "cardmarket": "22.46",
+    "cardkingdom": "36.98"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "UB",
+   "includes": [
+    {
+     "id": 34820
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 88,
+      "name": "Exile your library",
+      "status": "H",
+      "uncountable": true
+     },
+     "quantity": 1
+    },
+    {
+     "feature": {
+      "id": 2,
+      "name": "Win the game",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": true,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 156105,
+   "bracketTag": "R",
+   "description": "Cast Demonic Consultation by paying {B}, naming Thassa's Oracle and thus exiling your library due to you not having a card named Thassa's Oracle in your library.\nCast Thassa's Oracle by paying {U}{U}.\nThassa's Oracle enters the battlefield, causing you to win the game.",
+   "manaNeeded": "{U}{U}{B}",
+   "variantCount": 34,
+   "saltVoteCount": 32,
+   "manaValueNeeded": 3,
+   "easyPrerequisites": "",
+   "notablePrerequisites": ""
+  }
+ ],
+ "includedByChangingCommanders": [],
+ "almostIncluded": [
+  {
+   "id": "1295-3093",
+   "of": [
+    {
+     "id": 1776
+    }
+   ],
+   "salt": 3.31,
+   "uses": [
+    {
+     "card": {
+      "id": 3093,
+      "name": "Tainted Pact",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "1a85ba2b-ae10-4917-954a-7709b75a9740",
+      "typeLine": "Instant",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.png?1797246712",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.webp?1797246712",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.webp?1797246712",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.webp?1797246712",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.webp?1797246712"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 1295,
+      "name": "Thassa's Oracle",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "1de1b591-a73f-4974-b507-8c63e07a0868",
+      "typeLine": "Creature \u2014 Merfolk Wizard",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.png?1783931575",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "45.79",
+    "cardmarket": "29.80",
+    "cardkingdom": "55.98"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "UB",
+   "includes": [
+    {
+     "id": 1776
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 2,
+      "name": "Win the game",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": true,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": true,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": true,
+    "pauperCommanderMain": false
+   },
+   "popularity": 136483,
+   "bracketTag": "R",
+   "description": "Cast Tainted Pact by paying {1}{B}, exiling your library.\nCast Thassa's Oracle by paying {U}{U}.\nThassa's Oracle enters the battlefield, causing you to win the game.",
+   "manaNeeded": "{1}{U}{U}{B}",
+   "variantCount": 3,
+   "saltVoteCount": 29,
+   "manaValueNeeded": 4,
+   "easyPrerequisites": "No two cards in library share a name.",
+   "notablePrerequisites": ""
+  }
+ ],
+ "almostIncludedByAddingColors": [
+  {
+   "id": "1295-4400",
+   "of": [
+    {
+     "id": 4052
+    }
+   ],
+   "salt": null,
+   "uses": [
+    {
+     "card": {
+      "id": 4400,
+      "name": "Hermit Druid",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "16f6438d-2a29-41cb-bf0c-4d02bd66112b",
+      "typeLine": "Creature \u2014 Human Druid",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/3/9/39c66895-9c2d-49db-8261-e300a69b6cd5.png?1783908097",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/3/9/39c66895-9c2d-49db-8261-e300a69b6cd5.webp?1783908097",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/3/9/39c66895-9c2d-49db-8261-e300a69b6cd5.webp?1783908097",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/3/9/39c66895-9c2d-49db-8261-e300a69b6cd5.webp?1783908097",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/3/9/39c66895-9c2d-49db-8261-e300a69b6cd5.webp?1783908097"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "B"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    },
+    {
+     "card": {
+      "id": 1295,
+      "name": "Thassa's Oracle",
+      "faces": 1,
+      "spoiler": false,
+      "oracleId": "1de1b591-a73f-4974-b507-8c63e07a0868",
+      "typeLine": "Creature \u2014 Merfolk Wizard",
+      "imageUriBackPng": null,
+      "imageUriFrontPng": "https://cards.scryfall.io/png/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.png?1783931575",
+      "imageUriBackLarge": null,
+      "imageUriBackSmall": null,
+      "imageUriBackNormal": null,
+      "imageUriFrontLarge": "https://cards.scryfall.io/display/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriFrontSmall": "https://cards.scryfall.io/thumb/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "layoutRotationFront": null,
+      "imageUriFrontNormal": "https://cards.scryfall.io/grid/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575",
+      "imageUriBackArtCrop": null,
+      "imageUriFrontArtCrop": "https://cards.scryfall.io/art/front/7/2/726e8b29-13e9-4138-b6a9-d2a0d8188d1c.webp?1783931575"
+     },
+     "quantity": 1,
+     "usedFace": null,
+     "zoneLocations": [
+      "H"
+     ],
+     "exileCardState": "",
+     "mustBeCommander": false,
+     "libraryCardState": "",
+     "graveyardCardState": "",
+     "battlefieldCardState": ""
+    }
+   ],
+   "notes": "",
+   "prices": {
+    "tcgplayer": "25.16",
+    "cardmarket": "22.84",
+    "cardkingdom": "38.98"
+   },
+   "status": "OK",
+   "spoiler": false,
+   "identity": "GU",
+   "includes": [
+    {
+     "id": 4052
+    }
+   ],
+   "produces": [
+    {
+     "feature": {
+      "id": 2,
+      "name": "Win the game",
+      "status": "S",
+      "uncountable": true
+     },
+     "quantity": 1
+    }
+   ],
+   "requires": [],
+   "legalities": {
+    "brawl": false,
+    "predh": false,
+    "legacy": false,
+    "modern": false,
+    "pauper": false,
+    "alchemy": false,
+    "pioneer": false,
+    "vintage": true,
+    "standard": false,
+    "commander": true,
+    "premodern": false,
+    "oathbreaker": true,
+    "standardBrawl": false,
+    "pauperCommander": false,
+    "competitiveBrawl": false,
+    "pauperCommanderMain": false
+   },
+   "popularity": 10706,
+   "bracketTag": "S",
+   "description": "Activate Hermit Druid by paying {G} and tapping it, reveal cards from the top of your library and then putting them into your graveyard.\nCast Thassa's Oracle by paying {U}{U}.\nThassa's Oracle enters the battlefield, winning you the game.",
+   "manaNeeded": "{G}{U}{U}",
+   "variantCount": 1,
+   "saltVoteCount": 4,
+   "manaValueNeeded": 3,
+   "easyPrerequisites": "",
+   "notablePrerequisites": "Hermit Druid does not have summoning sickness.\nYou have no basic lands in library."
+  }
+ ],
+ "almostIncludedByChangingCommanders": [],
+ "almostIncludedByAddingColorsAndChangingCommanders": []
+}

@@ -16,6 +16,7 @@ from app.refresh import refresh_user
 from app.sources.moxfield import limiter
 from app.sources.moxfield.api import MoxfieldError
 from app.models.api import DeckResponse, Source
+from app.models.commanders_spellbook import Results
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 
 router = APIRouter(prefix="/api")
@@ -181,7 +182,8 @@ def cached_deck(source: Source, deck_id: str):
     return {**cached, "cached_at": iso_utc(cached.pop("fetched_at"))}
 
 
-@router.get("/combos/{hash}")
+# Stored raw from Commander Spellbook; shaped like POST /api/combo on the way out
+@router.get("/combos/{hash}", response_model=Results)
 def stored_combos(hash: str):
     if not HASH_RE.fullmatch(hash) or not db.cache.available:
         raise HTTPException(status_code=404, detail="No stored combos")

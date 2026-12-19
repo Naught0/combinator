@@ -1,3 +1,5 @@
+import json
+import pathlib
 import time
 
 import pytest
@@ -7,6 +9,8 @@ from app.deck_hash import card_hash, issue_token
 from app.models.api import DeckResponse
 from app.routes import decks_meta
 
+# A raw Commander Spellbook response, trimmed to one combo per list
+RAW = json.loads((pathlib.Path(__file__).parent / "spellbook_results.json").read_text())
 NAMES = ["A", "B", "C"]
 HASH = card_hash(NAMES)
 
@@ -35,7 +39,7 @@ def combos_calls(monkeypatch):
     monkeypatch.setattr(
         snapshots,
         "fetch_combos",
-        lambda p: calls.append(p) or {"included": [1, 2], "almostIncluded": []},
+        lambda p: calls.append(p) or RAW,
     )
     return calls
 
@@ -48,12 +52,12 @@ def test_snapshot_then_cached(client, combos_calls):
     sig = issue_token("moxfield", "x", HASH)
     r = post(client, "x", sig)
     assert r.status_code == 200
-    assert r.json() == {"combo_count": 2, "game_changer_count": 1, "hash": HASH, "cached": False}
+    assert r.json() == {"combo_count": 1, "game_changer_count": 1, "hash": HASH, "cached": False}
     r = post(client, "x", sig)
     assert r.json()["cached"] is True
     assert len(combos_calls) == 1
     row = db.cache.fetch_one("SELECT card_hash, combo_count, deck_name FROM deck_meta")
-    assert row[0] == HASH and row[1] == 2 and row[2] is not None
+    assert row[0] == HASH and row[1] == 1 and row[2] is not None
 
 
 def test_forged_and_other_deck_rejected(client, combos_calls):
@@ -75,7 +79,12 @@ def test_anonymous_rejected(anon, combos_calls):
 def test_get_combos(client, combos_calls):
     post(client, "x", issue_token("moxfield", "x", HASH))
     r = client.get(f"/api/combos/{HASH}")
-    assert r.status_code == 200 and r.json()["included"] == [1, 2]
+    assert r.status_code == 200
+    combo = r.json()["included"][0]
+    # shaped like POST /api/combo: merged prerequisites, raw halves left out
+    raw = RAW["included"][0]
+    assert combo["otherPrerequisites"] == f"{raw['notablePrerequisites']}\n{raw['easyPrerequisites']}"
+    assert "notablePrerequisites" not in combo and combo["description"] == raw["description"]
     assert client.get("/api/combos/" + "0" * 64).status_code == 404
     assert client.get("/api/combos/zz").status_code == 404
 
@@ -135,22 +144,14 @@ def test_read_deck_route_stores_cache(anon, monkeypatch):
     assert anon.get("/api/deck/moxfield/d9/cached").json()["hash"] == HASH
 
 
-def test_deck_cache_evicts_least_recently_used(monkeypatch):
-    from app import deck_cache
-
-    monkeypatch.setattr(deck_cache, "MAX_ROWS", 5)
-    monkeypatch.setattr(deck_cache, "EVICT_TO", 3)
-    for i in range(5):
-        db.cache.execute(
-            "INSERT INTO deck_cache(source,deck_id,hash,meta_json,cards_json,last_used_at) "
-            "VALUES ('moxfield',?,?,?,?,datetime('now', ?))",
-            (f"d{i}", HASH, "x", "x", f"-{10 - i} minutes"),
-        )
-    db.cache.execute("UPDATE deck_cache SET last_used_at = datetime('now') WHERE deck_id = 'd0'")
-    deck_cache.store(make_deck("moxfield", "new"))
-    kept = {r[0] for r in db.cache.fetch_all("SELECT deck_id FROM deck_cache")}
-    assert len(kept) == 3
-    assert {"d0", "new"} <= kept
+def test_server_fetch_keeps_the_deck_and_nothing_is_evicted(anon, monkeypatch):
+    # scans and change checks fetch through load_deck; the deck page can then
+    # paint from the stored copy
+    monkeypatch.setattr(snapshots, "get_deck", make_deck)
+    for i in range(50):
+        snapshots.load_deck("moxfield", f"s{i}")
+    assert db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")[0] == 50
+    assert anon.get("/api/deck/moxfield/s0/cached").json()["hash"] == HASH
 
 
 def test_vanished_deck_is_dropped_from_cache(anon, monkeypatch):

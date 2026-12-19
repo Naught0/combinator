@@ -16,6 +16,11 @@ import { isCommanderFormat } from "./DeckFormat";
 import { HoverableCard } from "./HoverableCard";
 import { GameChangerBadge } from "./components/GameChangerBadge";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "./components/ui/tooltip";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -59,10 +64,40 @@ export const DeckInfo = ({
   return (
     <div className="flex flex-col">
       <div className="flex flex-grow flex-col items-start gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h1 className="font-serif text-3xl font-black md:text-4xl">
             {meta.name}
           </h1>
+          {onRefresh && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {/* the span keeps the tooltip working while the button is disabled */}
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    aria-label="Refresh deck"
+                    disabled={refreshing || refreshBlocked || updating}
+                    onClick={onRefresh}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                  >
+                    <FontAwesomeIcon
+                      icon={faRotate}
+                      spin={refreshing || updating}
+                    />
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {refreshing
+                  ? "Refreshing deck…"
+                  : updating
+                    ? "Checking for updates…"
+                    : refreshBlocked
+                      ? "Refreshed recently. Try again in a bit"
+                      : "Refresh deck"}
+              </TooltipContent>
+            </Tooltip>
+          )}
           {updating && (
             <span
               role="status"
@@ -73,73 +108,79 @@ export const DeckInfo = ({
             </span>
           )}
         </div>
-        {(meta.format || meta.url || formatEditable || ownerLink) && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {formatEditable && (
-              <Select
-                value={meta.format ?? "none"}
-                onValueChange={(v) => onFormatChange?.(v === "none" ? null : v)}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
+          {formatEditable && (
+            <Select
+              value={meta.format ?? "none"}
+              onValueChange={(v) => onFormatChange?.(v === "none" ? null : v)}
+            >
+              <SelectTrigger
+                className="h-7 w-48 text-xs"
+                aria-label="Deck format"
               >
-                <SelectTrigger
-                  className="h-8 w-52 text-xs"
-                  aria-label="Deck format"
-                >
-                  <SelectValue placeholder="Choose format" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No format selected</SelectItem>
-                  {formats
-                    .filter((f) => f.value !== "any" && f.value !== "none")
-                    .map((f) => (
-                      <SelectItem key={f.value} value={f.value}>
-                        {f.display}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+                <SelectValue placeholder="Choose format" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No format selected</SelectItem>
+                {formats
+                  .filter((f) => f.value !== "any" && f.value !== "none")
+                  .map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.display}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          )}
+          {!formatEditable && meta.format && (
+            <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold capitalize text-zinc-100">
+              {meta.format.replace(/_/g, " ")}
+            </Badge>
+          )}
+          {isCommanderFormat(meta.format) && !!meta.bracket && (
+            <Badge
+              title="Commander bracket"
+              className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-100"
+            >
+              Bracket {meta.bracket}
+            </Badge>
+          )}
+          <span>
+            by{" "}
+            {meta.url ? (
+              <Hyperlink href={meta.url} className="text-zinc-200">
+                {meta.author}
+              </Hyperlink>
+            ) : (
+              <span className="text-zinc-200">{meta.author}</span>
             )}
-            {!formatEditable && meta.format && (
-              <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-3 py-0.5 text-xs font-semibold capitalize text-zinc-100">
-                {meta.format.replace(/_/g, " ")}
-              </Badge>
-            )}
-            {isCommanderFormat(meta.format) && !!meta.bracket && (
-              <Badge
-                title="Commander bracket"
-                className="rounded-full border-zinc-600 bg-zinc-700 px-3 py-0.5 text-xs font-semibold text-zinc-100"
-              >
-                Bracket {meta.bracket}
-              </Badge>
-            )}
-            {ownerLink && (
-              <Link
-                to={ownerLink.to}
-                className="text-sm text-zinc-400 hover:text-zinc-200"
-              >
+          </span>
+          {ownerLink && (
+            <>
+              <span aria-hidden>·</span>
+              <Link to={ownerLink.to} className="hover:text-zinc-200">
                 {ownerLink.label}
               </Link>
-            )}
-            {meta.url && (
+            </>
+          )}
+          {meta.url && (
+            <>
+              <span aria-hidden>·</span>
               <Hyperlink
                 href={meta.url}
-                className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-zinc-200"
+                className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200"
               >
-                View deck on {new URL(meta.url).hostname}
-                <FontAwesomeIcon icon={faUpRightFromSquare} />
+                View on {new URL(meta.url).hostname}
+                <FontAwesomeIcon
+                  icon={faUpRightFromSquare}
+                  className="h-3 w-3"
+                />
               </Hyperlink>
-            )}
-          </div>
-        )}
-        <p className="text-lg">
-          by{" "}
-          {meta.url ? (
-            <Hyperlink href={meta.url}>{meta.author}</Hyperlink>
-          ) : (
-            meta.author
+            </>
           )}
-        </p>
+        </div>
         {gameChangers.length > 0 && (
-          <details className="group w-full max-w-lg rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
+          <details className="group mb-2 w-full max-w-lg rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-zinc-200 [&::-webkit-details-marker]:hidden">
               <FontAwesomeIcon
                 icon={faChevronRight}
@@ -158,25 +199,12 @@ export const DeckInfo = ({
             </div>
           </details>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          {meta.url && (
-            <Button size="sm" onClick={doShareUrl}>
-              <FontAwesomeIcon icon={faShare} />
-              Share
-            </Button>
-          )}
-          {onRefresh && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={refreshing || refreshBlocked || updating}
-              onClick={onRefresh}
-            >
-              <FontAwesomeIcon icon={faRotate} spin={refreshing} />
-              {refreshing ? "Refreshing" : "Refresh deck"}
-            </Button>
-          )}
-        </div>
+        {meta.url && (
+          <Button size="sm" onClick={doShareUrl}>
+            <FontAwesomeIcon icon={faShare} />
+            Share
+          </Button>
+        )}
       </div>
     </div>
   );

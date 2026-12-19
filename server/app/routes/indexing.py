@@ -1,0 +1,46 @@
+import time
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app import db, indexing
+from app.auth import require_user
+from app.sources.moxfield.api import MoxfieldError, moxfield_user_exists
+
+router = APIRouter(prefix="/api/user/moxfield/{user_name}/index")
+
+
+def _status(user_name: str) -> dict:
+    job = indexing.get_job(user_name) if db.is_configured() else None
+    now = time.time()
+    locked = bool(job and job["locked_until"] > now)
+    return {
+        "status": job["status"] if job else "none",
+        "total": job["total"] if job else 0,
+        "done": job["done"] if job else 0,
+        "failed": job["failed"] if job else 0,
+        "locked_until": job["locked_until"] if locked else None,
+        "enabled": db.is_configured(),
+    }
+
+
+@router.get("")
+def index_status(user_name: str):
+    return _status(user_name.lower())
+
+
+@router.post("", status_code=202)
+def start_index(user_name: str, user: dict = Depends(require_user)):
+    if not db.is_configured():
+        raise HTTPException(status_code=503, detail="Database not configured")
+    name = user_name.lower()
+    try:
+        if not moxfield_user_exists(user_name):
+            raise HTTPException(status_code=404, detail="User not found")
+    except MoxfieldError:
+        raise HTTPException(status_code=502, detail="Could not reach Moxfield")
+
+    token = indexing.try_start(name, user["id"])
+    if token is None:
+        raise HTTPException(status_code=409, detail=_status(name))
+    indexing.start_in_background(name, token)
+    return _status(name)

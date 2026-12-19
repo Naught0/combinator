@@ -132,6 +132,20 @@ def init_schema() -> None:
     drop_column("deck_meta", "combos_json")
     execute("DELETE FROM deck_meta WHERE length(card_hash) IS NOT 64")
     execute(
+        """CREATE TABLE IF NOT EXISTS deck_index_jobs (
+            user_name TEXT PRIMARY KEY,
+            token TEXT NOT NULL,
+            requested_by INTEGER NOT NULL,
+            status TEXT NOT NULL,
+            total INTEGER NOT NULL DEFAULT 0,
+            done INTEGER NOT NULL DEFAULT 0,
+            failed INTEGER NOT NULL DEFAULT 0,
+            started_at INTEGER NOT NULL,
+            heartbeat INTEGER NOT NULL,
+            locked_until INTEGER NOT NULL
+        )"""
+    )
+    execute(
         """CREATE TABLE IF NOT EXISTS deck_snapshots (
             hash TEXT PRIMARY KEY,
             cards_json TEXT NOT NULL,

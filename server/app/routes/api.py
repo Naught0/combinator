@@ -6,7 +6,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
+from app import db
 from app.auth import get_optional_user
+from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
 from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import (
@@ -21,10 +23,12 @@ from app.models.commanders_spellbook import Results
 from app.models.moxfield import MoxfieldUserSearchParams
 from app.parse import parse_id_from_url, parse_source_from_url
 from app.process import get_deck
+from app.spellbook import fetch_combos
 from app.sources.moxfield.api import (
     MoxfieldError,
     NoDecksFoundError,
     LOCAL_SORT_TYPES,
+    MAX_SORTED_DECKS,
     get_moxfield_user_decks,
     get_moxfield_user_decks_sorted,
     moxfield_user_exists,
@@ -32,14 +36,6 @@ from app.sources.moxfield.api import (
 from app.sources.scryfall.api import get_scryfall_cards
 
 router = APIRouter(prefix="/api")
-
-
-def fetch_combos(data: ComboSearchPayload):
-    return requests.get(
-        "https://backend.commanderspellbook.com/find-my-combos",
-        json=data.model_dump(mode="json"),
-        headers={"User-Agent": USER_AGENT},
-    ).json()["results"]
 
 
 @router.post("/combo", response_model=Results)
@@ -128,7 +124,13 @@ def user_search(
         raise HTTPException(status_code=401, detail="Login required to sort by combos")
     try:
         if req.sort_type in LOCAL_SORT_TYPES:
-            return get_moxfield_user_decks_sorted(req, user)
+            name = ",".join(req.author_user_names or []).lower()
+            max_decks = (
+                INDEX_MAX_DECKS
+                if db.is_configured() and is_fully_indexed(name)
+                else MAX_SORTED_DECKS
+            )
+            return get_moxfield_user_decks_sorted(req, user, max_decks)
         return get_moxfield_user_decks(req)
     except NoDecksFoundError as e:
         logger.warning(f"No decks found for user {req.author_user_names}")

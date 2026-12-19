@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import db
-from app.routes import api, auth, decks_meta, history
+from app.routes import api, auth, indexing, decks_meta, history
 
 if not os.getenv("ENV", "").startswith("dev"):
     sentry_sdk.init(
@@ -49,5 +49,6 @@ if db.is_configured():
 
 app.include_router(api.router)
 app.include_router(auth.router)
+app.include_router(indexing.router)
 app.include_router(decks_meta.router)
 app.include_router(history.router)

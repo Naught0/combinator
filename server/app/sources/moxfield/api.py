@@ -92,7 +92,7 @@ def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
     return data
 
 
-MAX_SORTED_DECKS = 300
+MAX_SORTED_DECKS = 100
 LOCAL_SORT_TYPES = {"bracket", "combos"}
 
 
@@ -101,15 +101,18 @@ def _effective_bracket(deck) -> Optional[int]:
 
 
 def get_moxfield_user_decks_sorted(
-    params: MoxfieldUserSearchParams, user: Optional[dict] = None
+    params: MoxfieldUserSearchParams,
+    user: Optional[dict] = None,
+    max_decks: int = MAX_SORTED_DECKS,
 ) -> UserDecksResponse:
     """Sort by bracket / combo count locally, since Moxfield can't."""
     fetch_params = params.model_copy(
         update={"sort_type": None, "page_number": 1, "page_size": 100}
     )
     decks = []
+    total_available = 0
     page = 1
-    while len(decks) < MAX_SORTED_DECKS:
+    while len(decks) < max_decks:
         fetch_params.page_number = page
         try:
             data = get_moxfield_user_decks(fetch_params)
@@ -117,11 +120,13 @@ def get_moxfield_user_decks_sorted(
             if page == 1:
                 raise
             break
+        total_available = data.total_results
         decks.extend(data.data)
         if page >= data.total_pages:
             break
         page += 1
-    decks = decks[:MAX_SORTED_DECKS]
+    decks = decks[:max_decks]
+    considered = len(decks)
 
     if params.sort_type == "combos":
         counts: dict[str, int] = {}
@@ -155,4 +160,6 @@ def get_moxfield_user_decks_sorted(
         totalResults=len(decks),
         totalPages=max(1, -(-len(decks) // size)),
         data=decks[start : start + size],
+        considered=considered,
+        totalAvailable=total_available,
     )

@@ -9,9 +9,8 @@ from app import db
 from app.auth import get_optional_user, require_user
 from app.deck_hash import read_token
 from app.logs import logger
-from app.models.api import Card, ComboSearchPayload, DeckResponse, Source
-from app.process import get_deck
-from app.routes.api import fetch_combos
+from app.models.api import Source
+from app.snapshots import build_snapshot, link_deck_meta, load_deck
 
 router = APIRouter(prefix="/api")
 
@@ -60,58 +59,16 @@ def update_deck_meta(
     if snap is None:
         _check_rate_limit(user["id"])
         try:
-            deck = DeckResponse.model_validate(
-                get_deck(source, deck_id), from_attributes=True
-            )
+            deck = load_deck(source, deck_id)
         except Exception:
             logger.exception(f"Error reading deck {source}/{deck_id} for meta")
             raise HTTPException(status_code=404, detail="Deck not found")
         if deck.hash != hash:
             raise HTTPException(status_code=409, detail="Deck changed, reload it")
 
-        results = fetch_combos(
-            ComboSearchPayload(
-                commanders=[],
-                main=[Card(card=c.name, quantity=1) for c in deck.cards],
-            )
-        )
-        snap = (
-            len(results.get("included", [])),
-            sum(1 for c in deck.cards if c.game_changer),
-        )
-        db.execute(
-            "INSERT OR IGNORE INTO deck_snapshots (hash, cards_json, combos_json, "
-            "combo_count, game_changer_count) VALUES (?, ?, ?, ?, ?)",
-            (
-                hash,
-                db.pack_json([c.model_dump(mode="json") for c in deck.cards]),
-                db.pack_json(results),
-                snap[0],
-                snap[1],
-            ),
-        )
+        snap = build_snapshot(deck)
 
-    meta = deck.meta.model_dump(mode="json") if deck else None
-    db.execute(
-        "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
-        "game_changer_count, deck_name, deck_json, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) "
-        "ON CONFLICT(source, deck_id) DO UPDATE SET card_hash = excluded.card_hash, "
-        "combo_count = excluded.combo_count, "
-        "game_changer_count = excluded.game_changer_count, "
-        "deck_name = COALESCE(excluded.deck_name, deck_name), "
-        "deck_json = COALESCE(excluded.deck_json, deck_json), "
-        "updated_at = excluded.updated_at",
-        (
-            source,
-            deck_id,
-            hash,
-            snap[0],
-            snap[1],
-            deck.meta.name if deck else None,
-            db.pack_json(meta) if meta else None,
-        ),
-    )
+    link_deck_meta(source, deck_id, hash, snap, deck)
     return {
         "combo_count": snap[0],
         "game_changer_count": snap[1],

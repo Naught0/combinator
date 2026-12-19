@@ -70,6 +70,8 @@ class UserDecksResponse(BaseModel):
     total_results: int = Field(..., alias="totalResults")
     total_pages: int = Field(..., alias="totalPages")
     data: List[MoxfieldDeck]
+    considered: Optional[int] = None
+    total_available: Optional[int] = Field(None, alias="totalAvailable")
 
 
 class MoxfieldUserSearchParams(BaseModel):

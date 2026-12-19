@@ -46,6 +46,7 @@ if db.is_configured():
         db.init_schema()
     except Exception:
         logging.getLogger(__name__).exception("Turso init failed; login disabled")
+        db.disable()
 
 app.include_router(api.router)
 app.include_router(auth.router)

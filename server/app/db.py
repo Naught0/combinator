@@ -12,6 +12,7 @@ IS_DEV = os.getenv("ENV", "").startswith("dev")
 LOCAL_DB_PATH = Path(__file__).resolve().parent.parent / "local.sqlite"
 
 _conn = None
+_disabled = False
 _lock = threading.Lock()
 
 
@@ -19,7 +20,14 @@ def _use_local() -> bool:
     return IS_DEV and not const.TURSO_DATABASE_URL
 
 
+def disable() -> None:
+    global _disabled
+    _disabled = True
+
+
 def is_configured() -> bool:
+    if _disabled:
+        return False
     return _use_local() or bool(const.TURSO_DATABASE_URL and const.TURSO_AUTH_TOKEN)
 
 
@@ -39,7 +47,11 @@ def _connect():
 
 def _reset() -> None:
     global _conn
-    _conn = None
+    conn, _conn = _conn, None
+    try:
+        conn.close()
+    except Exception:
+        pass
 
 
 def execute(sql: str, params: tuple = ()) -> None:
@@ -155,3 +167,6 @@ def init_schema() -> None:
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         )"""
     )
+
+
+SNAPSHOT_TTL = "-7 days"

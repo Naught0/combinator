@@ -14,7 +14,6 @@ const columnSteps = [
   "md:columns-2",
   "xl:columns-3",
   "2xl:columns-4",
-  "min-[2000px]:columns-5",
 ];
 
 export const MasonryLayout = ({
@@ -23,7 +22,7 @@ export const MasonryLayout = ({
   wide = true,
   maxColumns = Infinity,
 }: Props) => {
-  const columns = Math.max(1, Math.min(maxColumns, wide ? 5 : 2));
+  const columns = Math.max(1, Math.min(maxColumns, wide ? 4 : 2));
   return (
     <div
       className={cn(

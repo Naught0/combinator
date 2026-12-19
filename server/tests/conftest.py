@@ -42,7 +42,6 @@ def fresh_state(tmp_path, monkeypatch):
     api._deck_list_cache.clear()
     limiter.interactive.reset()
     limiter.bulk.reset()
-    monkeypatch.setattr(api, "PAGE_DELAY_S", 0)
     monkeypatch.setattr(indexing, "SECONDS_BETWEEN_DECKS", 0.001)
     yield
     if db._conn is not None:

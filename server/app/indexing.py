@@ -169,7 +169,6 @@ def _list_decks(user_name: str) -> list:
         if page >= data.total_pages:
             break
         page += 1
-        time.sleep(SECONDS_BETWEEN_DECKS)
     return decks[:INDEX_MAX_DECKS]
 
 

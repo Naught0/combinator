@@ -152,9 +152,6 @@ def _fetch_decks_cached(fetch_params: MoxfieldUserSearchParams, max_decks: int):
     return [d.model_copy() for d in decks], total_available
 
 
-PAGE_DELAY_S = 2.0
-
-
 def invalidate_user_list_cache(user_name: str) -> None:
     needle = user_name.lower()
     for key in [k for k in _deck_list_cache if needle in k.lower()]:
@@ -178,8 +175,6 @@ def iter_user_decks_by_update(user_name: str, max_decks: int = 1000):
     prev: Optional[datetime] = None
     ordered = True
     while seen < max_decks:
-        if page > 1:
-            time.sleep(PAGE_DELAY_S)
         params = MoxfieldUserSearchParams(
             authorUserNames=[user_name],
             pageNumber=page,

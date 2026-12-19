@@ -212,9 +212,25 @@ def _cache_m1(d: Database) -> None:
     d.execute("CREATE INDEX IF NOT EXISTS idx_deck_cache_used ON deck_cache(last_used_at)")
 
 
+def _cache_m2(d: Database) -> None:
+    # A user's deck list entries as Moxfield returned them, so lists and combo
+    # sorting can be served from here instead of from Moxfield.
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS user_decks (
+            source TEXT NOT NULL,
+            deck_id TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            list_json TEXT NOT NULL,
+            listed_at TEXT NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (source, deck_id)
+        )"""
+    )
+    d.execute("CREATE INDEX IF NOT EXISTS idx_user_decks_owner ON user_decks(source, owner)")
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1]
-CACHE_MIGRATIONS = [_cache_m1]
+CACHE_MIGRATIONS = [_cache_m1, _cache_m2]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

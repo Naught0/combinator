@@ -4,7 +4,7 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
-from app import db
+from app import catalog, db
 from app.logs import logger
 from app.models.moxfield import MoxfieldUserSearchParams
 from app.sources.moxfield import limiter
@@ -222,8 +222,12 @@ def _run(user_name: str, token: str) -> None:
 def _run_crawl(user_name: str, token: str) -> None:
     try:
         decks, complete = _list_decks(user_name)
+        for d in decks:
+            catalog.upsert(user_name, d)
         if complete:
-            forget_removed_decks(user_name, {d.public_id for d in decks})
+            listed = {d.public_id for d in decks}
+            forget_removed_decks(user_name, listed)
+            catalog.forget_missing(user_name, listed)
         _update(user_name, token, total=len(decks))
         done = failed = 0
         for deck in decks:

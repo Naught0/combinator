@@ -224,12 +224,20 @@ def get_moxfield_user_decks_sorted(
     params: MoxfieldUserSearchParams,
     user: Optional[dict] = None,
     max_decks: int = MAX_SORTED_DECKS,
+    stored_decks: Optional[list] = None,
 ) -> UserDecksResponse:
-    """Sort by combo count locally, since Moxfield can't."""
-    fetch_params = params.model_copy(
-        update={"sort_type": None, "page_number": 1, "page_size": 100}
-    )
-    decks, total_available = _fetch_decks_cached(fetch_params, max_decks)
+    """Sort by combo count locally, since Moxfield can't.
+
+    `stored_decks` is the user's whole stored catalog; without it the first
+    `max_decks` come from Moxfield.
+    """
+    if stored_decks is not None:
+        decks, total_available = list(stored_decks), len(stored_decks)
+    else:
+        fetch_params = params.model_copy(
+            update={"sort_type": None, "page_number": 1, "page_size": 100}
+        )
+        decks, total_available = _fetch_decks_cached(fetch_params, max_decks)
     considered = len(decks)
 
     if params.sort_type in LOGIN_SORT_TYPES:

@@ -11,15 +11,15 @@ def test_both_databases_are_versioned_and_idempotent():
 def test_new_migration_runs_once(monkeypatch):
     ran = []
 
-    def m2(d):
+    def extra(d):
         ran.append(1)
         d.execute("CREATE TABLE IF NOT EXISTS extra (x INTEGER)")
 
-    monkeypatch.setattr(db.cache, "migrations", [*db.cache.migrations, m2])
+    monkeypatch.setattr(db.cache, "migrations", [*db.cache.migrations, extra])
     db.cache.init_schema()
     db.cache.init_schema()
     assert ran == [1]
-    assert db.cache.fetch_one("SELECT MAX(v) FROM schema_version")[0] == 2
+    assert db.cache.fetch_one("SELECT MAX(v) FROM schema_version")[0] == len(db.cache.migrations)
 
 
 def test_tables_live_in_the_right_database():

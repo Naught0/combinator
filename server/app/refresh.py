@@ -2,7 +2,7 @@ import threading
 import time
 from typing import Optional
 
-from app import db
+from app import catalog, db
 from app.indexing import _is_cached, unlock
 from app.logs import logger
 from app.sources.moxfield import limiter
@@ -77,6 +77,7 @@ def _refresh_user(user_name: str) -> dict:
     try:
         for deck, ordered in iter_user_decks_by_update(user_name):
             theirs = deck.last_updated_at_utc
+            catalog.upsert(user_name, deck)
             row = db.cache.fetch_one(
                 "SELECT source_updated_at FROM deck_meta "
                 "WHERE source = 'moxfield' AND deck_id = ?",

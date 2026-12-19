@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app import db, deck_cache
+from app import catalog, db, deck_cache
 from app.auth import get_optional_user
 from app.errors import deck_load_error, is_missing
 from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
@@ -127,6 +127,28 @@ def user_exists(user_name: str):
     return Response("User not found", status_code=404, headers=headers)
 
 
+def _stored_catalog(req: MoxfieldUserSearchParams, name: str):
+    """The user's stored deck list for sorting, or None to ask Moxfield instead.
+
+    Only used for the plain list: a title/card search or a bracket range is
+    something Moxfield has to answer."""
+    if (
+        not db.cache.available
+        or len(req.author_user_names or []) != 1
+        or req.filter
+        or req.min_bracket is not None
+        or req.max_bracket is not None
+        or not catalog.has_catalog(name)
+    ):
+        return None
+    decks = catalog.load(name)
+    if req.fmt and req.fmt != "any":
+        decks = [d for d in decks if d.format == req.fmt]
+    if req.show_illegal is False:
+        decks = [d for d in decks if d.is_legal]
+    return decks
+
+
 @router.post("/user")
 def user_search(
     req: MoxfieldUserSearchParams, user: Optional[dict] = Depends(get_optional_user)
@@ -137,6 +159,9 @@ def user_search(
     try:
         if req.sort_type in LOCAL_SORT_TYPES:
             name = owner_key(",".join(req.author_user_names or []))
+            stored = _stored_catalog(req, name)
+            if stored is not None:
+                return get_moxfield_user_decks_sorted(req, user, stored_decks=stored)
             max_decks = (
                 INDEX_MAX_DECKS
                 if db.cache.available and is_fully_indexed(name)

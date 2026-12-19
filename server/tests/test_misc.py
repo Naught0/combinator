@@ -203,3 +203,54 @@ def test_snapshot_a_deck_still_uses_is_kept_when_old():
     db.cache.execute("INSERT INTO deck_meta(source,deck_id,card_hash) VALUES ('moxfield','d','used')")
     snapshots.purge_expired()
     assert [r[0] for r in db.cache.fetch_all("SELECT hash FROM deck_snapshots")] == ["used"]
+
+
+def test_combo_sort_uses_stored_catalog_without_asking_moxfield(client, monkeypatch):
+    import time
+
+    from app import catalog
+    from app.models.moxfield import MoxfieldDeck
+    from app.routes import api as routes_api
+    from app.sources.moxfield import api as mox
+
+    pct = {"white": 0, "blue": 0, "black": 0, "red": 0, "green": 0}
+    user = {"userName": "bob", "displayName": "bob", "badges": []}
+
+    def deck(i, fmt="commander"):
+        return MoxfieldDeck.model_validate(
+            {
+                "id": f"id{i}", "name": f"d{i}", "hasPrimer": False, "format": fmt,
+                "areCommentsEnabled": False, "visibility": "public", "publicUrl": f"https://moxfield.com/decks/d{i}",
+                "publicId": f"d{i}", "likeCount": 0, "viewCount": 0, "commentCount": 0, "isLegal": True,
+                "authorsCanEdit": False, "isShared": False, "mainCardIdIsCardFace": False,
+                "mainCardIdIsBackFace": False, "createdByUser": user, "authors": [user],
+                "createdAtUtc": "2026-01-01T00:00:00Z", "lastUpdatedAtUtc": "2026-01-01T00:00:00Z",
+                "mainboardCount": 100, "sideboardCount": 0, "maybeboardCount": 0, "hubNames": [],
+                "colors": [], "colorPercentages": pct, "colorIdentity": [], "colorIdentityPercentages": pct,
+            }
+        )
+
+    for i, fmt in ((1, "commander"), (2, "commander"), (3, "modern")):
+        catalog.upsert("bob", deck(i, fmt))
+    for i, count in ((1, 2), (2, 9), (3, 5)):
+        db.cache.execute(
+            "INSERT INTO deck_meta(source,deck_id,card_hash,combo_count,game_changer_count) VALUES ('moxfield',?,?,?,0)",
+            (f"d{i}", "a" * 64, count),
+        )
+    now = int(time.time())
+    db.cache.execute(
+        "INSERT INTO deck_index_jobs (user_name, token, requested_by, status, total, done, failed, started_at, heartbeat, locked_until) "
+        "VALUES ('bob','t',1,'done',3,3,0,?,?,?)",
+        (now - 999999, now - 999999, now),
+    )
+    assert catalog.has_catalog("bob")
+
+    def boom(*a, **k):
+        raise AssertionError("Moxfield was asked")
+
+    monkeypatch.setattr(routes_api, "get_moxfield_user_decks", boom)
+    monkeypatch.setattr(mox, "_fetch_decks_cached", boom)
+    r = client.post("/api/user", json={"authorUserNames": ["bob"], "sortType": "combos", "sortDirection": "descending"})
+    assert [d["publicId"] for d in r.json()["data"]] == ["d2", "d3", "d1"]
+    r = client.post("/api/user", json={"authorUserNames": ["bob"], "sortType": "combos", "fmt": "commander"})
+    assert [d["publicId"] for d in r.json()["data"]] == ["d2", "d1"]

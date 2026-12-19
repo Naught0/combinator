@@ -6,7 +6,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 
 from app import const
 
-TOKEN_MAX_AGE_S = 60 * 60
+TOKEN_MAX_AGE_S = 10 * 60
 
 
 def card_hash(names: Iterable[str]) -> str:

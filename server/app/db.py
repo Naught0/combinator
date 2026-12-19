@@ -91,13 +91,19 @@ def unpack_json(packed: str) -> Any:
 def ensure_column(table: str, column: str, decl: str) -> None:
     cols = {r[1] for r in fetch_all(f"PRAGMA table_info({table})")}
     if column not in cols:
-        execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        try:
+            execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        except Exception:
+            if column not in {r[1] for r in fetch_all(f"PRAGMA table_info({table})")}:
+                raise
 
 
-def drop_column(table: str, column: str) -> None:
+def drop_column(table: str, column: str) -> bool:
     cols = {r[1] for r in fetch_all(f"PRAGMA table_info({table})")}
-    if column in cols:
-        execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+    if column not in cols:
+        return False
+    execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+    return True
 
 
 def init_schema() -> None:
@@ -141,8 +147,8 @@ def init_schema() -> None:
     ensure_column("users", "deleted_at", "TEXT")
     ensure_column("deck_meta", "deck_json", "TEXT")
     ensure_column("deck_meta", "deck_name", "TEXT")
-    drop_column("deck_meta", "combos_json")
-    execute("DELETE FROM deck_meta WHERE length(card_hash) IS NOT 64")
+    if drop_column("deck_meta", "combos_json"):
+        execute("DELETE FROM deck_meta WHERE length(card_hash) IS NOT 64")
     execute(
         """CREATE TABLE IF NOT EXISTS deck_index_jobs (
             user_name TEXT PRIMARY KEY,

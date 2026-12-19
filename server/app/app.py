@@ -5,7 +5,7 @@ import sentry_sdk
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import db
+from app import const, db
 from app.routes import api, auth, indexing, decks_meta, history
 
 if not os.getenv("ENV", "").startswith("dev"):
@@ -25,7 +25,7 @@ if not os.getenv("ENV", "").startswith("dev"):
 app = FastAPI()
 origins = ["https://mtgcombinator.com"]
 if os.getenv("ENV", "").startswith("dev"):
-    origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    origins = list({"http://localhost:3000", "http://127.0.0.1:3000", const.FRONTEND_URL})
     import requests_cache
 
     requests_cache.install_cache(

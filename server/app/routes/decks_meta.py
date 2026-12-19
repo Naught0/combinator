@@ -24,6 +24,9 @@ HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 def _check_rate_limit(user_id: int) -> None:
     now = time.monotonic()
+    if len(_recent) > 1000:
+        for uid in [u for u, ts in _recent.items() if not any(now - t < RECOMPUTE_WINDOW_S for t in ts)]:
+            del _recent[uid]
     hits = [t for t in _recent.get(user_id, []) if now - t < RECOMPUTE_WINDOW_S]
     if len(hits) >= RECOMPUTE_LIMIT:
         _recent[user_id] = hits
@@ -121,11 +124,11 @@ def user_decks_meta(
     ids = ids[:MAX_META_IDS]
     placeholders = ",".join("?" for _ in ids)
     rows = db.fetch_all(
-        "SELECT deck_id, combo_count, game_changer_count, bracket FROM deck_meta "
+        "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
         f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
         tuple(ids),
     )
     return {
-        r[0]: {"combo_count": r[1], "game_changer_count": r[2], "bracket": r[3]}
+        r[0]: {"combo_count": r[1], "game_changer_count": r[2]}
         for r in rows
     }

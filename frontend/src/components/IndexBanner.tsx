@@ -121,7 +121,11 @@ export function IndexBanner({
     considered != null && totalAvailable != null && totalAvailable > considered;
   const pending = status?.pending ?? 0;
   const neverScanned = needsScan && status?.status === "none";
-  if (!sorting || !status?.enabled || (!capped && !pending && !neverScanned))
+  if (
+    !sorting ||
+    !status?.enabled ||
+    (!capped && !pending && !neverScanned && !running)
+  )
     return null;
 
   const lockedUntil = locked ? formatTime(status.locked_until!) : null;

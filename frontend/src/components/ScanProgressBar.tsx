@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { toast } from "sonner";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { useMe } from "@/hooks/useMe";
@@ -23,16 +24,19 @@ export function ScanProgressBar() {
   });
 
   const wasRunning = useRef(false);
-  const userName = job?.user_name;
+  const lastUser = useRef<string | undefined>(undefined);
+  if (job?.user_name) lastUser.current = job.user_name;
   useEffect(() => {
+    const userName = lastUser.current;
     if (wasRunning.current && !job?.running && userName) {
+      toast.success(`Finished scanning ${userName}'s decks`);
       queryClient.invalidateQueries({
         queryKey: queryKeys.moxfieldIndex(userName),
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.moxfieldDecks });
     }
     wasRunning.current = !!job?.running;
-  }, [job?.running, userName, queryClient]);
+  }, [job?.running, queryClient]);
 
   if (!me || !job?.running || !job.user_name) return null;
 

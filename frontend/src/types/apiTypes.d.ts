@@ -3,6 +3,7 @@ interface DeckMeta {
   author: string;
   url?: string;
   format?: string | null;
+  bracket?: number | null;
   colors: string[];
 }
 

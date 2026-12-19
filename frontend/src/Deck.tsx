@@ -5,6 +5,7 @@ import { FC } from "react";
 import { Link } from "react-router";
 import { IconText } from "./IconText";
 import { Badge } from "./components/ui/badge";
+import { isCommanderFormat } from "./DeckFormat";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 interface Props {
@@ -52,11 +53,12 @@ export const Deck: FC<Props> = ({ deck }) => {
             )}
             {deck.isLegal ? "Legal" : "Not legal"}
           </Badge>
-          {!!(deck.bracket || deck.autoBracket) && (
-            <Badge title={"Commander bracket"}>
-              Bracket {deck.bracket || deck.autoBracket}
-            </Badge>
-          )}
+          {isCommanderFormat(deck.format) &&
+            !!(deck.bracket || deck.autoBracket) && (
+              <Badge title={"Commander bracket"}>
+                Bracket {deck.bracket || deck.autoBracket}
+              </Badge>
+            )}
           {deck.combo_count != null && (
             <Badge title={"# combos in deck"}>
               {deck.combo_count} {deck.combo_count === 1 ? "combo" : "combos"}

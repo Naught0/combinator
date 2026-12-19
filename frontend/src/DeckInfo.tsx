@@ -103,6 +103,14 @@ export const DeckInfo = ({
                 {meta.format.replace(/_/g, " ")}
               </Badge>
             )}
+            {isCommanderFormat(meta.format) && !!meta.bracket && (
+              <Badge
+                title="Commander bracket"
+                className="rounded-full border-zinc-600 bg-zinc-700 px-3 py-0.5 text-xs font-semibold text-zinc-100"
+              >
+                Bracket {meta.bracket}
+              </Badge>
+            )}
             {ownerLink && (
               <Link
                 to={ownerLink.to}

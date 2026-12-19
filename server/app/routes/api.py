@@ -2,8 +2,11 @@ from traceback import print_exc
 
 import requests
 import sentry_sdk
-from fastapi import APIRouter, HTTPException, Response
+from typing import Optional
 
+from fastapi import APIRouter, Depends, HTTPException, Response
+
+from app.auth import get_optional_user
 from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import (
@@ -21,7 +24,9 @@ from app.process import get_deck
 from app.sources.moxfield.api import (
     MoxfieldError,
     NoDecksFoundError,
+    LOCAL_SORT_TYPES,
     get_moxfield_user_decks,
+    get_moxfield_user_decks_sorted,
     moxfield_user_exists,
 )
 from app.sources.scryfall.api import get_scryfall_cards
@@ -29,14 +34,18 @@ from app.sources.scryfall.api import get_scryfall_cards
 router = APIRouter(prefix="/api")
 
 
-@router.post("/combo", response_model=Results)
-def combo_search(data: ComboSearchPayload):
-    logger.info("Executing combo search")
+def fetch_combos(data: ComboSearchPayload):
     return requests.get(
         "https://backend.commanderspellbook.com/find-my-combos",
         json=data.model_dump(mode="json"),
         headers={"User-Agent": USER_AGENT},
     ).json()["results"]
+
+
+@router.post("/combo", response_model=Results)
+def combo_search(data: ComboSearchPayload):
+    logger.info("Executing combo search")
+    return fetch_combos(data)
 
 
 @router.get("/deck/{source}/{deck_id}", response_model=DeckResponse)
@@ -111,9 +120,15 @@ def user_exists(user_name: str):
 
 
 @router.post("/user")
-def user_search(req: MoxfieldUserSearchParams):
+def user_search(
+    req: MoxfieldUserSearchParams, user: Optional[dict] = Depends(get_optional_user)
+):
     logger.info(f"Searching moxfield user decks: {req}")
+    if req.sort_type == "combos" and user is None:
+        raise HTTPException(status_code=401, detail="Login required to sort by combos")
     try:
+        if req.sort_type in LOCAL_SORT_TYPES:
+            return get_moxfield_user_decks_sorted(req, user)
         return get_moxfield_user_decks(req)
     except NoDecksFoundError as e:
         logger.warning(f"No decks found for user {req.author_user_names}")

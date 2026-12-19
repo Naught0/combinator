@@ -1,9 +1,12 @@
+from typing import Optional
+
 import requests
 
 from app.const import USER_AGENT
 from app.logs import logger
 from app.models.api import Deck
 from app.util import normalize_format
+from app import db
 from app.models.moxfield import MoxfieldUserSearchParams, UserDecksResponse
 
 MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
@@ -87,3 +90,69 @@ def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
         raise NoDecksFoundError()
 
     return data
+
+
+MAX_SORTED_DECKS = 300
+LOCAL_SORT_TYPES = {"bracket", "combos"}
+
+
+def _effective_bracket(deck) -> Optional[int]:
+    return deck.bracket or deck.auto_bracket or None
+
+
+def get_moxfield_user_decks_sorted(
+    params: MoxfieldUserSearchParams, user: Optional[dict] = None
+) -> UserDecksResponse:
+    """Sort by bracket / combo count locally, since Moxfield can't."""
+    fetch_params = params.model_copy(
+        update={"sort_type": None, "page_number": 1, "page_size": 100}
+    )
+    decks = []
+    page = 1
+    while len(decks) < MAX_SORTED_DECKS:
+        fetch_params.page_number = page
+        try:
+            data = get_moxfield_user_decks(fetch_params)
+        except NoDecksFoundError:
+            if page == 1:
+                raise
+            break
+        decks.extend(data.data)
+        if page >= data.total_pages:
+            break
+        page += 1
+    decks = decks[:MAX_SORTED_DECKS]
+
+    if params.sort_type == "combos":
+        counts: dict[str, int] = {}
+        ids = [d.public_id for d in decks]
+        if user and ids and db.is_configured():
+            placeholders = ",".join("?" for _ in ids)
+            rows = db.fetch_all(
+                "SELECT deck_id, combo_count FROM deck_meta "
+                f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
+                tuple(ids),
+            )
+            counts = {r[0]: r[1] for r in rows if r[1] is not None}
+        for d in decks:
+            d.combo_count = counts.get(d.public_id)
+        value = lambda d: d.combo_count
+    else:
+        value = _effective_bracket
+
+    reverse = params.sort_direction != "ascending"
+    known = [d for d in decks if value(d) is not None]
+    unknown = [d for d in decks if value(d) is None]
+    known.sort(key=value, reverse=reverse)
+    decks = known + unknown
+
+    size = params.page_size or 12
+    number = params.page_number or 1
+    start = (number - 1) * size
+    return UserDecksResponse(
+        pageNumber=number,
+        pageSize=size,
+        totalResults=len(decks),
+        totalPages=max(1, -(-len(decks) // size)),
+        data=decks[start : start + size],
+    )

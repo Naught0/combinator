@@ -59,6 +59,9 @@ class MoxfieldDeck(BaseModel):
     color_identity_percentages: ColorIdentityPercentages = Field(
         ..., alias="colorIdentityPercentages"
     )
+    bracket: Optional[int] = None
+    auto_bracket: Optional[int] = Field(None, alias="autoBracket")
+    combo_count: Optional[int] = None
 
 
 class UserDecksResponse(BaseModel):

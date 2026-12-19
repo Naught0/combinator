@@ -18,6 +18,7 @@ MOXFIELD_BASE_URL = "https://api.moxfield.com/v2/decks/all/{}"
 def get_moxfield_deck(deck_id: str) -> Deck:
     resp = _get_json(MOXFIELD_BASE_URL.format(deck_id), headers={"User-Agent": USER_AGENT})
     main = resp.get("main") or {}
+    fmt = normalize_format(resp.get("format"))
     return Deck(
         id=deck_id,
         source="moxfield",
@@ -26,7 +27,12 @@ def get_moxfield_deck(deck_id: str) -> Deck:
             "author": resp["createdByUser"]["userName"],
             "url": resp["publicUrl"],
             "colors": [x.lower() for x in main.get("colors", [])],
-            "format": normalize_format(resp.get("format")),
+            "format": fmt,
+            "bracket": (
+                (resp.get("bracket") or resp.get("autoBracket") or None)
+                if fmt == "commander"
+                else None
+            ),
         },
         cards=list(
             set(
@@ -127,12 +133,10 @@ def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
 
 
 MAX_SORTED_DECKS = 100
-LOCAL_SORT_TYPES = {"bracket", "combos", "power"}
-LOGIN_SORT_TYPES = {"combos", "power"}
-
-
-def _effective_bracket(deck) -> Optional[int]:
-    return deck.bracket or deck.auto_bracket or None
+LOCAL_SORT_TYPES = {"combos"}
+# our sort names that Moxfield sorts itself, under a different name
+MOXFIELD_SORT_NAMES = {"bracket": "deckBracket"}
+LOGIN_SORT_TYPES = {"combos"}
 
 
 _DECK_LIST_TTL_S = 300
@@ -221,7 +225,7 @@ def get_moxfield_user_decks_sorted(
     user: Optional[dict] = None,
     max_decks: int = MAX_SORTED_DECKS,
 ) -> UserDecksResponse:
-    """Sort by bracket / combo count locally, since Moxfield can't."""
+    """Sort by combo count locally, since Moxfield can't."""
     fetch_params = params.model_copy(
         update={"sort_type": None, "page_number": 1, "page_size": 100}
     )
@@ -234,25 +238,15 @@ def get_moxfield_user_decks_sorted(
         if user and ids and db.cache.available:
             placeholders = ",".join("?" for _ in ids)
             rows = db.cache.fetch_all(
-                "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
+                "SELECT deck_id, combo_count FROM deck_meta "
                 f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
                 tuple(ids),
             )
-            stored = {r[0]: (r[1], r[2]) for r in rows}
+            stored = {r[0]: r[1] for r in rows}
         for d in decks:
-            d.combo_count, d.game_changer_count = stored.get(d.public_id, (None, None))
+            d.combo_count = stored.get(d.public_id)
 
-    if params.sort_type == "combos":
-        value = lambda d: d.combo_count
-    elif params.sort_type == "power":
-        # bracket first, game changers break ties inside a bracket
-        def value(d):
-            bracket = _effective_bracket(d)
-            if bracket is None or d.game_changer_count is None:
-                return None
-            return (bracket, d.game_changer_count)
-    else:
-        value = _effective_bracket
+    value = lambda d: d.combo_count
 
     reverse = params.sort_direction != "ascending"
     known = [d for d in decks if value(d) is not None]

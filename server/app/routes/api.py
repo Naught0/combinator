@@ -30,6 +30,7 @@ from app.sources.moxfield.api import (
     MoxfieldError,
     NoDecksFoundError,
     LOCAL_SORT_TYPES,
+    MOXFIELD_SORT_NAMES,
     LOGIN_SORT_TYPES,
     MAX_SORTED_DECKS,
     get_moxfield_user_decks,
@@ -142,6 +143,10 @@ def user_search(
                 else MAX_SORTED_DECKS
             )
             return get_moxfield_user_decks_sorted(req, user, max_decks)
+        if req.sort_type in MOXFIELD_SORT_NAMES:
+            req = req.model_copy(
+                update={"sort_type": MOXFIELD_SORT_NAMES[req.sort_type]}
+            )
         return get_moxfield_user_decks(req)
     except NoDecksFoundError as e:
         logger.warning(f"No decks found for user {req.author_user_names}")

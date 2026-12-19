@@ -135,23 +135,16 @@ def test_index_rejects_bad_usernames(client):
     assert client.post("/api/user/moxfield/x%3Fy/index").status_code == 404
 
 
-def test_power_sort_orders_by_bracket_then_game_changers(client, monkeypatch):
-    from types import SimpleNamespace as NS
+def test_bracket_sort_is_delegated_to_moxfield(client, monkeypatch):
+    from app.routes import api as routes_api
 
-    from app.models.moxfield import MoxfieldDeck, MoxfieldUserSearchParams
-    from app.sources.moxfield import api as mox
+    seen = {}
 
-    def deck(i, bracket):
-        return MoxfieldDeck.model_construct(public_id=f"d{i}", name=f"d{i}", bracket=bracket, auto_bracket=None, combo_count=None, game_changer_count=None)
+    def fake(req):
+        seen["sort"] = req.sort_type
+        return {"pageNumber": 1, "pageSize": 12, "totalResults": 0, "totalPages": 1, "data": []}
 
-    decks = [deck(1, 3), deck(2, 3), deck(3, 4), deck(4, 2)]
-    for i, gc in ((1, 1), (2, 3), (3, 0), (4, 0)):
-        db.cache.execute(
-            "INSERT INTO deck_meta(source,deck_id,card_hash,combo_count,game_changer_count) "
-            "VALUES ('moxfield',?,?,1,?)",
-            (f"d{i}", "a" * 64, gc),
-        )
-    monkeypatch.setattr(mox, "_fetch_decks_cached", lambda p, m: (decks, 4))
-    params = MoxfieldUserSearchParams(authorUserNames=["x"], sortType="power")
-    out = mox.get_moxfield_user_decks_sorted(params, {"id": 1})
-    assert [d.public_id for d in out.data] == ["d3", "d2", "d1", "d4"]
+    monkeypatch.setattr(routes_api, "get_moxfield_user_decks", fake)
+    r = client.post("/api/user", json={"authorUserNames": ["x"], "sortType": "bracket"})
+    assert r.status_code == 200
+    assert seen["sort"] == "deckBracket"

@@ -21,6 +21,9 @@ const bracketOptions = [
   { value: "5", label: "5 - cEDH" },
 ];
 
+// Phones get shorter controls with less padding; sm and up keep the defaults
+const compact = "h-8 px-2 sm:h-10 sm:px-3";
+
 function Field({
   children,
   className,
@@ -29,7 +32,9 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>{children}</div>
+    <div className={cn("flex flex-col gap-1 sm:gap-1.5", className)}>
+      {children}
+    </div>
   );
 }
 
@@ -52,12 +57,13 @@ export const UserDeckFilters = ({
     params.get("sortDirection") ?? defaultFormValues.sortDirection;
 
   return (
-    <div className="flex w-full flex-row flex-wrap items-end gap-3 rounded-2xl border border-zinc-700 bg-zinc-800/80 p-3 ring-1 ring-inset ring-white/5 sm:gap-4 sm:p-4">
+    <div className="flex w-full flex-row flex-wrap items-end gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-zinc-700 sm:bg-zinc-800/80 sm:p-4 sm:ring-1 sm:ring-inset sm:ring-white/5">
       {/* Own row below md; the min width only applies once it shares one */}
       <Field className="min-w-0 flex-1 basis-full md:min-w-60 md:basis-0">
         <FieldLabel>Search</FieldLabel>
         <div className="relative w-full">
           <SyncInput
+            className={cn(compact, "pr-8 sm:pr-8")}
             name="filter"
             placeholder="Search by title or card name"
             debounceMs={500}
@@ -66,7 +72,11 @@ export const UserDeckFilters = ({
       </Field>
       <Field>
         <FieldLabel>Format</FieldLabel>
-        <SyncSelect name="fmt" defaultValue={defaultFormValues.fmt}>
+        <SyncSelect
+          className={compact}
+          name="fmt"
+          defaultValue={defaultFormValues.fmt}
+        >
           {formats.map(({ value, display }) => (
             <SelectItem key={value} value={value}>
               {display}
@@ -76,7 +86,11 @@ export const UserDeckFilters = ({
       </Field>
       <Field>
         <FieldLabel>Bracket</FieldLabel>
-        <SyncSelect name="bracket" defaultValue={defaultFormValues.bracket}>
+        <SyncSelect
+          className={compact}
+          name="bracket"
+          defaultValue={defaultFormValues.bracket}
+        >
           {bracketOptions.map(({ value, label }) => (
             <SelectItem key={value} value={value}>
               {label}
@@ -87,6 +101,7 @@ export const UserDeckFilters = ({
       <Field>
         <FieldLabel>Show illegal</FieldLabel>
         <SyncSelect
+          className={compact}
           name={"showIllegal"}
           defaultValue={defaultFormValues.showIllegal ? "Yes" : "No"}
         >
@@ -101,7 +116,7 @@ export const UserDeckFilters = ({
         <FieldLabel>Sort by</FieldLabel>
         <div className="inline-flex">
           <SyncSelect
-            className="rounded-r-none border-r-0"
+            className={cn(compact, "rounded-r-none border-r-0")}
             name="sortType"
             defaultValue={defaultFormValues.sortType}
           >
@@ -115,7 +130,7 @@ export const UserDeckFilters = ({
           </SyncSelect>
 
           <Button
-            className="rounded-l-none"
+            className="h-8 w-8 rounded-l-none sm:h-10 sm:w-10"
             variant="outline"
             size="icon"
             onClick={(e) => {
@@ -136,6 +151,7 @@ export const UserDeckFilters = ({
       <Field>
         <FieldLabel>Per page</FieldLabel>
         <SyncSelect
+          className={compact}
           name="pageSize"
           defaultValue={defaultFormValues.pageSize.toString()}
         >

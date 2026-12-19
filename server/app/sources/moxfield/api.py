@@ -39,12 +39,16 @@ def deck_from_moxfield(deck_id: str, resp: dict) -> Deck:
                 else None
             ),
         },
-        # Same card set as the old v2 reader (main card, mainboard, sideboard), so
-        # deck hashes and their stored combos stay valid.
+        # Every commander (so partners and backgrounds count), companions and
+        # signature spells, plus the main deck. A single-commander deck has the
+        # same card set as before, so its hash and stored combos stay valid.
         cards=list(
             set(
                 [
                     *([main["name"]] if main.get("name") else []),
+                    *_board_names(resp, "commanders"),
+                    *_board_names(resp, "companions"),
+                    *_board_names(resp, "signatureSpells"),
                     *_board_names(resp, "mainboard"),
                     # TODO: Only add sideboard for non-EDH
                     *_board_names(resp, "sideboard"),

@@ -254,6 +254,13 @@ def test_v3_deck_parsing_keeps_card_set_and_commander_only_bracket():
     }
     deck = deck_from_moxfield("x", resp)
     assert set(deck.cards) == {"Neheb, the Eternal", "Mountain", "Lightning Bolt", "Pyroblast"}
+
+    # partners: the second commander is only on the commanders board
+    resp["boards"]["commanders"] = {"cards": {"p1": entry("Neheb, the Eternal"), "p2": entry("Tymna the Weaver")}}
+    resp["boards"]["companions"] = {"cards": {"k": entry("Lurrus of the Dream-Den")}}
+    cards = set(deck_from_moxfield("x", resp).cards)
+    assert {"Tymna the Weaver", "Lurrus of the Dream-Den"} <= cards
+    assert "Not Included" not in cards
     assert deck.meta.colors == ["r"] and deck.meta.bracket == 4
     resp["format"] = "modern"
     assert deck_from_moxfield("x", resp).meta.bracket is None

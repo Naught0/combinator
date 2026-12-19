@@ -169,8 +169,8 @@ export const DeckInfo = ({
           )}
         </div>
         {gameChangers.length > 0 && (
-          <details className="group mb-2 w-full max-w-lg rounded-xl border border-zinc-700 bg-zinc-800/50 px-3 py-2 text-sm">
-            <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-zinc-200 [&::-webkit-details-marker]:hidden">
+          <details className="group mb-2 w-full max-w-lg overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800/50 text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-medium text-zinc-200 hover:bg-zinc-700/40 [&::-webkit-details-marker]:hidden">
               <FontAwesomeIcon
                 icon={faChevronRight}
                 className="h-3 w-3 text-zinc-400 transition-transform group-open:rotate-90"
@@ -181,7 +181,7 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 pl-5">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 pl-8 pr-3">
               {gameChangers.map((c) => (
                 <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}

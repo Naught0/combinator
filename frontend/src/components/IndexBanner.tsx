@@ -131,9 +131,13 @@ export function IndexBanner({
               Do you want to import and scan all of your Moxfield decks?
             </p>
             <p className="text-zinc-400">
-              Sorting only considers {considered} of {totalAvailable} decks
-              right now. Scanning the rest takes a while, because we go slowly
-              to be respectful of the sites we get this data from:{" "}
+              {capped
+                ? `Sorting only considers ${considered} of ${totalAvailable} decks right now. `
+                : pending > 0
+                  ? `${pending} of your decks haven't been scanned yet. `
+                  : ""}
+              Combos have to be calculated for every deck, which takes a while.
+              We go slowly to be respectful of the sites we get this data from:{" "}
               <ExternalLink href="https://moxfield.com">Moxfield</ExternalLink>,{" "}
               <ExternalLink href="https://scryfall.com">Scryfall</ExternalLink>{" "}
               and{" "}

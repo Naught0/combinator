@@ -177,3 +177,18 @@ def test_a_commander_scan_only_counts_commander_decks_as_pending(fake, user):
     assert indexing.pending_count("bob") == 2
     assert indexing.pending_count("bob", "all") == 2
     assert indexing.pending_count("bob", "commander") == 1
+
+
+def test_index_status_counts_pending_decks_for_the_viewed_format(client):
+    db.cache.execute(
+        "INSERT INTO deck_meta(source, deck_id, card_hash, owner) "
+        "VALUES ('moxfield', 'draft', 'x', 'bob')"
+    )
+    db.cache.execute(
+        "INSERT INTO user_decks(source, deck_id, owner, list_json) "
+        "VALUES ('moxfield', 'draft', 'bob', json_object('format', 'none'))"
+    )
+    url = "/api/user/moxfield/bob/index"
+    assert client.get(url, params={"fmt": "commander"}).json()["pending"] == 0
+    assert client.get(url, params={"fmt": "any"}).json()["pending"] == 1
+    assert client.get(url).json()["pending"] == 1

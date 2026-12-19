@@ -1,6 +1,6 @@
 from app.util import USER_NAME_RE, owner_key
 import time
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -21,14 +21,13 @@ def my_index(user: dict = Depends(require_user)):
     return {"running": True, **job} if job else {"running": False}
 
 
-def _status(user_name: str) -> dict:
+def _status(user_name: str, fmt: Optional[str] = None) -> dict:
+    """`fmt` is the format being viewed: its decks are the ones a scan should
+    cover, so only those count as pending."""
+    scope = "commander" if fmt == "commander" else "all"
     try:
         job = indexing.get_job(user_name) if db.cache.available else None
-        pending = (
-            indexing.pending_count(user_name, job["scope"] if job else None)
-            if db.cache.available
-            else 0
-        )
+        pending = indexing.pending_count(user_name, scope) if db.cache.available else 0
     except Exception:
         job, pending = None, 0
     now = time.time()
@@ -46,8 +45,8 @@ def _status(user_name: str) -> dict:
 
 
 @router.get("")
-def index_status(user_name: str):
-    return _status(owner_key(user_name))
+def index_status(user_name: str, fmt: Optional[str] = None):
+    return _status(owner_key(user_name), fmt)
 
 
 @router.post("", status_code=202)
@@ -74,6 +73,6 @@ def start_index(
         raise HTTPException(status_code=429, detail="Indexing is busy, try again soon")
     token = indexing.try_start(name, user["id"], scope)
     if token is None:
-        raise HTTPException(status_code=409, detail=_status(name))
+        raise HTTPException(status_code=409, detail=_status(name, scope))
     indexing.start_in_background(name, token)
-    return _status(name)
+    return _status(name, scope)

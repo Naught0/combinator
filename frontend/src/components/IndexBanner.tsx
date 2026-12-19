@@ -144,7 +144,7 @@ export function IndexBanner({
   const firstTime = status.status === "none";
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
       <div className="flex flex-col gap-0.5">
         {firstTime ? (
           <>

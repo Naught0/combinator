@@ -102,16 +102,16 @@ export function MoxfieldUser() {
         </Hyperlink>
       </div>
       {userName && <UserDeckFilters formats={formats} />}
-      {userName &&
-        data?.considered != null &&
-        data.totalAvailable != null &&
-        data.totalAvailable > data.considered && (
-          <IndexBanner
-            userName={userName}
-            considered={data.considered}
-            totalAvailable={data.totalAvailable}
-          />
-        )}
+      {userName && (
+        <IndexBanner
+          userName={userName}
+          considered={data?.considered}
+          totalAvailable={data?.totalAvailable}
+          sorting={["combos", "bracket"].includes(
+            searchParams.get("sortType") ?? "",
+          )}
+        />
+      )}
       <UserDecksContainer
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
         decks={data?.data}

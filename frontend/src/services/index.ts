@@ -100,6 +100,7 @@ export interface IndexStatus {
   total: number;
   done: number;
   failed: number;
+  pending: number;
   locked_until: number | null;
   enabled: boolean;
 }
@@ -114,6 +115,22 @@ export const getIndexStatus = async (userName: string) => {
 export const startIndex = async (userName: string) => {
   const { data } = await cachedClient.post<IndexStatus>(
     `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/index`,
+    null,
+    { withCredentials: true },
+  );
+  return data;
+};
+
+export interface RefreshResult {
+  checked: boolean;
+  changed: number;
+  new: number;
+  retry_after: number;
+}
+
+export const refreshUserDecks = async (userName: string) => {
+  const { data } = await cachedClient.post<RefreshResult>(
+    `${import.meta.env.VITE_API_URL}/api/user/moxfield/${userName}/refresh`,
     null,
     { withCredentials: true },
   );

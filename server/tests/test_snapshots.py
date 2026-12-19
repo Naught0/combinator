@@ -144,14 +144,30 @@ def test_read_deck_route_stores_cache(anon, monkeypatch):
     assert anon.get("/api/deck/moxfield/d9/cached").json()["hash"] == HASH
 
 
-def test_server_fetch_keeps_the_deck_and_nothing_is_evicted(anon, monkeypatch):
+def test_server_fetch_keeps_the_deck(anon, monkeypatch):
     # scans and change checks fetch through load_deck; the deck page can then
     # paint from the stored copy
     monkeypatch.setattr(snapshots, "get_deck", make_deck)
-    for i in range(50):
-        snapshots.load_deck("moxfield", f"s{i}")
-    assert db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")[0] == 50
+    snapshots.load_deck("moxfield", "s0")
     assert anon.get("/api/deck/moxfield/s0/cached").json()["hash"] == HASH
+
+
+def test_deck_cache_evicts_least_recently_used(monkeypatch):
+    from app import deck_cache
+
+    monkeypatch.setattr(deck_cache, "MAX_ROWS", 5)
+    monkeypatch.setattr(deck_cache, "EVICT_TO", 3)
+    for i in range(5):
+        db.cache.execute(
+            "INSERT INTO deck_cache(source,deck_id,hash,meta_json,cards_json,last_used_at) "
+            "VALUES ('moxfield',?,?,?,?,datetime('now', ?))",
+            (f"d{i}", HASH, "x", "x", f"-{10 - i} minutes"),
+        )
+    db.cache.execute("UPDATE deck_cache SET last_used_at = datetime('now') WHERE deck_id = 'd0'")
+    deck_cache.store(make_deck("moxfield", "new"))
+    kept = {r[0] for r in db.cache.fetch_all("SELECT deck_id FROM deck_cache")}
+    assert len(kept) == 3
+    assert {"d0", "new"} <= kept
 
 
 def test_vanished_deck_is_dropped_from_cache(anon, monkeypatch):

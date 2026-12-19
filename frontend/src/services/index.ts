@@ -123,9 +123,11 @@ export interface IndexStatus {
 /** "commander" scans only Commander decks; "all" scans every format. */
 export type ScanScope = "all" | "commander";
 
-export const getIndexStatus = async (userName: string) => {
+/** `fmt` is the format being viewed; pending counts only its decks */
+export const getIndexStatus = async (userName: string, fmt: string) => {
   const { data } = await cachedClient.get<IndexStatus>(
     `${API_URL}/api/user/moxfield/${seg(userName)}/index`,
+    { params: { fmt } },
   );
   return data;
 };

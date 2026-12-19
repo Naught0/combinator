@@ -44,8 +44,11 @@ export function IndexBanner({
   totalAvailable,
   sorting,
   needsScan,
+  fmt,
 }: {
   userName: string;
+  /** the format filter, so the banner offers to scan the decks on screen */
+  fmt: string;
   considered?: number;
   totalAvailable?: number;
   sorting: boolean;
@@ -54,10 +57,10 @@ export function IndexBanner({
 }) {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
-  const key = queryKeys.moxfieldIndex(userName);
+  const key = queryKeys.moxfieldIndex(userName, fmt);
   const { data: status } = useQuery({
     queryKey: key,
-    queryFn: () => getIndexStatus(userName),
+    queryFn: () => getIndexStatus(userName, fmt),
     refetchInterval: (q) =>
       q.state.data?.status === "running" ? POLL_MS : false,
     staleTime: 0,
@@ -99,7 +102,9 @@ export function IndexBanner({
     queryFn: async () => {
       const result = await refreshUserDecks(userName);
       if (result.changed || result.new) {
-        queryClient.invalidateQueries({ queryKey: key });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.moxfieldIndex(userName),
+        });
         queryClient.invalidateQueries({ queryKey: queryKeys.moxfieldDecks });
       }
       return result;

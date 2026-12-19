@@ -16,6 +16,7 @@ import { removeDefaultParams } from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { formats } from "@/util/moxfield";
 import { Hyperlink } from "@/Hyperlink";
 import { IndexBanner } from "@/components/IndexBanner";
+import { defaultFormValues } from "@/UserDeckFilterForm";
 import { MoxfieldLogo } from "@/components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -152,6 +153,7 @@ export function MoxfieldUser() {
           totalAvailable={data?.totalAvailable}
           sorting={sorting}
           needsScan={requestParams.sortType === "combos"}
+          fmt={requestParams.fmt ?? defaultFormValues.fmt}
         />
       )}
       <UserDecksContainer

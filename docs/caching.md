@@ -5,9 +5,11 @@ code and this file disagree, one of them is a bug.
 
 ## Intent
 
-- **Server side, in the database.** Not localStorage, not IndexedDB, not any
-  browser storage. A reload must not lose anything, and neither should a
-  different browser or a logged out visitor.
+- **Two layers: the database, then the browser.** The server database is the
+  shared copy, so a different browser or a logged out visitor never starts
+  cold. On top of that, the browser keeps the React Query cache in IndexedDB,
+  so revisiting a deck in the same browser paints instantly with no request at
+  all. Never localStorage: it is synchronous and small.
 - **Everything is public, so everything is cached for everyone.** No private
   decks are ever shown. A deck, its combos and a user's deck list are cached
   whether or not the person loading them is logged in.
@@ -65,8 +67,25 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 3. ~~The user page waits on the list request.~~ Fixed by 1.
 4. Viewing a deck does not yet recompute combos to see whether the combo
    results themselves changed (only deck changes are noticed).
-5. The React Query cache is in memory, so a reload shows loading states. This is
-   fine once the server answers instantly from its database.
+5. ~~The React Query cache is in memory, so a reload shows loading states.~~
+   Fixed: see "Browser cache" below.
+6. A deck never seen in this browser still waits on two requests in a row: the
+   stored deck, then its stored combos.
+
+## Browser cache
+
+`frontend/src/services/queryPersist.ts` saves the React Query cache to
+IndexedDB (via `idb-keyval`) and restores it on load.
+
+- Saved: `deck-data`, `combo-data`, `template-cards`, `moxfield-decks`. All of it
+  is public. Not saved: login state, scan progress and change checks, which must
+  come from the server each time.
+- Saved copies are kept 7 days (`PERSIST_MAX_AGE_MS`). `gcTime` matches, or
+  unused queries would drop out of the save.
+- A restored query older than `staleTime` (5 min) shows at once and refetches in
+  the background, with the usual "Updating" spinner and change toast.
+- Bump `CACHE_VERSION` when a saved response shape changes, so old saves are
+  thrown out instead of misread.
 
 ## Scan scope
 

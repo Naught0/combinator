@@ -7,3 +7,5 @@ SESSION_SECRET=""
 TURSO_DATABASE_URL=""
 TURSO_AUTH_TOKEN=""
 FRONTEND_URL="http://localhost:3000"
+# Local deck cache file; mount a volume here in production
+CACHE_DB_PATH=""

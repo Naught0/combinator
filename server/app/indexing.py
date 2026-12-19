@@ -36,7 +36,7 @@ JOB_COLS = (
 
 
 def get_job(user_name: str) -> Optional[dict]:
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         f"SELECT {', '.join(JOB_COLS)} FROM deck_index_jobs WHERE user_name = ?",
         (user_name,),
     )
@@ -65,7 +65,7 @@ def is_fully_indexed(user_name: str) -> bool:
 
 def pending_count(user_name: str) -> int:
     """Decks seen on Moxfield (new or changed) that still need a snapshot."""
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         "SELECT COUNT(*) FROM deck_meta WHERE source = 'moxfield' AND owner = ? "
         "AND card_hash IS NULL AND index_error_at IS NULL",
         (user_name,),
@@ -75,7 +75,7 @@ def pending_count(user_name: str) -> int:
 
 def unlock(user_name: str) -> None:
     """Let a finished index be re-run right away because decks changed."""
-    db.execute(
+    db.cache.execute(
         "UPDATE deck_index_jobs SET locked_until = 0 "
         "WHERE user_name = ? AND (status != 'running' OR heartbeat < ?)",
         (user_name, int(time.time()) - STALE_HEARTBEAT_S),
@@ -83,7 +83,7 @@ def unlock(user_name: str) -> None:
 
 
 def running_jobs() -> list[tuple[str, int]]:
-    rows = db.fetch_all(
+    rows = db.cache.fetch_all(
         "SELECT user_name, requested_by FROM deck_index_jobs "
         "WHERE status = 'running' AND heartbeat > ?",
         (int(time.time()) - STALE_HEARTBEAT_S,),
@@ -96,12 +96,12 @@ def try_start(user_name: str, user_id: int) -> Optional[str]:
     now = int(time.time())
     token = secrets.token_urlsafe(16)
     with _acquire_lock:
-        db.execute(
+        db.cache.execute(
             "INSERT OR IGNORE INTO deck_index_jobs (user_name, token, requested_by, "
             "status, started_at, heartbeat, locked_until) VALUES (?, ?, ?, 'running', ?, ?, ?)",
             (user_name, token, user_id, now, now, now + LOCK_SECONDS),
         )
-        db.execute(
+        db.cache.execute(
             "UPDATE deck_index_jobs SET token = ?, requested_by = ?, status = 'running', "
             "total = 0, done = 0, failed = 0, started_at = ?, heartbeat = ?, "
             "locked_until = ? WHERE user_name = ? AND "
@@ -117,7 +117,7 @@ def try_start(user_name: str, user_id: int) -> Optional[str]:
                 now - STALE_HEARTBEAT_S,
             ),
         )
-        row = db.fetch_one(
+        row = db.cache.fetch_one(
             "SELECT token FROM deck_index_jobs WHERE user_name = ?", (user_name,)
         )
     return token if row and row[0] == token else None
@@ -132,14 +132,14 @@ def start_in_background(user_name: str, token: str) -> None:
 def _update(user_name: str, token: str, **fields) -> None:
     fields["heartbeat"] = int(time.time())
     sets = ", ".join(f"{k} = ?" for k in fields)
-    db.execute(
+    db.cache.execute(
         f"UPDATE deck_index_jobs SET {sets} WHERE user_name = ? AND token = ?",
         (*fields.values(), user_name, token),
     )
 
 
 def _is_cached(deck_id: str, last_updated: str) -> bool:
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         "SELECT updated_at FROM deck_meta WHERE source = 'moxfield' AND deck_id = ? "
         "AND card_hash IS NOT NULL",
         (deck_id,),
@@ -176,25 +176,25 @@ def _list_decks(user_name: str) -> tuple[list, bool]:
 
 def forget_removed_decks(user_name: str, listed: set[str]) -> None:
     """Drop rows for decks the user no longer has, so they cannot stay pending forever."""
-    rows = db.fetch_all(
+    rows = db.cache.fetch_all(
         "SELECT deck_id FROM deck_meta WHERE source = 'moxfield' AND owner = ?",
         (user_name,),
     )
     for (deck_id,) in rows:
         if deck_id not in listed:
-            db.execute(
+            db.cache.execute(
                 "DELETE FROM deck_meta WHERE source = 'moxfield' AND deck_id = ?",
                 (deck_id,),
             )
 
 
 def _mark_failed(user_name: str, deck_id: str) -> None:
-    db.execute(
+    db.cache.execute(
         "INSERT OR IGNORE INTO deck_meta (source, deck_id, owner) "
         "VALUES ('moxfield', ?, ?)",
         (deck_id, user_name),
     )
-    db.execute(
+    db.cache.execute(
         "UPDATE deck_meta SET index_error_at = datetime('now') "
         "WHERE source = 'moxfield' AND deck_id = ?",
         (deck_id,),

@@ -139,7 +139,7 @@ def user_search(
             name = owner_key(",".join(req.author_user_names or []))
             max_decks = (
                 INDEX_MAX_DECKS
-                if db.is_configured() and is_fully_indexed(name)
+                if db.cache.available and is_fully_indexed(name)
                 else MAX_SORTED_DECKS
             )
             return get_moxfield_user_decks_sorted(req, user, max_decks)

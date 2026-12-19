@@ -10,10 +10,10 @@ EVICT_TO = int(MAX_ROWS * 0.9)
 
 def store(deck: Deck) -> None:
     """Keep the server-fetched deck so any later visitor gets an instant first paint."""
-    if not db.is_configured() or not deck.hash:
+    if not db.cache.available or not deck.hash:
         return
     try:
-        db.execute(
+        db.cache.execute(
             "INSERT OR REPLACE INTO deck_cache (source, deck_id, hash, meta_json, "
             "cards_json, last_used_at) VALUES (?, ?, ?, ?, ?, datetime('now'))",
             (
@@ -24,7 +24,7 @@ def store(deck: Deck) -> None:
                 db.pack_json([_card(c) for c in deck.cards]),
             ),
         )
-        db.execute(
+        db.cache.execute(
             "DELETE FROM deck_cache WHERE fetched_at <= datetime('now', ?)",
             (db.SNAPSHOT_TTL,),
         )
@@ -35,10 +35,10 @@ def store(deck: Deck) -> None:
 
 def evict() -> None:
     """Least recently used rows go first once the table passes MAX_ROWS."""
-    row = db.fetch_one("SELECT COUNT(*) FROM deck_cache")
+    row = db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")
     if not row or row[0] <= MAX_ROWS:
         return
-    db.execute(
+    db.cache.execute(
         "DELETE FROM deck_cache WHERE rowid IN "
         "(SELECT rowid FROM deck_cache ORDER BY last_used_at ASC LIMIT ?)",
         (row[0] - EVICT_TO,),
@@ -46,7 +46,7 @@ def evict() -> None:
 
 
 def load(source: str, deck_id: str) -> Optional[dict]:
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         "SELECT hash, meta_json, cards_json, fetched_at FROM deck_cache "
         "WHERE source = ? AND deck_id = ? AND fetched_at > datetime('now', ?)",
         (source, deck_id, db.SNAPSHOT_TTL),
@@ -54,7 +54,7 @@ def load(source: str, deck_id: str) -> Optional[dict]:
     if not row:
         return None
     try:
-        db.execute(
+        db.cache.execute(
             "UPDATE deck_cache SET last_used_at = datetime('now') "
             "WHERE source = ? AND deck_id = ?",
             (source, deck_id),

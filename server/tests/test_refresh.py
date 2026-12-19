@@ -30,7 +30,7 @@ def feed(monkeypatch):
 
 
 def reset_cooldown():
-    db.execute("UPDATE user_refresh SET checked_at = 0")
+    db.cache.execute("UPDATE user_refresh SET checked_at = 0")
 
 
 def test_refresh_flow(feed):
@@ -43,9 +43,9 @@ def test_refresh_flow(feed):
     assert r["checked"] is False and 0 < r["retry_after"] <= refresh.REFRESH_COOLDOWN_S
 
     # pretend indexing completed
-    db.execute("UPDATE deck_meta SET card_hash = ?, combo_count = 1", ("a" * 64,))
+    db.cache.execute("UPDATE deck_meta SET card_hash = ?, combo_count = 1", ("a" * 64,))
     now = int(time.time())
-    db.execute(
+    db.cache.execute(
         "INSERT INTO deck_index_jobs(user_name, token, requested_by, status, total, done, "
         "started_at, heartbeat, locked_until) VALUES ('bob','t',1,'done',150,150,?,?,?)",
         (now, now, now + 3600),
@@ -66,7 +66,7 @@ def test_refresh_flow(feed):
     assert feed.requests == [1]
     assert indexing.pending_count("bob") == 1
     assert not indexing.is_fully_indexed("bob")
-    assert db.fetch_one("SELECT locked_until FROM deck_index_jobs")[0] == 0
+    assert db.cache.fetch_one("SELECT locked_until FROM deck_index_jobs")[0] == 0
 
 
 def test_failure_releases_cooldown(feed):
@@ -75,7 +75,7 @@ def test_failure_releases_cooldown(feed):
     feed.fail = True
     with pytest.raises(RuntimeError):
         refresh.refresh_user("bob")
-    assert db.fetch_one("SELECT checked_at FROM user_refresh")[0] == 0
+    assert db.cache.fetch_one("SELECT checked_at FROM user_refresh")[0] == 0
     feed.fail = False
     assert refresh.refresh_user("bob")["checked"]
 

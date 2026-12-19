@@ -12,8 +12,8 @@ router = APIRouter(prefix="/api/user/moxfield/{user_name}/index")
 
 def _status(user_name: str) -> dict:
     try:
-        job = indexing.get_job(user_name) if db.is_configured() else None
-        pending = indexing.pending_count(user_name) if db.is_configured() else 0
+        job = indexing.get_job(user_name) if db.cache.available else None
+        pending = indexing.pending_count(user_name) if db.cache.available else 0
     except Exception:
         job, pending = None, 0
     now = time.time()

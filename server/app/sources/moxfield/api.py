@@ -231,9 +231,9 @@ def get_moxfield_user_decks_sorted(
     if params.sort_type in LOGIN_SORT_TYPES:
         stored: dict[str, tuple] = {}
         ids = [d.public_id for d in decks]
-        if user and ids and db.is_configured():
+        if user and ids and db.cache.available:
             placeholders = ",".join("?" for _ in ids)
-            rows = db.fetch_all(
+            rows = db.cache.fetch_all(
                 "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
                 f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
                 tuple(ids),

@@ -52,7 +52,7 @@ def test_snapshot_then_cached(client, combos_calls):
     r = post(client, "x", sig)
     assert r.json()["cached"] is True
     assert len(combos_calls) == 1
-    row = db.fetch_one("SELECT card_hash, combo_count, deck_name FROM deck_meta")
+    row = db.cache.fetch_one("SELECT card_hash, combo_count, deck_name FROM deck_meta")
     assert row[0] == HASH and row[1] == 2 and row[2] is not None
 
 
@@ -85,7 +85,7 @@ def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
     assert post(client, "x", old).status_code == 200
 
     newhash = "e" * 64
-    db.execute(
+    db.cache.execute(
         "INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) "
         "VALUES (?,?,?,?,?)",
         (newhash, db.pack_json([]), db.pack_json({"included": []}), 0, 0),
@@ -94,7 +94,7 @@ def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
     assert post(client, "x", issue_token("moxfield", "x", newhash)).status_code == 200
     assert post(client, "x", old).status_code == 409
 
-    db.execute(
+    db.cache.execute(
         "UPDATE deck_snapshots SET created_at = datetime('now','-8 days') WHERE hash=?",
         (HASH,),
     )
@@ -123,7 +123,7 @@ def test_anonymous_view_caches_deck_for_everyone(anon, monkeypatch):
     assert body["hash"] == HASH and body["meta"]["name"] == "D"
     assert [c["name"] for c in body["cards"]] == NAMES
     assert "sig" not in body
-    db.execute("UPDATE deck_cache SET fetched_at = datetime('now','-8 days')")
+    db.cache.execute("UPDATE deck_cache SET fetched_at = datetime('now','-8 days')")
     assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404
 
 
@@ -141,13 +141,13 @@ def test_deck_cache_evicts_least_recently_used(monkeypatch):
     monkeypatch.setattr(deck_cache, "MAX_ROWS", 5)
     monkeypatch.setattr(deck_cache, "EVICT_TO", 3)
     for i in range(5):
-        db.execute(
+        db.cache.execute(
             "INSERT INTO deck_cache(source,deck_id,hash,meta_json,cards_json,last_used_at) "
             "VALUES ('moxfield',?,?,?,?,datetime('now', ?))",
             (f"d{i}", HASH, "x", "x", f"-{10 - i} minutes"),
         )
-    db.execute("UPDATE deck_cache SET last_used_at = datetime('now') WHERE deck_id = 'd0'")
+    db.cache.execute("UPDATE deck_cache SET last_used_at = datetime('now') WHERE deck_id = 'd0'")
     deck_cache.store(make_deck("moxfield", "new"))
-    kept = {r[0] for r in db.fetch_all("SELECT deck_id FROM deck_cache")}
+    kept = {r[0] for r in db.cache.fetch_all("SELECT deck_id FROM deck_cache")}
     assert len(kept) == 3
     assert {"d0", "new"} <= kept

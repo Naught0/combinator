@@ -114,10 +114,10 @@ def test_soft_delete_wipes_history(client, user):
 def test_purge_expired_snapshots():
     from app import snapshots
 
-    db.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) VALUES ('old','x','x',1,0,datetime('now','-8 days'))")
-    db.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) VALUES ('new','x','x',1,0)")
+    db.cache.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count,created_at) VALUES ('old','x','x',1,0,datetime('now','-8 days'))")
+    db.cache.execute("INSERT INTO deck_snapshots(hash,cards_json,combos_json,combo_count,game_changer_count) VALUES ('new','x','x',1,0)")
     snapshots.purge_expired()
-    assert [r[0] for r in db.fetch_all("SELECT hash FROM deck_snapshots")] == ["new"]
+    assert [r[0] for r in db.cache.fetch_all("SELECT hash FROM deck_snapshots")] == ["new"]
 
 
 def test_moxfield_failures_map_to_502(client, monkeypatch):
@@ -146,7 +146,7 @@ def test_power_sort_orders_by_bracket_then_game_changers(client, monkeypatch):
 
     decks = [deck(1, 3), deck(2, 3), deck(3, 4), deck(4, 2)]
     for i, gc in ((1, 1), (2, 3), (3, 0), (4, 0)):
-        db.execute(
+        db.cache.execute(
             "INSERT INTO deck_meta(source,deck_id,card_hash,combo_count,game_changer_count) "
             "VALUES ('moxfield',?,?,1,?)",
             (f"d{i}", "a" * 64, gc),

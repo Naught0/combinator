@@ -18,7 +18,7 @@ def fake(monkeypatch):
         )
 
     def link(source, deck_id, hash, counts, deck=None, source_updated_at=None, owner=None, fetched_at=None):
-        db.execute(
+        db.cache.execute(
             "INSERT OR REPLACE INTO deck_meta(source,deck_id,card_hash,combo_count,owner) "
             "VALUES (?,?,?,?,?)",
             (source, deck_id, hash, counts[0], owner),
@@ -41,7 +41,7 @@ def test_lock_run_skip_cached_restart(fake, user):
     assert indexing.is_fully_indexed("bob")
     assert indexing.try_start("bob", 1) is None  # still locked after finishing
 
-    db.execute("UPDATE deck_index_jobs SET locked_until = 0 WHERE user_name='bob'")
+    db.cache.execute("UPDATE deck_index_jobs SET locked_until = 0 WHERE user_name='bob'")
     t3 = indexing.try_start("bob", 1)
     assert t3
     fake.clear()
@@ -51,7 +51,7 @@ def test_lock_run_skip_cached_restart(fake, user):
 
 def test_stale_running_job_taken_over(fake, user):
     assert indexing.try_start("bob", 1)
-    db.execute("UPDATE deck_index_jobs SET heartbeat=0, locked_until=0 WHERE user_name='bob'")
+    db.cache.execute("UPDATE deck_index_jobs SET heartbeat=0, locked_until=0 WHERE user_name='bob'")
     assert indexing.get_job("bob")["status"] == "failed"
     assert indexing.try_start("bob", 2)
 
@@ -70,15 +70,15 @@ def test_failed_deck_counted(fake, monkeypatch, user):
 
 def test_crashed_job_taken_over_even_while_locked(fake, user):
     assert indexing.try_start("bob", 1)
-    db.execute("UPDATE deck_index_jobs SET heartbeat=0 WHERE user_name='bob'")  # lock still in the future
+    db.cache.execute("UPDATE deck_index_jobs SET heartbeat=0 WHERE user_name='bob'")  # lock still in the future
     assert indexing.try_start("bob", 2)
 
 
 def test_unlock_frees_a_crashed_job(fake, user):
     assert indexing.try_start("bob", 1)
-    db.execute("UPDATE deck_index_jobs SET heartbeat=0 WHERE user_name='bob'")
+    db.cache.execute("UPDATE deck_index_jobs SET heartbeat=0 WHERE user_name='bob'")
     indexing.unlock("bob")
-    assert db.fetch_one("SELECT locked_until FROM deck_index_jobs")[0] == 0
+    assert db.cache.fetch_one("SELECT locked_until FROM deck_index_jobs")[0] == 0
 
 
 def test_failed_decks_are_not_pending_forever(fake, monkeypatch, user):
@@ -90,15 +90,15 @@ def test_failed_decks_are_not_pending_forever(fake, monkeypatch, user):
     monkeypatch.setattr(indexing, "build_snapshot", boom)
     token = indexing.try_start("bob", 1)
     indexing._run("bob", token)
-    row = db.fetch_one("SELECT index_error_at FROM deck_meta WHERE deck_id = 'd2'")
+    row = db.cache.fetch_one("SELECT index_error_at FROM deck_meta WHERE deck_id = 'd2'")
     assert row[0] is not None
     assert indexing.pending_count("bob") == 0
 
 
 def test_removed_decks_are_forgotten_on_a_complete_listing(fake, user):
-    db.execute("INSERT INTO deck_meta(source, deck_id, owner) VALUES ('moxfield', 'gone', 'bob')")
+    db.cache.execute("INSERT INTO deck_meta(source, deck_id, owner) VALUES ('moxfield', 'gone', 'bob')")
     assert indexing.pending_count("bob") == 1
     token = indexing.try_start("bob", 1)
     indexing._run("bob", token)
-    assert db.fetch_one("SELECT 1 FROM deck_meta WHERE deck_id = 'gone'") is None
+    assert db.cache.fetch_one("SELECT 1 FROM deck_meta WHERE deck_id = 'gone'") is None
     assert indexing.pending_count("bob") == 0

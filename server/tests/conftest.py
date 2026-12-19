@@ -16,7 +16,9 @@ import pytest  # noqa: E402
 from app import db  # noqa: E402
 
 # Import-time init_schema in app.app must not touch the real local.sqlite.
-db.LOCAL_DB_PATH = Path(tempfile.mkdtemp(prefix="combinator-import-")) / "import.sqlite"
+_import_dir = Path(tempfile.mkdtemp(prefix="combinator-import-"))
+db.LOCAL_DB_PATH = _import_dir / "import.sqlite"
+db.CACHE_DB_PATH = _import_dir / "import-cache.sqlite"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -31,12 +33,15 @@ def fresh_state(tmp_path, monkeypatch):
     from app.routes import decks_meta
     from app.sources.moxfield import api, limiter
 
-    if db._conn is not None:
-        db._reset()
+    for database in (db.main, db.cache):
+        database.reset()
+        database.disabled = False
     monkeypatch.setattr(db, "LOCAL_DB_PATH", tmp_path / "test.sqlite")
-    db._conn = None
-    db.execute("PRAGMA synchronous=OFF")
-    db.init_schema()
+    monkeypatch.setattr(db, "CACHE_DB_PATH", tmp_path / "cache.sqlite")
+    db.main.execute("PRAGMA synchronous=OFF")
+    db.cache.execute("PRAGMA synchronous=OFF")
+    db.main.init_schema()
+    db.cache.init_schema()
 
     decks_meta._recent.clear()
     api._deck_list_cache.clear()
@@ -44,8 +49,8 @@ def fresh_state(tmp_path, monkeypatch):
     limiter.bulk.reset()
     monkeypatch.setattr(indexing, "SECONDS_BETWEEN_DECKS", 0.001)
     yield
-    if db._conn is not None:
-        db._reset()
+    db.main.reset()
+    db.cache.reset()
 
 
 def make_user(discord_id: str = "1", username: str = "u") -> tuple[int, str]:

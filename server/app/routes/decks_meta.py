@@ -53,7 +53,7 @@ def _check_locked(user_id: int, bucket: str) -> None:
 
 def _superseded(source: str, deck_id: str, hash: str, issued: datetime) -> bool:
     """True if the deck was linked to a different hash after this token was issued."""
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         "SELECT card_hash, updated_at FROM deck_meta WHERE source = ? AND deck_id = ?",
         (source, deck_id),
     )
@@ -81,7 +81,7 @@ def update_deck_meta(
         raise HTTPException(status_code=400, detail="Invalid deck signature")
     hash, issued = claim[2], claim[3]
 
-    snap = db.fetch_one(
+    snap = db.cache.fetch_one(
         "SELECT combo_count, game_changer_count FROM deck_snapshots WHERE hash = ? "
         "AND created_at > datetime('now', ?)",
         (hash, db.SNAPSHOT_TTL),
@@ -119,7 +119,7 @@ def update_deck_meta(
 @router.get("/deck/{source}/{deck_id}/cached")
 def cached_deck(source: Source, deck_id: str):
     """Last stored copy of a deck for instant first paint; the live fetch confirms it."""
-    cached = deck_cache.load(source, deck_id) if db.is_configured() else None
+    cached = deck_cache.load(source, deck_id) if db.cache.available else None
     if cached is None:
         raise HTTPException(status_code=404, detail="No cached deck")
     return {**cached, "cached_at": iso_utc(cached.pop("fetched_at"))}
@@ -127,9 +127,9 @@ def cached_deck(source: Source, deck_id: str):
 
 @router.get("/combos/{hash}")
 def stored_combos(hash: str):
-    if not HASH_RE.fullmatch(hash) or not db.is_configured():
+    if not HASH_RE.fullmatch(hash) or not db.cache.available:
         raise HTTPException(status_code=404, detail="No stored combos")
-    row = db.fetch_one(
+    row = db.cache.fetch_one(
         "SELECT combos_json FROM deck_snapshots WHERE hash = ? "
         "AND created_at > datetime('now', ?)",
         (hash, db.SNAPSHOT_TTL),
@@ -141,11 +141,11 @@ def stored_combos(hash: str):
 
 @router.get("/user/moxfield/{user_name}/meta")
 def user_decks_meta(user_name: str, ids: list[str] = Query(default=[])):
-    if not db.is_configured() or not ids:
+    if not db.cache.available or not ids:
         return {}
     ids = ids[:MAX_META_IDS]
     placeholders = ",".join("?" for _ in ids)
-    rows = db.fetch_all(
+    rows = db.cache.fetch_all(
         "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
         f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
         tuple(ids),

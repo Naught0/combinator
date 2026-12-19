@@ -23,7 +23,7 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
         len(results.get("included", [])),
         sum(1 for c in deck.cards if c.game_changer),
     )
-    db.execute(
+    db.cache.execute(
         "INSERT OR REPLACE INTO deck_snapshots (hash, cards_json, combos_json, "
         "combo_count, game_changer_count) VALUES (?, ?, ?, ?, ?)",
         (
@@ -40,7 +40,7 @@ def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
 
 def purge_expired() -> None:
     """Real expiry for snapshots; the read-side TTL filter alone never frees storage."""
-    db.execute(
+    db.cache.execute(
         "DELETE FROM deck_snapshots WHERE created_at <= datetime('now', ?)",
         (db.SNAPSHOT_TTL,),
     )
@@ -56,16 +56,15 @@ def link_deck_meta(
     owner: Optional[str] = None,
     fetched_at: Optional[datetime] = None,
 ) -> None:
-    db.execute(
+    db.cache.execute(
         "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
-        "game_changer_count, deck_name, deck_json, source_updated_at, owner, updated_at, "
+        "game_changer_count, deck_name, source_updated_at, owner, updated_at, "
         "index_error_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), NULL) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), NULL) "
         "ON CONFLICT(source, deck_id) DO UPDATE SET card_hash = excluded.card_hash, "
         "combo_count = excluded.combo_count, "
         "game_changer_count = excluded.game_changer_count, "
         "deck_name = COALESCE(excluded.deck_name, deck_name), "
-        "deck_json = COALESCE(excluded.deck_json, deck_json), "
         "source_updated_at = COALESCE(excluded.source_updated_at, source_updated_at), "
         "owner = COALESCE(excluded.owner, owner), "
         "updated_at = excluded.updated_at, index_error_at = NULL",
@@ -76,7 +75,6 @@ def link_deck_meta(
             counts[0],
             counts[1],
             deck.meta.name if deck else None,
-            None,
             source_updated_at,
             owner,
             fetched_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")

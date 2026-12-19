@@ -20,17 +20,17 @@ def _claim(user_name: str) -> tuple[bool, int]:
     """Take the per-user cooldown slot. Returns (won, previous checked_at)."""
     now = int(time.time())
     with _claim_lock:
-        db.execute(
+        db.cache.execute(
             "INSERT OR IGNORE INTO user_refresh (user_name, checked_at) VALUES (?, 0)",
             (user_name,),
         )
-        row = db.fetch_one(
+        row = db.cache.fetch_one(
             "SELECT checked_at FROM user_refresh WHERE user_name = ?", (user_name,)
         )
         prev = row[0] if row else 0
         if now - prev < REFRESH_COOLDOWN_S:
             return False, prev
-        db.execute(
+        db.cache.execute(
             "UPDATE user_refresh SET checked_at = ? WHERE user_name = ?",
             (now, user_name),
         )
@@ -38,7 +38,7 @@ def _claim(user_name: str) -> tuple[bool, int]:
 
 
 def _release(user_name: str, prev: int) -> None:
-    db.execute(
+    db.cache.execute(
         "UPDATE user_refresh SET checked_at = ? WHERE user_name = ?", (prev, user_name)
     )
 
@@ -49,7 +49,7 @@ def retry_after(checked_at: int) -> int:
 
 def _bust(deck_id: str, source_updated_at: str, owner: str) -> None:
     """Record the new timestamp and drop derived data so the deck is re-indexed."""
-    db.execute(
+    db.cache.execute(
         "UPDATE deck_meta SET source_updated_at = ?, card_hash = NULL, "
         "combo_count = NULL, game_changer_count = NULL, owner = ?, "
         "index_error_at = NULL "
@@ -77,13 +77,13 @@ def _refresh_user(user_name: str) -> dict:
     try:
         for deck, ordered in iter_user_decks_by_update(user_name):
             theirs = deck.last_updated_at_utc
-            row = db.fetch_one(
+            row = db.cache.fetch_one(
                 "SELECT source_updated_at FROM deck_meta "
                 "WHERE source = 'moxfield' AND deck_id = ?",
                 (deck.public_id,),
             )
             if row is None:
-                db.execute(
+                db.cache.execute(
                     "INSERT OR IGNORE INTO deck_meta (source, deck_id, source_updated_at, owner) "
                     "VALUES ('moxfield', ?, ?, ?)",
                     (deck.public_id, theirs, user_name),
@@ -95,7 +95,7 @@ def _refresh_user(user_name: str) -> dict:
             if stored == theirs:
                 current = True
             elif stored is None and _is_cached(deck.public_id, theirs):
-                db.execute(
+                db.cache.execute(
                     "UPDATE deck_meta SET source_updated_at = ?, owner = ? "
                     "WHERE source = 'moxfield' AND deck_id = ?",
                     (theirs, user_name, deck.public_id),

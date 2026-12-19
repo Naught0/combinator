@@ -5,3 +5,10 @@ services:
       - 127.0.0.1:8080:8080
     restart: unless-stopped
     env_file: .env
+    environment:
+      CACHE_DB_PATH: /data/cache.sqlite
+    volumes:
+      - combinator-cache:/data
+
+volumes:
+  combinator-cache:

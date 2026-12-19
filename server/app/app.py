@@ -41,6 +41,12 @@ app.add_middleware(
 )
 
 
+try:
+    db.cache.init_schema()
+except Exception:
+    logging.getLogger(__name__).exception("Cache database init failed; caching disabled")
+    db.cache.disable()
+
 if db.is_configured():
     try:
         db.init_schema()

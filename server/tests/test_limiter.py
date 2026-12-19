@@ -113,3 +113,21 @@ def test_real_clock_threads_spaced():
     [t.join() for t in ts]
     stamps.sort()
     assert min(b - a for a, b in zip(stamps, stamps[1:])) >= 0.2 - 0.02
+
+
+def test_queue_depth_is_bounded_by_max_wait():
+    bucket = limiter.Bucket(1.0, max_wait=3.0)
+    bucket._next_slot = time.monotonic() + 3.5
+    with pytest.raises(limiter.RateLimitBusy):
+        bucket.acquire()
+    bucket._next_slot = time.monotonic() + 2.0
+    before = bucket._next_slot
+    bucket._next_slot = before  # a waiter inside the bound is queued behind the others
+    t = threading.Thread(target=bucket.acquire, daemon=True)
+    t.start()
+    time.sleep(0.1)
+    assert bucket._next_slot == pytest.approx(before + 1.0, abs=0.01)
+
+
+def test_bulk_bucket_tolerates_a_longer_queue():
+    assert limiter.bulk.max_wait > limiter.interactive.max_wait

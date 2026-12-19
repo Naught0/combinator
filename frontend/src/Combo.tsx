@@ -27,7 +27,7 @@ export const replaceManaSymbols = (s: string) => {
     .split(" ")
     .map((word, idx) => {
       const toCompare = word.toLowerCase().replaceAll(/[.,:]/g, "");
-      if (word && Object.keys(manaFontMap).includes(toCompare)) {
+      if (word && Object.hasOwn(manaFontMap, toCompare)) {
         return manaFontMap[toCompare](`${toCompare}-${idx}`);
       }
       return ` ${word} `;

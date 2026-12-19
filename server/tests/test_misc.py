@@ -132,8 +132,10 @@ def test_bracket_sort_is_delegated_to_moxfield(client, monkeypatch):
     seen = {}
 
     def fake(req):
+        from app.models.moxfield import UserDecksResponse
+
         seen["sort"] = req.sort_type
-        return {"pageNumber": 1, "pageSize": 12, "totalResults": 0, "totalPages": 1, "data": []}
+        return UserDecksResponse(pageNumber=1, pageSize=12, totalResults=0, totalPages=1, data=[])
 
     monkeypatch.setattr(routes_api, "get_moxfield_user_decks", fake)
     r = client.post("/api/user", json={"authorUserNames": ["x"], "sortType": "bracket"})
@@ -264,3 +266,41 @@ def test_v3_deck_parsing_keeps_card_set_and_commander_only_bracket():
     assert deck.meta.colors == ["r"] and deck.meta.bracket == 4
     resp["format"] = "modern"
     assert deck_from_moxfield("x", resp).meta.bracket is None
+
+
+
+def test_user_list_is_served_stored_first_and_live_refreshes_it(anon, monkeypatch):
+    from app.models.moxfield import UserDecksResponse
+    from app.routes import api as routes_api
+
+    calls = []
+
+    def fake(req):
+        calls.append(1)
+        return UserDecksResponse(pageNumber=1, pageSize=12, totalResults=len(calls), totalPages=1, data=[])
+
+    monkeypatch.setattr(routes_api, "get_moxfield_user_decks", fake)
+    body = {"authorUserNames": ["Bob"]}
+    first = anon.post("/api/user", json=body).json()
+    assert first["totalResults"] == 1 and "cachedAt" not in first and len(calls) == 1
+
+    again = anon.post("/api/user", json=body).json()
+    assert again["totalResults"] == 1 and again["cachedAt"] and len(calls) == 1
+
+    live = anon.post("/api/user?live=1", json=body).json()
+    assert live["totalResults"] == 2 and "cachedAt" not in live and len(calls) == 2
+    assert anon.post("/api/user", json=body).json()["totalResults"] == 2
+
+
+def test_known_user_exists_without_asking_moxfield(anon, monkeypatch):
+    from app.routes import api as routes_api
+
+    def boom(*a, **k):
+        raise AssertionError("Moxfield was asked")
+
+    db.cache.execute(
+        "INSERT INTO user_list_cache (cache_key, owner, response_json) VALUES ('k', 'bob', ?)",
+        (db.pack_json({}),),
+    )
+    monkeypatch.setattr(routes_api, "moxfield_user_exists", boom)
+    assert anon.head("/api/user/moxfield/Bob/exists").status_code == 204

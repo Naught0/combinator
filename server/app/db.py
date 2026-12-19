@@ -236,9 +236,22 @@ def _cache_m3(d: Database) -> None:
     )
 
 
+def _cache_m4(d: Database) -> None:
+    # Moxfield deck list responses, served first while a live copy is fetched.
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS user_list_cache (
+            cache_key TEXT PRIMARY KEY,
+            owner TEXT NOT NULL,
+            response_json TEXT NOT NULL,
+            fetched_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"""
+    )
+    d.execute("CREATE INDEX IF NOT EXISTS idx_user_list_cache_owner ON user_list_cache(owner)")
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1]
-CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3]
+CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

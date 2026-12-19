@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app import catalog, db, deck_cache
+from app import catalog, db, deck_cache, list_cache
 from app.auth import get_optional_user
 from app.errors import deck_load_error, is_missing
 from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
@@ -113,6 +113,8 @@ def user_exists(user_name: str):
     logger.info(f"Received request: check moxfield user exists: {user_name}")
     headers = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
 
+    if list_cache.knows_user(owner_key(user_name)):
+        return Response(status_code=204, headers=headers)
     try:
         exists = moxfield_user_exists(user_name)
     except MoxfieldError as e:
@@ -151,8 +153,12 @@ def _stored_catalog(req: MoxfieldUserSearchParams, name: str):
 
 @router.post("/user")
 def user_search(
-    req: MoxfieldUserSearchParams, user: Optional[dict] = Depends(get_optional_user)
+    req: MoxfieldUserSearchParams,
+    live: bool = False,
+    user: Optional[dict] = Depends(get_optional_user),
 ):
+    """Moxfield-sorted lists answer from the database first (marked `cachedAt`);
+    `?live=1` fetches from Moxfield and stores the result."""
     logger.info(f"Searching moxfield user decks: {req}")
     if req.sort_type in LOGIN_SORT_TYPES and user is None:
         raise HTTPException(status_code=401, detail="Login required for this sort")
@@ -172,7 +178,11 @@ def user_search(
             req = req.model_copy(
                 update={"sort_type": MOXFIELD_SORT_NAMES[req.sort_type]}
             )
-        return get_moxfield_user_decks(req)
+        if not live and (stored_list := list_cache.load(req)) is not None:
+            return stored_list
+        fresh = get_moxfield_user_decks(req).model_dump(by_alias=True, mode="json")
+        list_cache.store(req, owner_key(",".join(req.author_user_names or [])), fresh)
+        return fresh
     except NoDecksFoundError as e:
         logger.warning(f"No decks found for user {req.author_user_names}")
         raise HTTPException(status_code=404, detail=str(e))

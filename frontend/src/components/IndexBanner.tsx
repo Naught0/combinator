@@ -38,11 +38,14 @@ export function IndexBanner({
   considered,
   totalAvailable,
   sorting,
+  needsScan,
 }: {
   userName: string;
   considered?: number;
   totalAvailable?: number;
   sorting: boolean;
+  /** sorting by something only a scan can provide (combos) */
+  needsScan: boolean;
 }) {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
@@ -117,7 +120,9 @@ export function IndexBanner({
   const capped =
     considered != null && totalAvailable != null && totalAvailable > considered;
   const pending = status?.pending ?? 0;
-  if (!sorting || !status?.enabled || (!capped && !pending)) return null;
+  const neverScanned = needsScan && status?.status === "none";
+  if (!sorting || !status?.enabled || (!capped && !pending && !neverScanned))
+    return null;
 
   const lockedUntil = locked ? formatTime(status.locked_until!) : null;
   const firstTime = status.status === "none";

@@ -123,6 +123,7 @@ export function MoxfieldUser() {
           considered={data?.considered}
           totalAvailable={data?.totalAvailable}
           sorting={sorting}
+          needsScan={requestParams.sortType === "combos"}
         />
       )}
       <UserDecksContainer

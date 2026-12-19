@@ -113,7 +113,7 @@ export function MoxfieldUser() {
     <div className="flex w-full max-w-screen-2xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-3xl font-bold xl:text-4xl">
+          <h1 className="font-serif text-2xl font-bold sm:text-3xl xl:text-4xl">
             {userName}&apos;s decks
           </h1>
           {data && (

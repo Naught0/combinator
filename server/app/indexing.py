@@ -1,3 +1,4 @@
+import os
 import secrets
 import threading
 import time
@@ -13,12 +14,18 @@ from app.snapshots import build_snapshot, link_deck_meta, load_deck
 from app.sources.moxfield.api import NoDecksFoundError, get_moxfield_user_decks
 
 INDEX_MAX_DECKS = 1000
-SECONDS_BETWEEN_DECKS = 2.0
-LOCK_SECONDS = 60 * 60
 STALE_HEARTBEAT_S = 5 * 60
 INDEX_VALID_S = 24 * 60 * 60
-MAX_RUNNING_JOBS = 2
 FAILED_RETRY_S = 60
+
+# The only standing limit is one running scan per logged-in user (enforced in the
+# route). Fetching combos is slow enough to keep a scan at a pace a regular user
+# could reach by hand. These are off by default, there in case we need them:
+SECONDS_BETWEEN_DECKS = float(os.getenv("INDEX_SECONDS_BETWEEN_DECKS", "0"))
+# cooldown before the same Moxfield user can be scanned again
+LOCK_SECONDS = int(os.getenv("INDEX_LOCK_SECONDS", "0"))
+# server-wide cap on running scans; 0 means no cap
+MAX_RUNNING_JOBS = int(os.getenv("INDEX_MAX_RUNNING_JOBS", "0"))
 
 _acquire_lock = threading.Lock()
 
@@ -251,7 +258,8 @@ def _run_crawl(user_name: str, token: str) -> None:
                     logger.exception(f"Index failed for deck {deck.public_id}")
                     failed += 1
                     _mark_failed(user_name, deck.public_id)
-                time.sleep(SECONDS_BETWEEN_DECKS)
+                if SECONDS_BETWEEN_DECKS:
+                    time.sleep(SECONDS_BETWEEN_DECKS)
             done += 1
             _update(user_name, token, done=done, failed=failed)
         _update(user_name, token, status="done")

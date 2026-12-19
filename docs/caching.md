@@ -68,6 +68,16 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 5. The React Query cache is in memory, so a reload shows loading states. This is
    fine once the server answers instantly from its database.
 
+## Scan limits
+
+- One running scan per logged-in user. That is the only standing limit.
+- Off by default, kept as hooks in case we need them: `INDEX_MAX_RUNNING_JOBS`
+  (server-wide cap, 0 = none), `INDEX_LOCK_SECONDS` (cooldown before the same
+  Moxfield user can be rescanned), `INDEX_SECONDS_BETWEEN_DECKS` (sleep per deck).
+- Moxfield requests from scans and change checks share one bucket,
+  `MOXFIELD_BULK_MAX_RPS` (default 2/s), as a backstop. Computing combos is the
+  real pace of a scan, about what a regular user could do by hand.
+
 ## Dev notes
 
 - The dev cache DB lives on the `cache-data` Docker volume at `/data`. SQLite

@@ -39,9 +39,7 @@ def test_lock_run_skip_cached_restart(fake, user):
     assert (job["status"], job["done"], job["total"], job["failed"]) == ("done", 5, 5, 0)
     assert len(fake) == 5
     assert indexing.is_fully_indexed("bob")
-    assert indexing.try_start("bob", 1) is None  # still locked after finishing
-
-    db.cache.execute("UPDATE deck_index_jobs SET locked_until = 0 WHERE user_name='bob'")
+    # no cooldown by default: a finished scan can be started again right away
     t3 = indexing.try_start("bob", 1)
     assert t3
     fake.clear()
@@ -102,3 +100,24 @@ def test_removed_decks_are_forgotten_on_a_complete_listing(fake, user):
     indexing._run("bob", token)
     assert db.cache.fetch_one("SELECT 1 FROM deck_meta WHERE deck_id = 'gone'") is None
     assert indexing.pending_count("bob") == 0
+
+
+def test_optional_cooldown_blocks_a_rescan(fake, user, monkeypatch):
+    monkeypatch.setattr(indexing, "LOCK_SECONDS", 3600)
+    t = indexing.try_start("bob", 1)
+    indexing._run("bob", t)
+    assert indexing.try_start("bob", 1) is None
+
+
+def test_scans_are_limited_per_user_not_globally(client, client2, monkeypatch):
+    from app.routes import indexing as routes_indexing
+
+    monkeypatch.setattr(routes_indexing, "moxfield_user_exists", lambda name: True)
+    monkeypatch.setattr(indexing, "start_in_background", lambda name, token: None)
+
+    assert client.post("/api/user/moxfield/alice/index").status_code == 202
+    second = client.post("/api/user/moxfield/carol/index")
+    assert second.status_code == 429 and "already have a scan" in second.json()["detail"]
+    # someone else's running scan doesn't block another user
+    assert client2.post("/api/user/moxfield/dave/index").status_code == 202
+    assert client2.post("/api/user/moxfield/erin/index").status_code == 429

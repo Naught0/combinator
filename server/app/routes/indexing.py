@@ -58,9 +58,9 @@ def start_index(user_name: str, user: dict = Depends(require_user)):
         raise HTTPException(status_code=502, detail="Could not reach Moxfield")
 
     running = indexing.running_jobs()
-    if len(running) >= indexing.MAX_RUNNING_JOBS or any(
-        by == user["id"] for _, by in running
-    ):
+    if any(by == user["id"] for _, by in running):
+        raise HTTPException(status_code=429, detail="You already have a scan running")
+    if indexing.MAX_RUNNING_JOBS and len(running) >= indexing.MAX_RUNNING_JOBS:
         raise HTTPException(status_code=429, detail="Indexing is busy, try again soon")
     token = indexing.try_start(name, user["id"])
     if token is None:

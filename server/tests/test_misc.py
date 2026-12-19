@@ -156,3 +156,18 @@ def test_bracket_range_is_sent_to_moxfield():
     p = MoxfieldUserSearchParams(authorUserNames=["x"], minBracket=3, maxBracket=3)
     out = p.model_dump(by_alias=True, exclude_none=True)
     assert out["minBracket"] == 3 and out["maxBracket"] == 3
+
+
+def test_login_next_only_allows_same_site_paths(anon):
+    from app.routes.auth import _safe_next
+
+    assert _safe_next("/user/naught0?sortType=bracket") == "/user/naught0?sortType=bracket"
+    for bad in ("https://evil.com", "//evil.com", "/\\evil.com", "evil", "/a\nb"):
+        assert _safe_next(bad) == ""
+
+
+def test_login_sets_next_cookie_only_for_safe_paths(anon):
+    r = anon.get("/api/auth/discord/login?next=/user/x", follow_redirects=False)
+    assert "oauth_next" in r.headers.get("set-cookie", "")
+    r = anon.get("/api/auth/discord/login?next=https://evil.com", follow_redirects=False)
+    assert "oauth_next" not in r.headers.get("set-cookie", "")

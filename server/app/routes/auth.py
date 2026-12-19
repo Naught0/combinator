@@ -22,6 +22,7 @@ from app.util import iso_utc
 router = APIRouter(prefix="/api/auth")
 
 STATE_COOKIE = "oauth_state"
+NEXT_COOKIE = "oauth_next"
 DISCORD_API = "https://discord.com/api"
 IS_DEV = const.IS_DEV
 
@@ -43,8 +44,21 @@ def _avatar_url(discord_id: str, avatar: Optional[str]) -> Optional[str]:
     return f"https://cdn.discordapp.com/avatars/{discord_id}/{avatar}.png"
 
 
+def _safe_next(path: str) -> str:
+    """A same-site path to return to after login, or "" if it looks like anything else."""
+    if (
+        not path.startswith("/")
+        or path.startswith("//")
+        or "\\" in path
+        or any(ord(c) < 32 for c in path)
+        or len(path) > 500
+    ):
+        return ""
+    return path
+
+
 @router.get("/discord/login")
-def discord_login():
+def discord_login(next: str = ""):
     _require_enabled()
     state = secrets.token_urlsafe(24)
     query = urlencode(
@@ -65,6 +79,15 @@ def discord_login():
         secure=not IS_DEV,
         samesite="lax",
     )
+    if target := _safe_next(next):
+        resp.set_cookie(
+            NEXT_COOKIE,
+            serializer("oauth-next").dumps(target),
+            max_age=600,
+            httponly=True,
+            secure=not IS_DEV,
+            samesite="lax",
+        )
     return resp
 
 
@@ -131,7 +154,14 @@ def discord_callback(
         (session_id, row[0], int(time.time()) + SESSION_TTL),
     )
 
-    resp = RedirectResponse(const.FRONTEND_URL)
+    target = ""
+    try:
+        raw_next = request.cookies.get(NEXT_COOKIE)
+        target = _safe_next(serializer("oauth-next").loads(raw_next)) if raw_next else ""
+    except BadSignature:
+        pass
+    resp = RedirectResponse(f"{const.FRONTEND_URL.rstrip('/')}{target}" or const.FRONTEND_URL)
+    resp.delete_cookie(NEXT_COOKIE)
     resp.set_cookie(
         COOKIE_NAME,
         serializer().dumps(session_id),

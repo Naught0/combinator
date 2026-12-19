@@ -82,6 +82,12 @@ def ensure_column(table: str, column: str, decl: str) -> None:
         execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
 
+def drop_column(table: str, column: str) -> None:
+    cols = {r[1] for r in fetch_all(f"PRAGMA table_info({table})")}
+    if column in cols:
+        execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+
+
 def init_schema() -> None:
     statements = [
         """CREATE TABLE IF NOT EXISTS users (
@@ -103,6 +109,8 @@ def init_schema() -> None:
             combo_count INTEGER,
             bracket INTEGER,
             game_changer_count INTEGER,
+            deck_name TEXT,
+            deck_json TEXT,
             updated_at TEXT NOT NULL DEFAULT (datetime('now')),
             PRIMARY KEY (source, deck_id)
         )""",
@@ -120,8 +128,9 @@ def init_schema() -> None:
         execute(stmt)
     ensure_column("users", "deleted_at", "TEXT")
     ensure_column("deck_meta", "deck_json", "TEXT")
-    ensure_column("deck_meta", "combos_json", "TEXT")
     ensure_column("deck_meta", "deck_name", "TEXT")
+    drop_column("deck_meta", "combos_json")
+    execute("DELETE FROM deck_meta WHERE length(card_hash) IS NOT 64")
     execute(
         """CREATE TABLE IF NOT EXISTS deck_snapshots (
             hash TEXT PRIMARY KEY,

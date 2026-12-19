@@ -101,7 +101,7 @@ def update_deck_meta(
         "game_changer_count = excluded.game_changer_count, "
         "deck_name = COALESCE(excluded.deck_name, deck_name), "
         "deck_json = COALESCE(excluded.deck_json, deck_json), "
-        "combos_json = NULL, updated_at = excluded.updated_at",
+        "updated_at = excluded.updated_at",
         (
             source,
             deck_id,

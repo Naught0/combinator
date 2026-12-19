@@ -70,8 +70,8 @@ export function ComboListItem({
     .filter((c) => !!c);
 
   // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
-  const splitSentences = (text: string) =>
-    text.split(/\.(?:\s+|$)/).filter((t) => t.trim().length > 0);
+  const splitSentences = (text?: string | null) =>
+    (text ?? "").split(/\.(?:\s+|$)/).filter((t) => t.trim().length > 0);
   const prerequisites = splitSentences(combo.otherPrerequisites);
   const steps = splitSentences(combo.description);
 

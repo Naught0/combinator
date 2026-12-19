@@ -148,7 +148,7 @@ export const Combo = memo(function Combo({
       {expanded && (
         <div className="flex flex-row flex-wrap justify-start rounded-b-md border-t border-t-zinc-600 py-3">
           <div className="grid gap-2">
-            {!!combo.otherPrerequisites.trim() && (
+            {!!combo.otherPrerequisites?.trim() && (
               <div className="flex flex-1 basis-5/12 flex-col sm:min-w-72">
                 <p className="font-bold">Prerequisites</p>
                 <ul className="list text-sm">

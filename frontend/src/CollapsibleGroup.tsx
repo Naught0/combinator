@@ -3,19 +3,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
-import { cn } from "./lib/utils";
 import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
-
-// Each step adds one more column at a wider breakpoint
-const gridSteps = [
-  "grid-cols-1",
-  "md:grid-cols-2",
-  "xl:grid-cols-3",
-  "2xl:grid-cols-4",
-];
 
 export function CollapsibleGroup({
   cardName,
@@ -69,12 +60,8 @@ export function CollapsibleGroup({
         {expanded &&
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
-              <div
-                className={cn(
-                  "grid items-start gap-3",
-                  gridSteps.slice(0, Math.min(combos.length, gridSteps.length)),
-                )}
-              >
+              {/* Empty tracks are kept, so a lone combo keeps a normal width */}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(24rem,100%),1fr))] items-start gap-3">
                 {combos.map((c) => (
                   <Combo
                     cards={cards}

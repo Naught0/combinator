@@ -20,7 +20,8 @@ export const SearchTypeSelector: FC<Props> = ({
 }) => {
   return (
     <SegmentedControl
-      className="mx-auto max-w-full flex-col rounded-3xl sm:flex-row sm:rounded-full"
+      stackOnMobile
+      className="mx-auto max-w-full"
       value={searchType}
       onChange={setSearchType}
       items={[

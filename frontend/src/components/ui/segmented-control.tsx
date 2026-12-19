@@ -15,12 +15,15 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   size = "md",
+  stackOnMobile = false,
   className,
 }: {
   items: Segment<T>[];
   value: T;
   onChange?: (value: T) => void;
   size?: "sm" | "md";
+  /** Stack the segments vertically below the sm breakpoint */
+  stackOnMobile?: boolean;
   className?: string;
 }) {
   return (
@@ -28,6 +31,7 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       className={cn(
         "flex w-full gap-1 rounded-full border border-zinc-700 bg-zinc-950/60 p-1 sm:w-fit",
+        stackOnMobile && "flex-col rounded-3xl sm:flex-row sm:rounded-full",
         className,
       )}
     >

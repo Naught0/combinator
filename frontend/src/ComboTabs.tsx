@@ -156,7 +156,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   return (
     <DeckFormatContext.Provider value={format}>
       <div className="flex flex-col gap-5">
-        <SegmentedControl items={tabs} value={activeTab} />
+        <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
         {(activeTab === "combos" || activeTab === "add-1") && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {activeTab === "add-1" && format && (

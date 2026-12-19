@@ -4,7 +4,7 @@ from app import db
 from app.logs import logger
 from app.models.api import Deck
 
-MAX_ROWS = 10_000
+MAX_ROWS = 30_000
 EVICT_TO = int(MAX_ROWS * 0.9)
 
 

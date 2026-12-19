@@ -52,8 +52,9 @@ export function ListControls() {
   const { alwaysExpandSteps, setAlwaysExpandSteps } = useAlwaysExpandSteps();
   const { layout, setLayout } = useLayout();
 
+  // A fragment, so the controls wrap one by one in the parent row
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <>
       <LayoutSelect layout={layout} setLayout={setLayout} />
       {layout === Layout.LIST && (
         <ToggleRow
@@ -79,7 +80,7 @@ export function ListControls() {
           />
         </>
       )}
-    </div>
+    </>
   );
 }
 

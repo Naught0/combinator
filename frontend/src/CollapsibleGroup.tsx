@@ -31,7 +31,7 @@ export function CollapsibleGroup({
       className={`relative h-fit ${expanded ? "col-span-1 sm:col-span-2" : ""}`}
     >
       {notLegal && (
-        <span className="absolute -top-2 right-4 z-10 rounded-full border border-red-400/60 bg-red-950 px-2 py-px text-[10px] font-semibold uppercase leading-4 tracking-wide text-red-200">
+        <span className="absolute -top-2 left-4 z-10 rounded-full border border-red-400/60 bg-red-950 px-2 py-px text-[10px] font-semibold uppercase leading-4 tracking-wide text-red-200">
           not legal
         </span>
       )}

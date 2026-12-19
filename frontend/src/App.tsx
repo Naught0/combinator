@@ -1,7 +1,9 @@
 import { Toaster } from "sonner";
 import { Footer } from "./Footer";
 import Nav from "./Nav";
+import { Suspense } from "react";
 import { Outlet } from "react-router";
+import { Loading } from "./Loading";
 import { ScrollToTop } from "./ScrollToTop";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { useHistorySync } from "./hooks/useHistorySync";
@@ -18,7 +20,9 @@ export const App = () => {
           <div className="flex min-h-screen w-full flex-grow flex-col items-center gap-6 px-6 py-6 md:gap-12 md:px-12">
             <Nav />
             <div className="flex w-full flex-grow flex-col">
-              <Outlet />
+              <Suspense fallback={<Loading size="lg" />}>
+                <Outlet />
+              </Suspense>
             </div>
           </div>
           <ScrollToTop />

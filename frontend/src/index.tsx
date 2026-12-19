@@ -2,20 +2,34 @@ import "@fontsource-variable/ibm-plex-sans";
 import "@fontsource-variable/josefin-sans";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "mana-font";
-import React from "react";
+import React, { lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { App } from "./App";
 import reportWebVitals from "./reportWebVitals";
-import { DeckCombos } from "./routes/DeckCombos";
-import { MoxfieldUser } from "./routes/MoxfieldUser";
 import { RedirectDeck } from "./routes/RedirectDeck";
 import { Search } from "./Search";
 import "./style/index.css";
-import { UserDeckCombos } from "./routes/UserDeckCombos";
 import { Error } from "./Error";
-import { PasteCombos } from "./routes/PasteCombos";
-import { Account } from "./routes/Account";
+
+// Each page loads its own chunk on first visit; the home page ships with the app
+const DeckCombos = lazy(() =>
+  import("./routes/DeckCombos").then((m) => ({ default: m.DeckCombos })),
+);
+const UserDeckCombos = lazy(() =>
+  import("./routes/UserDeckCombos").then((m) => ({
+    default: m.UserDeckCombos,
+  })),
+);
+const MoxfieldUser = lazy(() =>
+  import("./routes/MoxfieldUser").then((m) => ({ default: m.MoxfieldUser })),
+);
+const PasteCombos = lazy(() =>
+  import("./routes/PasteCombos").then((m) => ({ default: m.PasteCombos })),
+);
+const Account = lazy(() =>
+  import("./routes/Account").then((m) => ({ default: m.Account })),
+);
 
 // In-memory only: nothing survives a reload, so a refresh always gets fresh data
 const STALE_TIME_MS = 5 * 60 * 1000;

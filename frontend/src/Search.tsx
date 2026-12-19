@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
@@ -11,9 +11,16 @@ import { Textarea } from "./components/ui/textarea";
 import { Field } from "./Field";
 import { Form } from "./Form";
 import { getCardData } from "./services";
-import { ComboTabs } from "./ComboTabs";
 import { TabContainer } from "./TabContainer";
-import { DeckInfo } from "./DeckInfo";
+import { Loading } from "./Loading";
+
+// Only needed once a pasted list has results, so they load on demand
+const ComboTabs = lazy(() =>
+  import("./ComboTabs").then((m) => ({ default: m.ComboTabs })),
+);
+const DeckInfo = lazy(() =>
+  import("./DeckInfo").then((m) => ({ default: m.DeckInfo })),
+);
 
 const MAX_CARDS = 1024;
 
@@ -184,10 +191,12 @@ export function Search() {
         deckData?.cards &&
         deckData.cards.length > 0 && (
           <div className="mt-6 w-full">
-            <TabContainer>
-              {deckData.meta && <DeckInfo meta={deckData.meta} />}
-              <ComboTabs deckData={deckData} />
-            </TabContainer>
+            <Suspense fallback={<Loading size="lg" />}>
+              <TabContainer>
+                {deckData.meta && <DeckInfo meta={deckData.meta} />}
+                <ComboTabs deckData={deckData} />
+              </TabContainer>
+            </Suspense>
           </div>
         )}
     </div>

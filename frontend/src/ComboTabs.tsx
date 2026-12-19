@@ -129,6 +129,30 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     },
   ];
 
+  const searchInput = (
+    <div className="relative w-full max-w-md">
+      <FontAwesomeIcon
+        icon={faMagnifyingGlass}
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+      />
+      <Input
+        className="pl-9 pr-8"
+        placeholder="search by keyword, type line, or card name"
+        value={filter}
+        onChange={({ target }) => setFilter(target.value)}
+      />
+      {filter && (
+        <button
+          aria-label="Clear search"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
+          onClick={() => setFilter("")}
+        >
+          <FontAwesomeIcon icon={faXmark} />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <DeckFormatContext.Provider value={format}>
       <div className="flex flex-col gap-5">
@@ -166,27 +190,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
             <ListControls />
           </div>
         )}
-        <div className="relative w-full max-w-md">
-          <FontAwesomeIcon
-            icon={faMagnifyingGlass}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-          />
-          <Input
-            className="pl-9 pr-8"
-            placeholder="search by keyword, type line, or card name"
-            value={filter}
-            onChange={({ target }) => setFilter(target.value)}
-          />
-          {filter && (
-            <button
-              aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200"
-              onClick={() => setFilter("")}
-            >
-              <FontAwesomeIcon icon={faXmark} />
-            </button>
-          )}
-        </div>
+        {activeTab !== "search" && searchInput}
         <div className="flex flex-col gap-6">
           {activeTab === "combos" && (
             <Combos
@@ -213,6 +217,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
               setViewMode={setSearchViewMode}
               deckData={deckData}
               filter={filter}
+              searchInput={searchInput}
             />
           )}
         </div>

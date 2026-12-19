@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { ReactNode, useContext, useMemo, useState } from "react";
 import { CardImage } from "../CardImage";
 import { HoverableCard } from "../HoverableCard";
 import { SegmentedControl } from "../components/ui/segmented-control";
@@ -24,11 +24,13 @@ export const CardFilter = ({
   deckData,
   viewMode,
   setViewMode,
+  searchInput,
 }: {
   filter: string;
   deckData: DeckData;
   viewMode: ViewMode;
   setViewMode: (viewMode: ViewMode) => void;
+  searchInput: ReactNode;
 }) => {
   const [debouncedFilter] = useDebounce(filter, 300);
   const [typeFilter, setTypeFilter] = useState("all");
@@ -85,58 +87,65 @@ export const CardFilter = ({
   }, [filteredCards]);
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase text-zinc-300">
-          view cards as
-        </p>
-        <SegmentedControl
-          size="sm"
-          className="w-fit"
-          value={viewMode}
-          onChange={setViewMode}
-          items={[
-            {
-              value: "image",
-              label: (
-                <>
-                  <FontAwesomeIcon icon={faImage} /> Image
-                </>
-              ),
-            },
-            {
-              value: "text",
-              label: (
-                <>
-                  <FontAwesomeIcon icon={faAlignLeft} /> Text
-                </>
-              ),
-            },
-          ]}
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase text-zinc-300">card type</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-48 capitalize">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
-              {availableTypes.map((t) => (
-                <SelectItem key={t} value={t} className="capitalize">
-                  {t}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {showGameChangers && (
-            <label className="flex items-center gap-2 text-sm">
-              <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
-              Game Changers only
-            </label>
-          )}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-bold uppercase text-zinc-300">
+              view cards as
+            </p>
+            <SegmentedControl
+              size="sm"
+              className="w-fit"
+              value={viewMode}
+              onChange={setViewMode}
+              items={[
+                {
+                  value: "image",
+                  label: (
+                    <>
+                      <FontAwesomeIcon icon={faImage} /> Image
+                    </>
+                  ),
+                },
+                {
+                  value: "text",
+                  label: (
+                    <>
+                      <FontAwesomeIcon icon={faAlignLeft} /> Text
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-bold uppercase text-zinc-300">
+              card type
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-48 capitalize">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  {availableTypes.map((t) => (
+                    <SelectItem key={t} value={t} className="capitalize">
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {showGameChangers && (
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
+                  Game Changers only
+                </label>
+              )}
+            </div>
+          </div>
         </div>
+        {searchInput}
       </div>
       <div className="grid gap-6">
         {groupedCards.map(([supertype, cards]) => (

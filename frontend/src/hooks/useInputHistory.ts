@@ -58,6 +58,8 @@ export function useHistory(kind: HistoryKind) {
     queryKey: queryKeys.history,
     queryFn: getHistory,
     enabled: !!me,
+    // cheap, and changed by other tabs and devices: show the cached list, then recheck
+    staleTime: 0,
   });
   const entries: HistoryEntry[] = (all ?? []).filter((e) => e.kind === kind);
 

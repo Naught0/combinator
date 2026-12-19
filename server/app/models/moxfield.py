@@ -62,6 +62,7 @@ class MoxfieldDeck(BaseModel):
     bracket: Optional[int] = None
     auto_bracket: Optional[int] = Field(None, alias="autoBracket")
     combo_count: Optional[int] = None
+    game_changer_count: Optional[int] = None
 
 
 class UserDecksResponse(BaseModel):

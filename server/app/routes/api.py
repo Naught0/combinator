@@ -30,6 +30,7 @@ from app.sources.moxfield.api import (
     MoxfieldError,
     NoDecksFoundError,
     LOCAL_SORT_TYPES,
+    LOGIN_SORT_TYPES,
     MAX_SORTED_DECKS,
     get_moxfield_user_decks,
     get_moxfield_user_decks_sorted,
@@ -128,8 +129,8 @@ def user_search(
     req: MoxfieldUserSearchParams, user: Optional[dict] = Depends(get_optional_user)
 ):
     logger.info(f"Searching moxfield user decks: {req}")
-    if req.sort_type == "combos" and user is None:
-        raise HTTPException(status_code=401, detail="Login required to sort by combos")
+    if req.sort_type in LOGIN_SORT_TYPES and user is None:
+        raise HTTPException(status_code=401, detail="Login required for this sort")
     try:
         if req.sort_type in LOCAL_SORT_TYPES:
             name = owner_key(",".join(req.author_user_names or []))

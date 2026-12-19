@@ -127,7 +127,8 @@ def get_moxfield_user_decks(params: MoxfieldUserSearchParams):
 
 
 MAX_SORTED_DECKS = 100
-LOCAL_SORT_TYPES = {"bracket", "combos"}
+LOCAL_SORT_TYPES = {"bracket", "combos", "power"}
+LOGIN_SORT_TYPES = {"combos", "power"}
 
 
 def _effective_bracket(deck) -> Optional[int]:
@@ -227,20 +228,29 @@ def get_moxfield_user_decks_sorted(
     decks, total_available = _fetch_decks_cached(fetch_params, max_decks)
     considered = len(decks)
 
-    if params.sort_type == "combos":
-        counts: dict[str, int] = {}
+    if params.sort_type in LOGIN_SORT_TYPES:
+        stored: dict[str, tuple] = {}
         ids = [d.public_id for d in decks]
         if user and ids and db.is_configured():
             placeholders = ",".join("?" for _ in ids)
             rows = db.fetch_all(
-                "SELECT deck_id, combo_count FROM deck_meta "
+                "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
                 f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
                 tuple(ids),
             )
-            counts = {r[0]: r[1] for r in rows if r[1] is not None}
+            stored = {r[0]: (r[1], r[2]) for r in rows}
         for d in decks:
-            d.combo_count = counts.get(d.public_id)
+            d.combo_count, d.game_changer_count = stored.get(d.public_id, (None, None))
+
+    if params.sort_type == "combos":
         value = lambda d: d.combo_count
+    elif params.sort_type == "power":
+        # bracket first, game changers break ties inside a bracket
+        def value(d):
+            bracket = _effective_bracket(d)
+            if bracket is None or d.game_changer_count is None:
+                return None
+            return (bracket, d.game_changer_count)
     else:
         value = _effective_bracket
 

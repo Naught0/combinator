@@ -36,6 +36,7 @@ interface Deck {
   bracket?: number | null;
   autoBracket?: number | null;
   combo_count?: number | null;
+  game_changer_count?: number | null;
 }
 
 interface MoxfieldDecksResults {

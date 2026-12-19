@@ -101,12 +101,35 @@ def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
     assert client.get(f"/api/combos/{HASH}").status_code == 404
 
 
-def test_cached_deck_served_after_first_link(client, anon, combos_calls):
+def test_anonymous_view_caches_deck_for_everyone(anon, monkeypatch):
+    import types
+
+    from app.routes import api
+
+    deck = make_deck("moxfield", "d1")
+    deck = types.SimpleNamespace(
+        source="moxfield",
+        id="d1",
+        hash=HASH,
+        meta=deck.meta,
+        cards=[c.model_dump() for c in deck.cards],
+    )
+    monkeypatch.setattr(api, "get_deck", lambda s, i: deck)
     assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404
-    assert post(client, "d1", issue_token("moxfield", "d1", HASH)).status_code == 200
+    from app import deck_cache
+
+    deck_cache.store(deck)
     body = anon.get("/api/deck/moxfield/d1/cached").json()
     assert body["hash"] == HASH and body["meta"]["name"] == "D"
     assert [c["name"] for c in body["cards"]] == NAMES
     assert "sig" not in body
-    db.execute("UPDATE deck_snapshots SET created_at = datetime('now','-8 days')")
+    db.execute("UPDATE deck_cache SET fetched_at = datetime('now','-8 days')")
     assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404
+
+
+def test_read_deck_route_stores_cache(anon, monkeypatch):
+    from app.routes import api
+
+    monkeypatch.setattr(api, "get_deck", make_deck)
+    assert anon.get("/api/deck/moxfield/d9").status_code == 200
+    assert anon.get("/api/deck/moxfield/d9/cached").json()["hash"] == HASH

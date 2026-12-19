@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
-from app import db
+from app import db, deck_cache
 from app.auth import require_db, require_user
 from app.deck_hash import read_token
 from app.errors import deck_load_error
@@ -119,25 +119,10 @@ def update_deck_meta(
 @router.get("/deck/{source}/{deck_id}/cached")
 def cached_deck(source: Source, deck_id: str):
     """Last stored copy of a deck for instant first paint; the live fetch confirms it."""
-    if not db.is_configured():
+    cached = deck_cache.load(source, deck_id) if db.is_configured() else None
+    if cached is None:
         raise HTTPException(status_code=404, detail="No cached deck")
-    row = db.fetch_one(
-        "SELECT m.card_hash, m.deck_json, m.updated_at, s.cards_json "
-        "FROM deck_meta m JOIN deck_snapshots s ON s.hash = m.card_hash "
-        "WHERE m.source = ? AND m.deck_id = ? AND m.deck_json IS NOT NULL "
-        "AND s.created_at > datetime('now', ?)",
-        (source, deck_id, db.SNAPSHOT_TTL),
-    )
-    if not row:
-        raise HTTPException(status_code=404, detail="No cached deck")
-    return {
-        "id": deck_id,
-        "source": source,
-        "meta": db.unpack_json(row[1]),
-        "cards": db.unpack_json(row[3]),
-        "hash": row[0],
-        "cached_at": iso_utc(row[2]),
-    }
+    return {**cached, "cached_at": iso_utc(cached.pop("fetched_at"))}
 
 
 @router.get("/combos/{hash}")

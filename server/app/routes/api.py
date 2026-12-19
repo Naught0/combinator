@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app import db
+from app import db, deck_cache
 from app.auth import get_optional_user
 from app.errors import deck_load_error
 from app.indexing import INDEX_MAX_DECKS, is_fully_indexed
@@ -55,7 +55,9 @@ def combo_search(data: ComboSearchPayload):
 def read_deck(source: Source, deck_id: str):
     logger.info(f"Reading deck: {source}/{deck_id}")
     try:
-        return get_deck(source, deck_id)
+        deck = get_deck(source, deck_id)
+        deck_cache.store(deck)
+        return deck
     except Exception as e:
         sentry_sdk.capture_exception()
         logger.exception(f"Error reading deck {source}/{deck_id}")
@@ -97,6 +99,7 @@ def deck_search(url: str):
 
     try:
         deck = get_deck(source, deck_id)
+        deck_cache.store(deck)
     except Exception as e:
         sentry_sdk.capture_exception()
         logger.exception(f"Error searching deck {source}/{deck_id}")

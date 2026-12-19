@@ -191,8 +191,23 @@ def _m2_extensibility() -> None:
     execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)")
 
 
+def _m3_deck_cache() -> None:
+    execute(
+        """CREATE TABLE IF NOT EXISTS deck_cache (
+            source TEXT NOT NULL,
+            deck_id TEXT NOT NULL,
+            hash TEXT NOT NULL,
+            meta_json TEXT NOT NULL,
+            cards_json TEXT NOT NULL,
+            fetched_at TEXT NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (source, deck_id)
+        )"""
+    )
+    execute("CREATE INDEX IF NOT EXISTS idx_deck_cache_fetched ON deck_cache(fetched_at)")
+
+
 # Append only: a migration that has run on any database must never be edited.
-MIGRATIONS = [_m1_baseline, _m2_extensibility]
+MIGRATIONS = [_m1_baseline, _m2_extensibility, _m3_deck_cache]
 
 
 def init_schema() -> None:

@@ -76,7 +76,7 @@ def link_deck_meta(
             counts[0],
             counts[1],
             deck.meta.name if deck else None,
-            db.pack_json(deck.meta.model_dump(mode="json")) if deck else None,
+            None,
             source_updated_at,
             owner,
             fetched_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")

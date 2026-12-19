@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosError } from "axios";
 import { toast } from "sonner";
 import { useMe } from "@/hooks/useMe";
-import { getIndexStatus, refreshUserDecks, startIndex } from "@/services";
+import {
+  getIndexStatus,
+  refreshUserDecks,
+  startIndex,
+  type ScanScope,
+} from "@/services";
 import { getLoginUrl } from "@/services/auth";
 import { queryKeys } from "@/services/queryKeys";
 import { Button } from "./ui/button";
@@ -58,7 +63,7 @@ export function IndexBanner({
     staleTime: 0,
   });
   const start = useMutation({
-    mutationFn: () => startIndex(userName),
+    mutationFn: (scope: ScanScope) => startIndex(userName, scope),
     onSuccess: (data) => {
       queryClient.setQueryData(key, data);
       queryClient.invalidateQueries({ queryKey: queryKeys.myIndex });
@@ -144,7 +149,7 @@ export function IndexBanner({
         {firstTime ? (
           <>
             <p className="font-medium">
-              Do you want to import and scan all of your Moxfield decks?
+              Do you want to import and scan your Moxfield decks?
             </p>
             <p className="text-zinc-400">
               {capped
@@ -187,19 +192,31 @@ export function IndexBanner({
         )}
       </div>
       {me ? (
-        <Button
-          size="sm"
-          disabled={running || start.isPending || checking || locked}
-          onClick={() => start.mutate()}
-        >
-          {running
-            ? "Indexing…"
-            : firstTime
-              ? "Import and scan all decks"
-              : capped
-                ? "Index all decks"
-                : "Re-index changed decks"}
-        </Button>
+        running ? (
+          <Button size="sm" disabled>
+            Indexing…
+          </Button>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {(["commander", "all"] as const).map((scope) => (
+              <Button
+                key={scope}
+                size="sm"
+                variant={scope === "all" ? "default" : "secondary"}
+                disabled={start.isPending || checking || locked}
+                onClick={() => start.mutate(scope)}
+                title={
+                  scope === "commander"
+                    ? "Only Commander / EDH decks. Faster if that's all you play"
+                    : "Every deck, in every format"
+                }
+              >
+                {firstTime ? "Scan" : capped ? "Index" : "Re-index"}{" "}
+                {scope === "commander" ? "Commander decks" : "all decks"}
+              </Button>
+            ))}
+          </div>
+        )
       ) : (
         <Button size="sm" onClick={() => window.location.assign(getLoginUrl())}>
           Log in to scan all decks

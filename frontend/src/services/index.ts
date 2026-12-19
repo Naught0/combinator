@@ -117,7 +117,11 @@ export interface IndexStatus {
   pending: number;
   locked_until: number | null;
   enabled: boolean;
+  scope: ScanScope | null;
 }
+
+/** "commander" scans only Commander decks; "all" scans every format. */
+export type ScanScope = "all" | "commander";
 
 export const getIndexStatus = async (userName: string) => {
   const { data } = await cachedClient.get<IndexStatus>(
@@ -142,9 +146,12 @@ export const getMyIndex = async () => {
   return data;
 };
 
-export const startIndex = async (userName: string) => {
+export const startIndex = async (
+  userName: string,
+  scope: ScanScope = "all",
+) => {
   const { data } = await cachedClient.post<IndexStatus>(
-    `${API_URL}/api/user/moxfield/${seg(userName)}/index`,
+    `${API_URL}/api/user/moxfield/${seg(userName)}/index?scope=${scope}`,
     null,
   );
   return data;

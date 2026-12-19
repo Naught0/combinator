@@ -1,10 +1,7 @@
 import { ComboContainer } from "@/ComboContainer";
 import { Error } from "@/Error";
-import { Hyperlink } from "@/Hyperlink";
-import { IconText } from "@/IconText";
-import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { PropsWithChildren } from "react";
-import { Navigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 export function UserDeckCombos() {
   let { source, userId, deckId } = useParams();
@@ -22,11 +19,9 @@ export function UserDeckCombos() {
   return (
     <Container>
       {source === "moxfield" && (
-        <Hyperlink href={`/user/moxfield/${userId}`} target="">
-          <IconText className="text-base text-hit-pink-200" icon={faArrowLeft}>
-            {userId}'s decks
-          </IconText>
-        </Hyperlink>
+        <Link to={`/user/moxfield/${userId}`} className="w-fit text-base">
+          {userId}'s decks
+        </Link>
       )}
       <ComboContainer deckId={deckId} source={source as DeckSource} />
     </Container>

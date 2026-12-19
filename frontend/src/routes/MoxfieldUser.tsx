@@ -1,4 +1,3 @@
-import { BackToSearch } from "@/BackToSearch";
 import { getMoxfieldUserData, getMoxfieldUserExists } from "@/services";
 import { UserDeckFilters, UserDecksContainer } from "@/UserDeck";
 import { useQuery } from "@tanstack/react-query";
@@ -77,9 +76,6 @@ export function MoxfieldUser() {
 
   return (
     <div className="flex w-full max-w-screen-2xl flex-col gap-5">
-      <div>
-        <BackToSearch />
-      </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="font-serif text-3xl font-bold xl:text-4xl">

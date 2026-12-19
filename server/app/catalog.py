@@ -48,11 +48,17 @@ def load(owner: str) -> list[MoxfieldDeck]:
     return decks
 
 
-def has_catalog(owner: str) -> bool:
-    """True once a full scan has finished and stored the user's decks."""
-    row = db.cache.fetch_one(
-        "SELECT (SELECT status FROM deck_index_jobs WHERE user_name = ?), "
-        "(SELECT COUNT(*) FROM user_decks WHERE source = 'moxfield' AND owner = ?)",
-        (owner, owner),
+def mark_complete(owner: str) -> None:
+    """Record that the stored list holds every one of the user's decks."""
+    db.cache.execute(
+        "INSERT INTO user_catalog (owner) VALUES (?) "
+        "ON CONFLICT(owner) DO UPDATE SET listed_at = datetime('now')",
+        (owner,),
     )
-    return bool(row and row[0] == "done" and row[1])
+
+
+def has_catalog(owner: str) -> bool:
+    """True once a scan has stored the user's complete deck list (stays true
+    during later scans; the change check keeps it current between scans)."""
+    row = db.cache.fetch_one("SELECT 1 FROM user_catalog WHERE owner = ?", (owner,))
+    return row is not None

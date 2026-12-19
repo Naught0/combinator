@@ -214,13 +214,16 @@ def test_combo_sort_uses_stored_catalog_without_asking_moxfield(client, monkeypa
             "INSERT INTO deck_meta(source,deck_id,card_hash,combo_count,game_changer_count) VALUES ('moxfield',?,?,?,0)",
             (f"d{i}", "a" * 64, count),
         )
+    assert not catalog.has_catalog("bob")
+    catalog.mark_complete("bob")
+    assert catalog.has_catalog("bob")
+    # a later scan running must not hide the stored list
     now = int(time.time())
     db.cache.execute(
         "INSERT INTO deck_index_jobs (user_name, token, requested_by, status, total, done, failed, started_at, heartbeat, locked_until) "
-        "VALUES ('bob','t',1,'done',3,3,0,?,?,?)",
-        (now - 999999, now - 999999, now),
+        "VALUES ('bob','t',1,'running',0,0,0,?,?,?)",
+        (now, now, now + 3600),
     )
-    assert catalog.has_catalog("bob")
 
     def boom(*a, **k):
         raise AssertionError("Moxfield was asked")

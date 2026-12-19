@@ -228,6 +228,7 @@ def _run_crawl(user_name: str, token: str) -> None:
             listed = {d.public_id for d in decks}
             forget_removed_decks(user_name, listed)
             catalog.forget_missing(user_name, listed)
+            catalog.mark_complete(user_name)
         _update(user_name, token, total=len(decks))
         done = failed = 0
         for deck in decks:

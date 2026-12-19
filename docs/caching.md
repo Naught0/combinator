@@ -39,6 +39,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
 | `user_decks` | a user's deck list entries as Moxfield returned them (the catalog), filled by the scan and by the change check |
+| `user_catalog` | set when a scan stored a user's complete list, so the catalog is trusted from then on |
 
 - `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
   it first with an "Updating" spinner while the live request runs.
@@ -46,11 +47,12 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
   request, stopping at the first deck we already know is current.
 - The scan (`deck_index_jobs`) only runs when a logged in user asks for it.
 - Combo sorting reads the whole stored catalog from `user_decks` plus counts from
-  `deck_meta` once a scan has finished, with no Moxfield request and no 100 deck
+  `deck_meta` once a scan has stored the complete list (`user_catalog`), including while a later scan runs, with no Moxfield request and no 100 deck
   cap. A title/card search or bracket range still goes to Moxfield.
 - (Before a scan finishes, combo sorting falls back to the first 100 decks from Moxfield.)
-- Combo sorting reads stored counts from `deck_meta`. Bracket sorting is done by
-  Moxfield (`sortType=deckBracket`).
+- Bracket sorting and filtering are done by Moxfield (`sortType=deckBracket`,
+  `minBracket`/`maxBracket` on v2 search). Single decks come from Moxfield v3
+  (`/v3/decks/all/{id}`), the only deck endpoint with brackets. There is no v3 search.
 
 ## Gaps against the intent
 

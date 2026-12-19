@@ -225,9 +225,20 @@ def _cache_m2(d: Database) -> None:
     d.execute("CREATE INDEX IF NOT EXISTS idx_user_decks_owner ON user_decks(source, owner)")
 
 
+def _cache_m3(d: Database) -> None:
+    # Set when a scan stored a user's complete deck list, so the stored list is
+    # trusted even while a later scan runs.
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS user_catalog (
+            owner TEXT PRIMARY KEY,
+            listed_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )"""
+    )
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1]
-CACHE_MIGRATIONS = [_cache_m1, _cache_m2]
+CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

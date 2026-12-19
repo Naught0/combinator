@@ -60,7 +60,7 @@ export const DeckInfo = ({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-grow flex-col items-start gap-2">
+      <div className="flex flex-grow flex-col items-start">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h1 className="font-serif text-3xl font-black md:text-4xl">
             {meta.name}
@@ -142,6 +142,8 @@ export const DeckInfo = ({
               Bracket {meta.bracket}
             </Badge>
           )}
+        </div>
+        <div className="inline-flex items-center gap-3">
           <span>
             by{" "}
             {meta.url ? (
@@ -165,11 +167,21 @@ export const DeckInfo = ({
                   className="h-3 w-3"
                 />
               </Hyperlink>
+              <span aria-hidden>·</span>
+              <Button
+                className="inline-flex items-center gap-1 hover:text-zinc-200"
+                size="sm"
+                variant="link"
+                onClick={doShareUrl}
+              >
+                <FontAwesomeIcon className="text-zinc-400" icon={faShare} />
+                <span className="text-zinc-400">Share</span>
+              </Button>
             </>
           )}
         </div>
         {gameChangers.length > 0 && (
-          <details className="group mb-2 w-full max-w-lg overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800/50 text-sm">
+          <details className="group mt-2 w-full max-w-lg overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800/50 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-medium text-zinc-200 hover:bg-zinc-700/40 [&::-webkit-details-marker]:hidden">
               <FontAwesomeIcon
                 icon={faChevronRight}
@@ -181,18 +193,12 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 pl-8 pr-3">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-4 pl-8 pr-3 pt-2">
               {gameChangers.map((c) => (
                 <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}
             </div>
           </details>
-        )}
-        {meta.url && (
-          <Button size="sm" onClick={doShareUrl}>
-            <FontAwesomeIcon icon={faShare} />
-            Share
-          </Button>
         )}
       </div>
     </div>

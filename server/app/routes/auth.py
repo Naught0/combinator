@@ -6,11 +6,17 @@ from urllib.parse import urlencode
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from itsdangerous import BadSignature
 
 from app import const, db
-from app.auth import COOKIE_NAME, SESSION_TTL, get_optional_user, serializer
+from app.auth import (
+    COOKIE_NAME,
+    SESSION_TTL,
+    get_optional_user,
+    require_user,
+    serializer,
+)
 
 router = APIRouter(prefix="/api/auth")
 
@@ -95,6 +101,14 @@ def discord_callback(request: Request, code: str = "", state: str = ""):
         raise HTTPException(status_code=400, detail="Discord user fetch failed")
     me = me_resp.json()
 
+    existing = db.fetch_one(
+        "SELECT deleted_at FROM users WHERE discord_id = ?", (me["id"],)
+    )
+    if existing and existing[0]:
+        resp = RedirectResponse(f"{const.FRONTEND_URL}/?login=deleted")
+        resp.delete_cookie(STATE_COOKIE)
+        return resp
+
     db.execute(
         "INSERT INTO users (discord_id, username, avatar) VALUES (?, ?, ?) "
         "ON CONFLICT(discord_id) DO UPDATE SET "
@@ -130,7 +144,17 @@ def me(user: Optional[dict] = Depends(get_optional_user)):
         "id": user["id"],
         "username": user["username"],
         "avatar_url": _avatar_url(user["discord_id"], user["avatar"]),
+        "created_at": user["created_at"],
     }
+
+
+@router.delete("/me", status_code=204)
+def delete_me(user: dict = Depends(require_user)):
+    db.execute("UPDATE users SET deleted_at = datetime('now') WHERE id = ?", (user["id"],))
+    db.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+    resp = Response(status_code=204)
+    resp.delete_cookie(COOKIE_NAME)
+    return resp
 
 
 @router.post("/logout")

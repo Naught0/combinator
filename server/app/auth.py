@@ -27,8 +27,9 @@ def get_optional_user(request: Request) -> Optional[dict]:
         return None
     try:
         row = db.fetch_one(
-            "SELECT u.id, u.username, u.avatar, u.discord_id, s.expires_at "
-            "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?",
+            "SELECT u.id, u.username, u.avatar, u.discord_id, s.expires_at, u.created_at "
+            "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? "
+            "AND u.deleted_at IS NULL",
             (session_id,),
         )
     except Exception:
@@ -36,7 +37,13 @@ def get_optional_user(request: Request) -> Optional[dict]:
         return None
     if not row or row[4] < time.time():
         return None
-    return {"id": row[0], "username": row[1], "avatar": row[2], "discord_id": row[3]}
+    return {
+        "id": row[0],
+        "username": row[1],
+        "avatar": row[2],
+        "discord_id": row[3],
+        "created_at": row[5],
+    }
 
 
 def require_user(user: Optional[dict] = Depends(get_optional_user)) -> dict:

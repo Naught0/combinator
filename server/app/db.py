@@ -1,5 +1,8 @@
+import base64
+import json
 import os
 import threading
+import zlib
 from pathlib import Path
 from typing import Any, Optional
 
@@ -64,6 +67,21 @@ def fetch_one(sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]:
     return rows[0] if rows else None
 
 
+def pack_json(value: Any) -> str:
+    raw = json.dumps(value, separators=(",", ":")).encode()
+    return base64.b64encode(zlib.compress(raw)).decode("ascii")
+
+
+def unpack_json(packed: str) -> Any:
+    return json.loads(zlib.decompress(base64.b64decode(packed)))
+
+
+def ensure_column(table: str, column: str, decl: str) -> None:
+    cols = {r[1] for r in fetch_all(f"PRAGMA table_info({table})")}
+    if column not in cols:
+        execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+
+
 def init_schema() -> None:
     statements = [
         """CREATE TABLE IF NOT EXISTS users (
@@ -88,6 +106,19 @@ def init_schema() -> None:
             updated_at TEXT NOT NULL DEFAULT (datetime('now')),
             PRIMARY KEY (source, deck_id)
         )""",
+        """CREATE TABLE IF NOT EXISTS user_history (
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            kind TEXT NOT NULL,
+            value TEXT NOT NULL,
+            title TEXT,
+            source TEXT,
+            visited_at TEXT NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, kind, value)
+        )""",
     ]
     for stmt in statements:
         execute(stmt)
+    ensure_column("users", "deleted_at", "TEXT")
+    ensure_column("deck_meta", "deck_json", "TEXT")
+    ensure_column("deck_meta", "combos_json", "TEXT")
+    ensure_column("deck_meta", "deck_name", "TEXT")

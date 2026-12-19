@@ -1,13 +1,16 @@
 import { ComboTabs } from "./ComboTabs";
 import { Loading } from "./Loading";
-import { getCachedDeck, getDeckById } from "./services";
+import { getCachedDeck, getDeckById, refreshDeck } from "./services";
+import { isHttpStatus } from "./services/api";
+import { useMe } from "./hooks/useMe";
+import { toast } from "sonner";
 import { AxiosError } from "axios";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DeckInfo } from "./DeckInfo";
 import { Error } from "./Error";
 import { useDeckMetaSync } from "./hooks/useDeckMetaSync";
 import { useSearchParams } from "react-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export const ComboContainer = ({
   deckId,
@@ -37,6 +40,39 @@ export const ComboContainer = ({
   const isLoading = !deckData && isFetching;
   const updating = !liveData && !!cachedData && isFetching;
   useDeckMetaSync(deckData);
+  const { data: me } = useMe();
+  const queryClient = useQueryClient();
+  const [blockedUntil, setBlockedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (blockedUntil <= Date.now()) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      blockedUntil - Date.now() + 100,
+    );
+    return () => clearTimeout(timer);
+  }, [blockedUntil]);
+  const refresh = useMutation({
+    mutationFn: () => refreshDeck(source, deckId),
+    onSuccess: (fresh) => {
+      queryClient.setQueryData(["deck-data", { id: deckId, source }], fresh);
+      queryClient.invalidateQueries({
+        queryKey: ["combo-data", { source, id: deckId }],
+      });
+      toast.success("Deck refreshed");
+    },
+    onError: (e: AxiosError) => {
+      if (isHttpStatus(e, 429)) {
+        const wait = Number(e.response?.headers?.["retry-after"]) || 60;
+        setBlockedUntil(Date.now() + wait * 1000);
+        setNow(Date.now());
+        toast.info("You refreshed recently. Try again in a bit.");
+      } else {
+        toast.error("Couldn't refresh the deck");
+      }
+    },
+  });
+  const canRefresh = !!me;
   const [searchParams, setSearchParams] = useSearchParams();
   const formatParam = searchParams.get("format");
   const metaFormat = deckData?.meta?.format;
@@ -72,6 +108,9 @@ export const ComboContainer = ({
           onFormatChange={setFormat}
           ownerLink={ownerLink}
           updating={updating}
+          onRefresh={canRefresh ? () => refresh.mutate() : undefined}
+          refreshing={refresh.isPending}
+          refreshBlocked={blockedUntil > now}
         />
       )}
       {effectiveDeckData && <ComboTabs deckData={effectiveDeckData} />}

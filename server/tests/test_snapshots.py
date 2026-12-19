@@ -194,3 +194,26 @@ def test_cache_reads_do_not_write_every_time():
     assert first > "2000-01-01 00:00:00"
     deck_cache.load("moxfield", "d6")
     assert db.cache.fetch_one("SELECT last_used_at FROM deck_cache")[0] == first
+
+
+def test_manual_refresh_recomputes_and_has_cooldown(client, anon, combos_calls, monkeypatch):
+    assert anon.post("/api/deck/moxfield/d7/refresh").status_code == 401
+    assert client.post("/api/deck/moxfield/d7/refresh").status_code == 200
+    assert len(combos_calls) == 1
+    assert anon.get("/api/deck/moxfield/d7/cached").status_code == 200
+    again = client.post("/api/deck/moxfield/d7/refresh")
+    assert again.status_code == 429 and int(again.headers["retry-after"]) > 0
+    assert len(combos_calls) == 1
+
+
+def test_failed_manual_refresh_does_not_burn_the_cooldown(client, monkeypatch):
+    from app.sources.moxfield.api import MoxfieldError
+
+    def boom(s, i):
+        raise MoxfieldError("down")
+
+    monkeypatch.setattr(decks_meta, "load_deck", boom)
+    assert client.post("/api/deck/moxfield/d8/refresh").status_code == 502
+    monkeypatch.setattr(decks_meta, "load_deck", make_deck)
+    monkeypatch.setattr(snapshots, "fetch_combos", lambda p: {"included": [], "almostIncluded": []})
+    assert client.post("/api/deck/moxfield/d8/refresh").status_code == 200

@@ -9,12 +9,12 @@ from pydantic import BaseModel
 from app import db, deck_cache
 from app.auth import require_cache, require_db, require_user
 from app.deck_hash import read_token
-from app.errors import deck_load_error
+from app.errors import deck_load_error, is_missing
 from app.logs import logger
 from app.util import USER_NAME_RE, iso_utc, owner_key, parse_utc
 from app.refresh import refresh_user
 from app.sources.moxfield.api import MoxfieldError
-from app.models.api import Source
+from app.models.api import DeckResponse, Source
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 
 router = APIRouter(prefix="/api")
@@ -49,6 +49,34 @@ def _check_locked(user_id: int, bucket: str) -> None:
         raise HTTPException(status_code=429, detail="Too many requests, slow down")
     hits.append(now)
     _recent[(bucket, user_id)] = hits
+
+
+DECK_REFRESH_COOLDOWN_S = 120
+_refreshed_at: dict[int, float] = {}
+
+
+def _take_refresh_cooldown(user_id: int) -> None:
+    now = time.monotonic()
+    with _recent_lock:
+        last = _refreshed_at.get(user_id)
+        if last is not None and now - last < DECK_REFRESH_COOLDOWN_S:
+            wait = int(DECK_REFRESH_COOLDOWN_S - (now - last)) + 1
+            raise HTTPException(
+                status_code=429,
+                detail="Try again in a little while",
+                headers={"Retry-After": str(wait)},
+            )
+        if len(_refreshed_at) > 1000:
+            for uid in [
+                u for u, t in _refreshed_at.items() if now - t >= DECK_REFRESH_COOLDOWN_S
+            ]:
+                del _refreshed_at[uid]
+        _refreshed_at[user_id] = now
+
+
+def _release_refresh_cooldown(user_id: int) -> None:
+    with _recent_lock:
+        _refreshed_at.pop(user_id, None)
 
 
 def _superseded(source: str, deck_id: str, hash: str, issued: datetime) -> bool:
@@ -117,6 +145,30 @@ def update_deck_meta(
         "hash": hash,
         "cached": cached,
     }
+
+
+@router.post(
+    "/deck/{source}/{deck_id}/refresh",
+    response_model=DeckResponse,
+    dependencies=[Depends(require_db), Depends(require_cache)],
+)
+def refresh_deck(source: Source, deck_id: str, user: dict = Depends(require_user)):
+    """Re-fetch a deck and recompute its combos on demand, once per account cooldown."""
+    _take_refresh_cooldown(user["id"])
+    try:
+        deck = load_deck(source, deck_id)
+        counts = build_snapshot(deck)
+    except Exception as e:
+        _release_refresh_cooldown(user["id"])
+        logger.exception(f"Manual refresh failed for {source}/{deck_id}")
+        if is_missing(e):
+            deck_cache.forget(source, deck_id)
+        raise deck_load_error(e)
+    link_deck_meta(
+        source, deck_id, deck.hash, counts, deck, fetched_at=datetime.now(timezone.utc)
+    )
+    deck_cache.store(deck)
+    return deck
 
 
 @router.get("/deck/{source}/{deck_id}/cached")

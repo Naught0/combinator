@@ -44,6 +44,7 @@ def fresh_state(tmp_path, monkeypatch):
     db.cache.init_schema()
 
     decks_meta._recent.clear()
+    decks_meta._refreshed_at.clear()
     api._deck_list_cache.clear()
     limiter.interactive.reset()
     limiter.bulk.reset()

@@ -1,5 +1,6 @@
 import {
   faChevronRight,
+  faRotate,
   faShare,
   faSpinner,
   faUpRightFromSquare,
@@ -29,6 +30,9 @@ export const DeckInfo = ({
   onFormatChange,
   ownerLink,
   updating,
+  onRefresh,
+  refreshing,
+  refreshBlocked,
 }: {
   meta: DeckMeta;
   cards?: DeckCard[];
@@ -36,6 +40,9 @@ export const DeckInfo = ({
   onFormatChange?: (format: string | null) => void;
   ownerLink?: { to: string; label: string };
   updating?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  refreshBlocked?: boolean;
 }) => {
   const gameChangers = isCommanderFormat(meta.format)
     ? (cards ?? []).filter((c) => c.game_changer)
@@ -143,12 +150,25 @@ export const DeckInfo = ({
             </div>
           </details>
         )}
-        {meta.url && (
-          <Button size="sm" onClick={doShareUrl}>
-            <FontAwesomeIcon icon={faShare} />
-            Share
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {meta.url && (
+            <Button size="sm" onClick={doShareUrl}>
+              <FontAwesomeIcon icon={faShare} />
+              Share
+            </Button>
+          )}
+          {onRefresh && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={refreshing || refreshBlocked || updating}
+              onClick={onRefresh}
+            >
+              <FontAwesomeIcon icon={faRotate} spin={refreshing} />
+              {refreshing ? "Refreshing" : "Refresh deck"}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

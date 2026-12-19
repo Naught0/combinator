@@ -39,6 +39,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
 | `user_decks` | a user's deck list entries as Moxfield returned them (the catalog), filled by the scan and by the change check |
+| `user_list_cache` | each Moxfield deck list response, keyed by its query, served first |
 | `user_catalog` | set when a scan stored a user's complete list, so the catalog is trusted from then on |
 
 - `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
@@ -56,11 +57,12 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 
 ## Gaps against the intent
 
-1. A user's deck list for Moxfield-sorted queries (`POST /api/user`) still goes to
-   Moxfield on every request. Only combo sorting is served from the stored catalog.
+1. ~~User deck lists go to Moxfield on every request.~~ Fixed: `POST /api/user`
+   answers from `user_list_cache` first (marked `cachedAt`); the page then asks
+   `?live=1`, which fetches from Moxfield, stores it and swaps it in with an
+   "Updating" spinner. The "user exists" check skips Moxfield for known users.
 2. ~~Combo snapshots expire.~~ Fixed: there is no cleanup of combo data at all.
-3. The user page shows nothing until the list request returns. It should render
-   the stored list first and refresh in the background.
+3. ~~The user page waits on the list request.~~ Fixed by 1.
 4. Viewing a deck does not yet recompute combos to see whether the combo
    results themselves changed (only deck changes are noticed).
 5. The React Query cache is in memory, so a reload shows loading states. This is

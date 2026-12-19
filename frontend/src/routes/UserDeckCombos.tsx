@@ -12,15 +12,7 @@ export function UserDeckCombos() {
 
   return (
     <Container>
-      <ComboContainer
-        deckId={deckId}
-        source={source as DeckSource}
-        ownerLink={
-          source === "moxfield"
-            ? { to: `/user/moxfield/${userId}`, label: `${userId}'s decks` }
-            : undefined
-        }
-      />
+      <ComboContainer deckId={deckId} source={source as DeckSource} />
     </Container>
   );
 }

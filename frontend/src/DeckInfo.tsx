@@ -6,7 +6,6 @@ import {
   faUpRightFromSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Link } from "react-router";
 import { Hyperlink } from "./Hyperlink";
 import { toast } from "sonner";
 import { Button } from "./components/ui/button";
@@ -33,7 +32,6 @@ export const DeckInfo = ({
   cards,
   formatEditable,
   onFormatChange,
-  ownerLink,
   updating,
   onRefresh,
   refreshing,
@@ -43,7 +41,6 @@ export const DeckInfo = ({
   cards?: DeckCard[];
   formatEditable?: boolean;
   onFormatChange?: (format: string | null) => void;
-  ownerLink?: { to: string; label: string };
   updating?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -155,14 +152,6 @@ export const DeckInfo = ({
               <span className="text-zinc-200">{meta.author}</span>
             )}
           </span>
-          {ownerLink && (
-            <>
-              <span aria-hidden>·</span>
-              <Link to={ownerLink.to} className="hover:text-zinc-200">
-                {ownerLink.label}
-              </Link>
-            </>
-          )}
           {meta.url && (
             <>
               <span aria-hidden>·</span>

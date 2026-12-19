@@ -15,11 +15,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 export const ComboContainer = ({
   deckId,
   source,
-  ownerLink,
 }: {
   deckId: string;
   source: DeckSource;
-  ownerLink?: { to: string; label: string };
 }) => {
   const {
     data: liveData,
@@ -124,7 +122,6 @@ export const ComboContainer = ({
           cards={deckData?.cards}
           formatEditable={!metaFormat}
           onFormatChange={setFormat}
-          ownerLink={ownerLink}
           updating={updating}
           onRefresh={canRefresh ? () => refresh.mutate() : undefined}
           refreshing={refresh.isPending}

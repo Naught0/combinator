@@ -1,5 +1,5 @@
 interface DeckFilter {
-  key: "created" | "updated" | "name" | "bracket" | "combos" | "power";
+  key: "created" | "updated" | "name" | "bracket" | "combos";
   display: string;
   requiresLogin?: boolean;
   /** sorting needs the server-side deck index (see IndexBanner) */
@@ -9,16 +9,10 @@ export const deckFilters: DeckFilter[] = [
   { key: "created", display: "Created at" },
   { key: "updated", display: "Updated at" },
   { key: "name", display: "Deck name" },
-  { key: "bracket", display: "Bracket", requiresIndex: true },
+  { key: "bracket", display: "Bracket" },
   {
     key: "combos",
     display: "Combos",
-    requiresLogin: true,
-    requiresIndex: true,
-  },
-  {
-    key: "power",
-    display: "Power (bracket + game changers)",
     requiresLogin: true,
     requiresIndex: true,
   },

@@ -13,6 +13,7 @@ from app.errors import deck_load_error, is_missing
 from app.logs import logger
 from app.util import USER_NAME_RE, iso_utc, owner_key, parse_utc
 from app.refresh import refresh_user
+from app.sources.moxfield import limiter
 from app.sources.moxfield.api import MoxfieldError
 from app.models.api import DeckResponse, Source
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
@@ -156,8 +157,9 @@ def refresh_deck(source: Source, deck_id: str, user: dict = Depends(require_user
     """Re-fetch a deck and recompute its combos on demand, once per account cooldown."""
     _take_refresh_cooldown(user["id"])
     try:
-        deck = load_deck(source, deck_id)
-        counts = build_snapshot(deck)
+        with limiter.bulk_mode():
+            deck = load_deck(source, deck_id)
+            counts = build_snapshot(deck)
     except Exception as e:
         _release_refresh_cooldown(user["id"])
         logger.exception(f"Manual refresh failed for {source}/{deck_id}")

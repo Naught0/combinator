@@ -217,3 +217,18 @@ def test_failed_manual_refresh_does_not_burn_the_cooldown(client, monkeypatch):
     monkeypatch.setattr(decks_meta, "load_deck", make_deck)
     monkeypatch.setattr(snapshots, "fetch_combos", lambda p: {"included": [], "almostIncluded": []})
     assert client.post("/api/deck/moxfield/d8/refresh").status_code == 200
+
+
+def test_manual_refresh_uses_the_bulk_bucket(client, monkeypatch):
+    from app.sources.moxfield import limiter
+
+    seen = []
+
+    def load(source, deck_id):
+        seen.append(limiter._current.get() is limiter.bulk)
+        return make_deck(source, deck_id)
+
+    monkeypatch.setattr(decks_meta, "load_deck", load)
+    monkeypatch.setattr(snapshots, "fetch_combos", lambda p: {"included": [], "almostIncluded": []})
+    assert client.post("/api/deck/moxfield/d9/refresh").status_code == 200
+    assert seen == [True]

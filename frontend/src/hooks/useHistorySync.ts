@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAtom } from "jotai";
 import {
   deckUrlHistoryAtom,
@@ -13,8 +13,14 @@ export function useHistorySync() {
   const [usernames, setUsernames] = useAtom(usernameHistoryAtom);
   const [urls, setUrls] = useAtom(deckUrlHistoryAtom);
   const userId = me?.id;
+  const previousUser = useRef<number | undefined>(undefined);
 
   useEffect(() => {
+    if (previousUser.current !== undefined && userId !== previousUser.current) {
+      setUsernames([]);
+      setUrls([]);
+    }
+    previousUser.current = userId;
     if (userId === undefined) return;
     let cancelled = false;
     (async () => {

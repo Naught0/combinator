@@ -42,8 +42,10 @@ export function AccountMenu() {
   const ref = useOnclickOutside(() => setOpen(false));
 
   useEffect(() => {
-    if (params.get("login") !== "deleted") return;
-    toast.info("That account was deleted");
+    const login = params.get("login");
+    if (login !== "deleted" && login !== "failed") return;
+    if (login === "deleted") toast.info("That account was deleted");
+    else toast.error("Discord login didn't complete");
     const next = new URLSearchParams(params);
     next.delete("login");
     setParams(next, { replace: true });

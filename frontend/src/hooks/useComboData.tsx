@@ -65,6 +65,8 @@ export const useFilteredCombos = ({
       queryKey: ["template-cards", q, colors?.join("") ?? ""],
       queryFn: () => getTemplateCardNames(q, colors),
       staleTime: Infinity,
+      retry: 2,
+      retryDelay: 1000,
     })),
   });
   const templateCards = useMemo(() => {

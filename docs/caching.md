@@ -48,7 +48,9 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
   it first with an "Updating" spinner while the live request runs.
 - `POST /api/user/moxfield/{user}/refresh` is the cheap change check: one search
   request, stopping at the first deck we already know is current.
-- The scan (`deck_index_jobs`) only runs when a logged in user asks for it.
+- The scan (`deck_index_jobs`) only runs when a logged in user asks for it. A
+  deck counts as done only with both its combos and a stored copy, so decks
+  scanned before scans stored them show as pending and a rescan fills them in.
 - Combo sorting reads the whole stored catalog from `user_decks` plus counts from
   `deck_meta` once a scan has stored the complete list (`user_catalog`), including while a later scan runs, with no Moxfield request and no 100 deck
   cap. A title/card search or bracket range still goes to Moxfield.

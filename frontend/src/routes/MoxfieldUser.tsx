@@ -25,8 +25,14 @@ export function MoxfieldUser() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: me, isLoading: meLoading } = useMe();
 
+  // One "bracket" picker becomes Moxfield's min/max range.
+  const { bracket, ...requestParams }: Record<string, string> =
+    Object.fromEntries(searchParams);
+  if (bracket && bracket !== "any") {
+    requestParams.minBracket = bracket;
+    requestParams.maxBracket = bracket;
+  }
   // A shared link may carry a sort only logged-in users can use.
-  const requestParams = Object.fromEntries(searchParams);
   const sortFilter = findDeckFilter(searchParams.get("sortType"));
   if (sortFilter?.requiresLogin && !me) delete requestParams.sortType;
   const sorting = !!findDeckFilter(requestParams.sortType ?? null)

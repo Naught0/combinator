@@ -65,6 +65,16 @@ export const UserDeckFilters = ({
         </SyncSelect>
       </Field>
       <Field>
+        <FieldLabel>Bracket</FieldLabel>
+        <SyncSelect name="bracket" defaultValue={defaultFormValues.bracket}>
+          {["any", "1", "2", "3", "4", "5"].map((v) => (
+            <SelectItem key={v} value={v}>
+              {v === "any" ? "Any" : v}
+            </SelectItem>
+          ))}
+        </SyncSelect>
+      </Field>
+      <Field>
         <FieldLabel>Show illegal</FieldLabel>
         <SyncSelect
           name={"showIllegal"}

@@ -62,7 +62,7 @@ export function CollapsibleGroup({
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
               <MasonryLayout
-                wide={false}
+                maxColumns={combos.length}
                 items={combos.map((c) => (
                   <Combo
                     cards={cards}

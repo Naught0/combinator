@@ -116,25 +116,27 @@ export const CardFilter = ({
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-xs font-bold uppercase text-zinc-300">card type</p>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-48 capitalize">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            {availableTypes.map((t) => (
-              <SelectItem key={t} value={t} className="capitalize">
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {showGameChangers && (
-          <label className="mt-2 flex items-center gap-2 text-sm">
-            <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
-            Game Changers only
-          </label>
-        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-48 capitalize">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {availableTypes.map((t) => (
+                <SelectItem key={t} value={t} className="capitalize">
+                  {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {showGameChangers && (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
+              Game Changers only
+            </label>
+          )}
+        </div>
       </div>
       <div className="grid gap-6">
         {groupedCards.map(([supertype, cards]) => (
@@ -148,7 +150,9 @@ export const CardFilter = ({
                 <div
                   key={card.id}
                   className={
-                    viewMode === "image" ? "flex min-w-64 basis-1/5" : "flex min-w-0"
+                    viewMode === "image"
+                      ? "flex min-w-64 basis-1/5"
+                      : "flex min-w-0"
                   }
                 >
                   {viewMode === "text" ? (

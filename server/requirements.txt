@@ -54,6 +54,10 @@ idna==3.10
     #   anyio
     #   requests
 isort==5.13.2
+itsdangerous==2.2.0
+    # via combinator
+libsql==0.1.8
+    # via combinator
 lxml==5.3.0
     # via combinator
 mypy-extensions==1.0.0

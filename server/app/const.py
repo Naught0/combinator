@@ -1,9 +1,8 @@
 import os
 
-if os.getenv("ENV", "").startswith("dev"):
-    from dotenv import load_dotenv
+from dotenv import load_dotenv
 
-    load_dotenv()
+load_dotenv()
 
 USER_AGENT = os.environ["MOXFIELD_USER_AGENT"]
 ACCEPT = "application/json"
@@ -50,3 +49,12 @@ FORMAT_ALIASES = {
     "standard": "standard",
     "pauper": "pauper",
 }
+
+# Optional: Turso database + Discord OAuth (features disabled when unset)
+TURSO_DATABASE_URL = os.getenv("TURSO_DATABASE_URL", "")
+TURSO_AUTH_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "")
+DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
+DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
+DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "")
+SESSION_SECRET = os.getenv("SESSION_SECRET", "")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")

@@ -1,0 +1,93 @@
+import os
+import threading
+from pathlib import Path
+from typing import Any, Optional
+
+from app import const
+
+IS_DEV = os.getenv("ENV", "").startswith("dev")
+LOCAL_DB_PATH = Path(__file__).resolve().parent.parent / "local.sqlite"
+
+_conn = None
+_lock = threading.Lock()
+
+
+def _use_local() -> bool:
+    return IS_DEV and not const.TURSO_DATABASE_URL
+
+
+def is_configured() -> bool:
+    return _use_local() or bool(const.TURSO_DATABASE_URL and const.TURSO_AUTH_TOKEN)
+
+
+def _connect():
+    global _conn
+    if _conn is None:
+        import libsql
+
+        if _use_local():
+            _conn = libsql.connect(str(LOCAL_DB_PATH))
+        else:
+            _conn = libsql.connect(
+                const.TURSO_DATABASE_URL, auth_token=const.TURSO_AUTH_TOKEN
+            )
+    return _conn
+
+
+def _reset() -> None:
+    global _conn
+    _conn = None
+
+
+def execute(sql: str, params: tuple = ()) -> None:
+    with _lock:
+        try:
+            conn = _connect()
+            conn.execute(sql, params)
+            conn.commit()
+        except Exception:
+            _reset()
+            raise
+
+
+def fetch_all(sql: str, params: tuple = ()) -> list[tuple]:
+    with _lock:
+        try:
+            return list(_connect().execute(sql, params).fetchall())
+        except Exception:
+            _reset()
+            raise
+
+
+def fetch_one(sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]:
+    rows = fetch_all(sql, params)
+    return rows[0] if rows else None
+
+
+def init_schema() -> None:
+    statements = [
+        """CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            discord_id TEXT UNIQUE NOT NULL,
+            username TEXT NOT NULL,
+            avatar TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )""",
+        """CREATE TABLE IF NOT EXISTS sessions (
+            id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            expires_at INTEGER NOT NULL
+        )""",
+        """CREATE TABLE IF NOT EXISTS deck_meta (
+            source TEXT NOT NULL,
+            deck_id TEXT NOT NULL,
+            card_hash TEXT,
+            combo_count INTEGER,
+            bracket INTEGER,
+            game_changer_count INTEGER,
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            PRIMARY KEY (source, deck_id)
+        )""",
+    ]
+    for stmt in statements:
+        execute(stmt)

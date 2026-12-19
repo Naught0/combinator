@@ -25,6 +25,7 @@ interface DeckData {
   cards: DeckCard[];
   hash?: string | null;
   sig?: string | null;
+  cached_at?: string;
 }
 
 interface CardResponse {

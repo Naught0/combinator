@@ -99,3 +99,14 @@ def test_replay_of_old_token_409_and_stale_snapshot_404(client, combos_calls):
         (HASH,),
     )
     assert client.get(f"/api/combos/{HASH}").status_code == 404
+
+
+def test_cached_deck_served_after_first_link(client, anon, combos_calls):
+    assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404
+    assert post(client, "d1", issue_token("moxfield", "d1", HASH)).status_code == 200
+    body = anon.get("/api/deck/moxfield/d1/cached").json()
+    assert body["hash"] == HASH and body["meta"]["name"] == "D"
+    assert [c["name"] for c in body["cards"]] == NAMES
+    assert "sig" not in body
+    db.execute("UPDATE deck_snapshots SET created_at = datetime('now','-8 days')")
+    assert anon.get("/api/deck/moxfield/d1/cached").status_code == 404

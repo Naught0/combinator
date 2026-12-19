@@ -1,6 +1,6 @@
 import { ComboTabs } from "./ComboTabs";
 import { Loading } from "./Loading";
-import { getDeckById } from "./services";
+import { getCachedDeck, getDeckById } from "./services";
 import { AxiosError } from "axios";
 import { useQuery } from "@tanstack/react-query";
 import { DeckInfo } from "./DeckInfo";
@@ -19,14 +19,23 @@ export const ComboContainer = ({
   ownerLink?: { to: string; label: string };
 }) => {
   const {
-    data: deckData,
-    isLoading,
+    data: liveData,
     isError,
     error,
+    isFetching,
   } = useQuery<DeckData, AxiosError>({
     queryKey: ["deck-data", { id: deckId, source }],
     queryFn: () => getDeckById(source, deckId),
   });
+  const { data: cachedData } = useQuery<DeckData>({
+    queryKey: ["deck-cached", { id: deckId, source }],
+    queryFn: () => getCachedDeck(source, deckId),
+    enabled: !liveData,
+    staleTime: Infinity,
+  });
+  const deckData = liveData ?? cachedData;
+  const isLoading = !deckData && isFetching;
+  const updating = !liveData && !!cachedData && isFetching;
   useDeckMetaSync(deckData);
   const [searchParams, setSearchParams] = useSearchParams();
   const formatParam = searchParams.get("format");
@@ -62,6 +71,7 @@ export const ComboContainer = ({
           formatEditable={!metaFormat}
           onFormatChange={setFormat}
           ownerLink={ownerLink}
+          updating={updating}
         />
       )}
       {effectiveDeckData && <ComboTabs deckData={effectiveDeckData} />}

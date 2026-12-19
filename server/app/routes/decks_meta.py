@@ -11,7 +11,7 @@ from app.auth import require_db, require_user
 from app.deck_hash import read_token
 from app.errors import deck_load_error
 from app.logs import logger
-from app.util import USER_NAME_RE, owner_key, parse_utc
+from app.util import USER_NAME_RE, iso_utc, owner_key, parse_utc
 from app.refresh import refresh_user
 from app.sources.moxfield.api import MoxfieldError
 from app.models.api import Source
@@ -113,6 +113,30 @@ def update_deck_meta(
         "game_changer_count": snap[1],
         "hash": hash,
         "cached": cached,
+    }
+
+
+@router.get("/deck/{source}/{deck_id}/cached")
+def cached_deck(source: Source, deck_id: str):
+    """Last stored copy of a deck for instant first paint; the live fetch confirms it."""
+    if not db.is_configured():
+        raise HTTPException(status_code=404, detail="No cached deck")
+    row = db.fetch_one(
+        "SELECT m.card_hash, m.deck_json, m.updated_at, s.cards_json "
+        "FROM deck_meta m JOIN deck_snapshots s ON s.hash = m.card_hash "
+        "WHERE m.source = ? AND m.deck_id = ? AND m.deck_json IS NOT NULL "
+        "AND s.created_at > datetime('now', ?)",
+        (source, deck_id, db.SNAPSHOT_TTL),
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="No cached deck")
+    return {
+        "id": deck_id,
+        "source": source,
+        "meta": db.unpack_json(row[1]),
+        "cards": db.unpack_json(row[3]),
+        "hash": row[0],
+        "cached_at": iso_utc(row[2]),
     }
 
 

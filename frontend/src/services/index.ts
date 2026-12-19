@@ -26,6 +26,13 @@ export const getDeckById = async (source: DeckSource, id: string) => {
   return data;
 };
 
+export const getCachedDeck = async (source: DeckSource, id: string) => {
+  const { data } = await cachedClient.get<DeckData>(
+    `${API_URL}/api/deck/${seg(source)}/${seg(id)}/cached`,
+  );
+  return data;
+};
+
 export const parseDeckUrl = async (url: string): Promise<DeckData> => {
   const { data } = await cachedClient.get<DeckData>(
     API_URL + "/api/deck/parse_url",

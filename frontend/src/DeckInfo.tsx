@@ -1,5 +1,6 @@
 import {
   faShare,
+  faSpinner,
   faUpRightFromSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -26,12 +27,14 @@ export const DeckInfo = ({
   formatEditable,
   onFormatChange,
   ownerLink,
+  updating,
 }: {
   meta: DeckMeta;
   cards?: DeckCard[];
   formatEditable?: boolean;
   onFormatChange?: (format: string | null) => void;
   ownerLink?: { to: string; label: string };
+  updating?: boolean;
 }) => {
   const gameChangers = isCommanderFormat(meta.format)
     ? (cards ?? []).filter((c) => c.game_changer)
@@ -48,9 +51,20 @@ export const DeckInfo = ({
   return (
     <div className="flex flex-col">
       <div className="flex flex-grow flex-col items-start gap-2">
-        <h1 className="font-serif text-3xl font-black md:text-4xl">
-          {meta.name}
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="font-serif text-3xl font-black md:text-4xl">
+            {meta.name}
+          </h1>
+          {updating && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300"
+            >
+              <FontAwesomeIcon icon={faSpinner} spin />
+              Updating
+            </span>
+          )}
+        </div>
         {(meta.format || meta.url || formatEditable || ownerLink) && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {formatEditable && (

@@ -15,6 +15,7 @@ import "./style/index.css";
 import { UserDeckCombos } from "./routes/UserDeckCombos";
 import { Error } from "./Error";
 import { PasteCombos } from "./routes/PasteCombos";
+import { Account } from "./routes/Account";
 
 // In-memory only: nothing survives a reload, so a refresh always gets fresh data
 const STALE_TIME_MS = 5 * 60 * 1000;
@@ -50,6 +51,7 @@ if (elem) {
                 element={<UserDeckCombos />}
               />
               <Route path="/deck/:source/:deckId" element={<DeckCombos />} />
+              <Route path="/account" element={<Account />} />
               <Route path="/paste/:deckId" element={<PasteCombos />} />
               <Route path="/deck/*" element={<RedirectDeck />} />
               <Route path="*" element={<Error />} />

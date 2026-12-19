@@ -5,6 +5,7 @@ export type Me = {
   id: number;
   username: string;
   avatar_url: string | null;
+  created_at: string;
 };
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -39,4 +40,11 @@ export async function logout(queryClient: QueryClient): Promise<void> {
     { withCredentials: true },
   );
   await queryClient.invalidateQueries({ queryKey: ["me"] });
+}
+
+export async function deleteAccount(queryClient: QueryClient): Promise<void> {
+  await cachedClient.delete(`${API_URL}/api/auth/me`, {
+    withCredentials: true,
+  });
+  queryClient.setQueryData(["me"], null);
 }

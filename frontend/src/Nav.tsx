@@ -1,48 +1,13 @@
 import { Link } from "react-router";
 import logo from "./images/logo.svg";
-import { useQueryClient } from "@tanstack/react-query";
 import { SettingsButton } from "./SettingsButton";
-import { Button } from "./components/ui/button";
-import { useMe } from "./hooks/useMe";
-import { loginUrl, logout } from "./services/auth";
+import { AccountMenu } from "./components/AccountMenu";
 
 export default function Nav() {
-  const { data: me, isLoading } = useMe();
-  const queryClient = useQueryClient();
-
   return (
     <div className="relative flex w-full flex-row flex-wrap items-center justify-center gap-3 px-14">
       <div className="absolute right-0 top-0 flex flex-row items-center gap-2">
-        {!isLoading &&
-          (me ? (
-            <>
-              {me.avatar_url && (
-                <img
-                  src={me.avatar_url}
-                  alt=""
-                  className="h-8 w-8 rounded-full"
-                />
-              )}
-              <span className="hidden text-sm text-zinc-200 sm:inline">
-                {me.username}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => logout(queryClient)}
-              >
-                Log out
-              </Button>
-            </>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => window.location.assign(loginUrl)}
-            >
-              Log in with Discord
-            </Button>
-          ))}
+        <AccountMenu />
         <SettingsButton />
       </div>
       <div className="flex flex-row items-center gap-2">

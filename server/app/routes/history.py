@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.auth import require_user
+from app.util import iso_utc
 
 router = APIRouter(prefix="/api/me/history")
 
@@ -44,7 +45,7 @@ def list_history(kind: Optional[Kind] = None, user: dict = Depends(require_user)
                     "value": r[1],
                     "title": r[2],
                     "source": r[3],
-                    "visited_at": r[4],
+                    "visited_at": iso_utc(r[4]),
                 }
             )
     return out

@@ -17,6 +17,7 @@ from app.auth import (
     require_user,
     serializer,
 )
+from app.util import iso_utc
 
 router = APIRouter(prefix="/api/auth")
 
@@ -151,7 +152,7 @@ def me(user: Optional[dict] = Depends(get_optional_user)):
         "id": user["id"],
         "username": user["username"],
         "avatar_url": _avatar_url(user["discord_id"], user["avatar"]),
-        "created_at": user["created_at"],
+        "created_at": iso_utc(user["created_at"]),
     }
 
 

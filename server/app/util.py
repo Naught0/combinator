@@ -5,6 +5,11 @@ from app.const import FORMAT_ALIASES
 from app.models.api import Source
 
 
+def iso_utc(value: str) -> str:
+    """SQLite's UTC 'YYYY-MM-DD HH:MM:SS[.fff]' as an ISO string clients parse as UTC."""
+    return value.replace(" ", "T") + "Z"
+
+
 def chunk_array(lst: list, n: int):
     """https://www.geeksforgeeks.org/break-list-chunks-size-n-python/
 

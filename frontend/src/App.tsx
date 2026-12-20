@@ -7,10 +7,12 @@ import { Loading } from "./Loading";
 import { ScrollToTop } from "./ScrollToTop";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { useHistorySync } from "./hooks/useHistorySync";
+import { useScrollToTopOnNavigate } from "./hooks/useScrollToTopOnNavigate";
 import { ScanProgressBar } from "./components/ScanProgressBar";
 
 export const App = () => {
   useHistorySync();
+  useScrollToTopOnNavigate();
   return (
     <TooltipProvider>
       <main className="flex h-full min-h-screen w-full flex-col items-center bg-zinc-900 text-zinc-100">

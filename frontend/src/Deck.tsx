@@ -1,4 +1,5 @@
-import { BsExclamationTriangleFill } from "react-icons/bs";
+import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { FC } from "react";
 import { Link } from "react-router";
 import { isCommanderFormat } from "./DeckFormat";
@@ -74,7 +75,7 @@ export const Deck: FC<Props> = ({ deck }) => {
               <span
                 className={`${pill} border border-rose-500/50 bg-rose-950/80 text-rose-200`}
               >
-                <BsExclamationTriangleFill />
+                <FontAwesomeIcon icon={faTriangleExclamation} />
                 Not legal
               </span>
             )}

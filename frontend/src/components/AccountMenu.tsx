@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useOnclickOutside from "react-cool-onclickoutside";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGear } from "@fortawesome/free-solid-svg-icons";
-import { FaDiscord } from "react-icons/fa";
+import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { toast } from "sonner";
 import { useMe } from "../hooks/useMe";
 import { getLoginUrl, logout } from "../services/auth";
@@ -109,7 +109,10 @@ export function AccountMenu() {
               href={getLoginUrl()}
               className={`${itemClass} flex items-center gap-2 text-white`}
             >
-              <FaDiscord className="h-4 w-4 text-[#7983f5]" aria-hidden />
+              <FontAwesomeIcon
+                icon={faDiscord}
+                className="h-4 w-4 text-[#7983f5]"
+              />
               Log in with Discord
             </a>
           )}

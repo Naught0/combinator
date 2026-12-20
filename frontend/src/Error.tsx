@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Button } from "./components/ui/button";
 
 export function Error({
@@ -19,7 +20,7 @@ export function Error({
         href="/"
         className="inline-flex items-center gap-2 self-center text-xl md:text-2xl"
       >
-        <ArrowLeft />
+        <FontAwesomeIcon icon={faArrowLeft} />
         Back Home
       </a>
     </article>

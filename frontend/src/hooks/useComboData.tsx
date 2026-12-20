@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
-import { getTemplateCardNames, type TemplateCards } from "../services/scryfall";
+import {
+  getTemplateCardNames,
+  getTemplateDeckMatches,
+  type TemplateCards,
+} from "../services/scryfall";
 import { isIllegalInFormat } from "../DeckFormat";
 
 export const useFilteredCombos = ({
@@ -26,30 +30,83 @@ export const useFilteredCombos = ({
   );
 
   // Add-1 combos whose missing slot is a "catch all" template (any card
-  // matching a Scryfall query) rather than one named card.
+  // matching a Scryfall query) rather than one named card. Spellbook counts
+  // each template as a piece, so with every named card in the deck exactly
+  // one template is short. With several templates, ask Scryfall which deck
+  // cards fill each one to find the one that's short.
   const deckNames = useMemo(
     () => new Set(deckData?.cards.map((c) => c.name) ?? []),
     [deckData],
   );
-  const templateOf = useCallback(
+  const templateSlots = useCallback(
     (combo: AlmostIncluded) =>
+      expandTemplates &&
       combo.uses.every((u) => !u.card || deckNames.has(u.card.name))
-        ? combo.requires.find((r) => r.template?.scryfallQuery)?.template
-        : undefined,
-    [deckNames],
+        ? combo.requires.filter((r) => r.template)
+        : [],
+    [deckNames, expandTemplates],
+  );
+  const deckMatchQueries = useMemo(
+    () => [
+      ...new Set(
+        legalCombos
+          .map(templateSlots)
+          .filter((slots) => slots.length > 1)
+          .flatMap((slots) => slots.map((r) => r.template?.scryfallQuery))
+          .filter((q): q is string => !!q),
+      ),
+    ],
+    [legalCombos, templateSlots],
+  );
+  const deckNameList = useMemo(() => [...deckNames].sort(), [deckNames]);
+  const deckNamesKey = deckNameList.join("\n");
+  const combineDeckMatches = useCallback(
+    (results: UseQueryResult<string[]>[]) => {
+      const matches = new Map<string, string[]>();
+      deckMatchQueries.forEach((q, i) => {
+        const data = results[i]?.data;
+        if (data) matches.set(q, data);
+      });
+      return matches;
+    },
+    [deckMatchQueries],
+  );
+  const deckMatches = useQueries({
+    queries: deckMatchQueries.map((q) => ({
+      queryKey: ["template-deck-matches", q, deckNamesKey],
+      queryFn: () => getTemplateDeckMatches(q, deckNameList),
+      staleTime: Infinity,
+      retry: 2,
+      retryDelay: 1000,
+    })),
+    combine: combineDeckMatches,
+  });
+  const templateOf = useCallback(
+    (combo: AlmostIncluded) => {
+      const slots = templateSlots(combo);
+      if (slots.length === 1) return slots[0].template;
+      if (slots.length === 0) return undefined;
+      // A slot with no query can't be checked; if it's the short one, none of
+      // the checkable slots come up short and nothing is expanded.
+      const checkable = slots.filter((r) => r.template?.scryfallQuery);
+      const counts = checkable.map(
+        (r) => deckMatches.get(r.template!.scryfallQuery)?.length,
+      );
+      if (counts.some((n) => n === undefined)) return undefined;
+      const short = checkable.filter((r, i) => counts[i]! < r.quantity);
+      return short.length === 1 ? short[0].template : undefined;
+    },
+    [templateSlots, deckMatches],
   );
   const queries = useMemo(
-    () =>
-      expandTemplates
-        ? [
-            ...new Set(
-              legalCombos
-                .map((c) => templateOf(c)?.scryfallQuery)
-                .filter((q): q is string => !!q),
-            ),
-          ]
-        : [],
-    [legalCombos, expandTemplates, templateOf],
+    () => [
+      ...new Set(
+        legalCombos
+          .map((c) => templateOf(c)?.scryfallQuery)
+          .filter((q): q is string => !!q),
+      ),
+    ],
+    [legalCombos, templateOf],
   );
   const colors = deckData?.meta?.colors;
   const colorKey = colors?.join("") ?? "";

@@ -7,6 +7,14 @@ import {
 } from "../services/scryfall";
 import { isIllegalInFormat } from "../DeckFormat";
 
+/** An Add-1 group: the one card to add, or a template slot ("Haste Enabler")
+ * that names a kind of card when it can't be expanded into real ones. */
+export type MissingGroup = {
+  name: string;
+  isTemplate: boolean;
+  combos: AlmostIncluded[];
+};
+
 export const useFilteredCombos = ({
   deckData,
   combos,
@@ -86,15 +94,19 @@ export const useFilteredCombos = ({
       const slots = templateSlots(combo);
       if (slots.length === 1) return slots[0].template;
       if (slots.length === 0) return undefined;
-      // A slot with no query can't be checked; if it's the short one, none of
-      // the checkable slots come up short and nothing is expanded.
+      // A slot with no query can't be checked: it's the short one when every
+      // checkable slot is filled and it's the only unchecked one.
       const checkable = slots.filter((r) => r.template?.scryfallQuery);
+      const unchecked = slots.filter((r) => !r.template?.scryfallQuery);
       const counts = checkable.map(
         (r) => deckMatches.get(r.template!.scryfallQuery)?.length,
       );
       if (counts.some((n) => n === undefined)) return undefined;
       const short = checkable.filter((r, i) => counts[i]! < r.quantity);
-      return short.length === 1 ? short[0].template : undefined;
+      if (short.length === 1) return short[0].template;
+      if (short.length === 0 && unchecked.length === 1)
+        return unchecked[0].template;
+      return undefined;
     },
     [templateSlots, deckMatches],
   );
@@ -115,8 +127,11 @@ export const useFilteredCombos = ({
       const cards = new Map<string, string[]>();
       let truncatedAt: number | undefined;
       queries.forEach((q, i) => {
-        const data = results[i]?.data;
-        cards.set(q, data?.names ?? []);
+        const result = results[i];
+        const data = result?.data;
+        // Left unset while loading; a failed search counts as no matches
+        if (data) cards.set(q, data.names);
+        else if (result?.isError) cards.set(q, []);
         if (data?.truncated) truncatedAt = data.names.length;
       });
       return { cards, truncatedAt };
@@ -149,10 +164,14 @@ export const useFilteredCombos = ({
       const inProduces = c.produces.some((p) =>
         p.feature.name?.toLowerCase().includes(f),
       );
-      const q = templateOf(c)?.scryfallQuery;
+      const template = templateOf(c);
+      const q = template?.scryfallQuery;
       const inTemplate =
-        !!q &&
-        (templateCards.get(q) ?? []).some((n) => n.toLowerCase().includes(f));
+        !!template?.name.toLowerCase().includes(f) ||
+        (!!q &&
+          (templateCards.get(q) ?? []).some((n) =>
+            n.toLowerCase().includes(f),
+          ));
 
       return inMeta || inCards || inProduces || inTemplate;
     });
@@ -161,27 +180,39 @@ export const useFilteredCombos = ({
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;
 
-    const deckCards = deckData.cards.map((c) => c.name);
-    const comboCards = filteredCombos.flatMap((c) =>
-      c.uses.map((u) => u.card?.name).filter((u) => !!u),
-    );
-    const missingCards = comboCards.filter((c) => !deckCards.includes(c ?? ""));
-    const grouped: Record<string, AlmostIncluded[]> = {};
-    for (const card of missingCards) {
-      if (!card) continue;
-      grouped[card] = filteredCombos.filter((combo) =>
-        combo.uses.map((c) => c.card?.name).includes(card),
-      );
-    }
+    const cardGroups = new Map<string, AlmostIncluded[]>();
+    const templateGroups = new Map<string, AlmostIncluded[]>();
+    const add = (
+      groups: Map<string, AlmostIncluded[]>,
+      name: string,
+      c: AlmostIncluded,
+    ) => {
+      const list = groups.get(name);
+      if (list) list.push(c);
+      else groups.set(name, [c]);
+    };
     for (const combo of filteredCombos) {
-      const q = templateOf(combo)?.scryfallQuery;
-      if (!q) continue;
-      for (const name of templateCards.get(q) ?? []) {
-        if (deckNames.has(name)) continue;
-        (grouped[name] ??= []).push(combo);
+      for (const u of combo.uses) {
+        if (u.card && !deckNames.has(u.card.name))
+          add(cardGroups, u.card.name, combo);
       }
+      const template = templateOf(combo);
+      if (!template) continue;
+      const q = template.scryfallQuery;
+      const names = q ? templateCards.get(q) : [];
+      if (!names) continue; // still loading
+      const toAdd = names.filter((n) => !deckNames.has(n));
+      if (toAdd.length === 0) add(templateGroups, template.name, combo);
+      for (const name of toAdd) add(cardGroups, name, combo);
     }
-    return grouped;
+    const toGroups = (
+      groups: Map<string, AlmostIncluded[]>,
+      isTemplate: boolean,
+    ) =>
+      [...groups].map(
+        ([name, combos]): MissingGroup => ({ name, isTemplate, combos }),
+      );
+    return [...toGroups(cardGroups, false), ...toGroups(templateGroups, true)];
   }, [filteredCombos, deckData, deckNames, templateOf, templateCards]);
 
   return {

@@ -75,7 +75,7 @@ export const DeckInfo = ({
                     aria-label="Refresh deck"
                     disabled={refreshing || refreshBlocked || updating}
                     onClick={onRefresh}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                    className="inline-flex size-8 md:size-10 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent text-2xl"
                   >
                     <FontAwesomeIcon
                       icon={faRotate}
@@ -193,7 +193,7 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-4 pl-8 pr-3 pt-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-1 mb-2 pl-4 mt-1 ml-4 pr-3 pt-1 border-l-2 border-l-zinc-300">
               {gameChangers.map((c) => (
                 <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}

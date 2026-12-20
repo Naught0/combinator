@@ -45,3 +45,43 @@ export const getTemplateCardNames = async (
   }
   return { names, truncated: !!url };
 };
+
+// Scryfall silently truncates queries past ~1024 characters.
+const QUERY_CHAR_LIMIT = 1000;
+
+/** Which of `deckNames` match a template's Scryfall query. Names go into the
+ * query in chunks that fit Scryfall's length limit, so the answer is exact
+ * rather than read off a capped, popularity-sorted result list. */
+export const getTemplateDeckMatches = async (
+  scryfallQuery: string,
+  deckNames: string[],
+): Promise<string[]> => {
+  const base = `(${scryfallQuery}) ()`.length;
+  const chunks: string[][] = [];
+  let chunk: string[] = [];
+  let len = base;
+  for (const name of deckNames) {
+    if (name.includes('"')) continue;
+    const add = name.length + 7; // !"name" plus " or "
+    if (chunk.length && len + add > QUERY_CHAR_LIMIT) {
+      chunks.push(chunk);
+      chunk = [];
+      len = base;
+    }
+    chunk.push(name);
+    len += add;
+  }
+  if (chunk.length) chunks.push(chunk);
+
+  const matches: string[] = [];
+  for (const names of chunks) {
+    const q = `(${scryfallQuery}) (${names.map((n) => `!"${n}"`).join(" or ")})`;
+    const url = `https://api.scryfall.com/cards/search?unique=cards&q=${encodeURIComponent(q)}`;
+    const res = await spaced(() => fetch(url));
+    if (res.status === 404) continue;
+    if (!res.ok) throw new Error(`Scryfall search failed: ${res.status}`);
+    const json: { data: { name: string }[] } = await res.json();
+    matches.push(...json.data.map((c) => c.name));
+  }
+  return matches;
+};

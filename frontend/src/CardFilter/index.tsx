@@ -173,7 +173,7 @@ export const CardFilter = ({
                     </>
                   ) : (
                     <div className="relative w-full">
-                      <CardImage cardImage={card.image} />
+                      <CardImage cardImage={card.image} cardName={card.name} />
                       {showGameChangers && card.game_changer && (
                         <GameChangerBadge className="absolute right-2 top-2 h-7 w-7 text-sm" />
                       )}

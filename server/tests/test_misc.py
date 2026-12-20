@@ -304,3 +304,24 @@ def test_known_user_exists_without_asking_moxfield(anon, monkeypatch):
     )
     monkeypatch.setattr(routes_api, "moxfield_user_exists", boom)
     assert anon.head("/api/user/moxfield/Bob/exists").status_code == 204
+
+
+def test_user_list_carries_combo_counts_under_any_sort(anon, monkeypatch):
+    from app.models.moxfield import UserDecksResponse
+    from app.routes import api as routes_api
+    from tests.test_catalog import deck
+
+    db.cache.execute(
+        "INSERT INTO deck_meta(source, deck_id, combo_count) VALUES ('moxfield', 'd1', 4)"
+    )
+    monkeypatch.setattr(
+        routes_api,
+        "get_moxfield_user_decks",
+        lambda req: UserDecksResponse(
+            pageNumber=1, pageSize=12, totalResults=2, totalPages=1, data=[deck(1), deck(2)]
+        ),
+    )
+    body = {"authorUserNames": ["Bob"], "sortType": "updated"}
+    for _ in range(2):  # live from Moxfield, then from the stored copy
+        counts = {d["publicId"]: d["combo_count"] for d in anon.post("/api/user", json=body).json()["data"]}
+        assert counts == {"d1": 4, "d2": None}

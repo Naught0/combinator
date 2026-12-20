@@ -120,13 +120,20 @@ export const UserDeckFilters = ({
             name="sortType"
             defaultValue={defaultFormValues.sortType}
           >
-            {deckFilters
-              .filter((f) => !f.requiresLogin || me)
-              .map((f) => (
-                <SelectItem key={f.key} value={f.key}>
-                  {f.display}
-                </SelectItem>
-              ))}
+            {deckFilters.map((f) => (
+              <SelectItem
+                key={f.key}
+                value={f.key}
+                disabled={!me && f.requiresLogin}
+              >
+                {f.display}
+                {!me && !!f.requiresLogin && (
+                  <>
+                    * <span className="text-xs">(Account required)</span>
+                  </>
+                )}
+              </SelectItem>
+            ))}
           </SyncSelect>
 
           <Button

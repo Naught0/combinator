@@ -10,7 +10,7 @@ interface Props {
 
 export const UserDecksContainer: FC<Props> = ({ decks, loading, pageSize }) => {
   return (
-    <div className="wrap grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+    <div className="wrap grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
       {loading ? (
         <Loading pageSize={pageSize} />
       ) : (

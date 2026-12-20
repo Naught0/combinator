@@ -57,7 +57,7 @@ export const UserDeckFilters = ({
     params.get("sortDirection") ?? defaultFormValues.sortDirection;
 
   return (
-    <div className="flex w-full flex-row flex-wrap items-end gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-zinc-700 sm:bg-zinc-800/80 sm:p-4 sm:ring-1 sm:ring-inset sm:ring-white/5">
+    <div className="flex w-full flex-row flex-wrap items-end gap-2 sm:gap-4 sm:rounded-2xl sm:border sm:border-zinc-700 sm:bg-zinc-800/80 sm:p-4 sm:ring-1 sm:ring-inset sm:ring-white/5 md:max-w-screen-md">
       {/* Own row below md; the min width only applies once it shares one */}
       <Field className="min-w-0 flex-1 basis-full md:min-w-60 md:basis-0">
         <FieldLabel>Search</FieldLabel>

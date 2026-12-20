@@ -1,8 +1,8 @@
 import {
   faChevronRight,
+  faLink,
   faRotate,
   faShare,
-  faSpinner,
   faUpRightFromSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -60,8 +60,8 @@ export const DeckInfo = ({
 
   return (
     <div className="flex flex-col">
-      <div className="flex flex-grow flex-col items-start">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="flex flex-grow flex-col gap-1 items-start">
+        <div className="flex flex-wrap items-center gap-x-2">
           <h1 className="font-serif text-3xl font-black md:text-4xl">
             {meta.name}
           </h1>
@@ -95,15 +95,6 @@ export const DeckInfo = ({
               </TooltipContent>
             </Tooltip>
           )}
-          {updating && (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300"
-            >
-              <FontAwesomeIcon icon={faSpinner} spin />
-              Updating
-            </span>
-          )}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
           {formatEditable && (
@@ -128,19 +119,6 @@ export const DeckInfo = ({
                   ))}
               </SelectContent>
             </Select>
-          )}
-          {!formatEditable && meta.format && (
-            <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold capitalize text-zinc-100">
-              {meta.format.replace(/_/g, " ")}
-            </Badge>
-          )}
-          {isCommanderFormat(meta.format) && !!meta.bracket && (
-            <Badge
-              title="Commander bracket"
-              className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-100"
-            >
-              Bracket {meta.bracket}
-            </Badge>
           )}
         </div>
         <div className="inline-flex items-center gap-3">
@@ -167,17 +145,22 @@ export const DeckInfo = ({
                   className="h-3 w-3"
                 />
               </Hyperlink>
-              <span aria-hidden>·</span>
-              <Button
-                className="inline-flex items-center gap-1 hover:text-zinc-200"
-                size="sm"
-                variant="link"
-                onClick={doShareUrl}
-              >
-                <FontAwesomeIcon className="text-zinc-400" icon={faShare} />
-                <span className="text-zinc-400">Share</span>
-              </Button>
             </>
+          )}
+        </div>
+        <div className="inline-flex items-center gap-1">
+          {isCommanderFormat(meta.format) && !!meta.bracket && (
+            <Badge
+              title="Commander bracket"
+              className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-100"
+            >
+              Bracket {meta.bracket}
+            </Badge>
+          )}
+          {!formatEditable && meta.format && (
+            <Badge className="rounded-full border-zinc-600 bg-zinc-700 px-2.5 py-0.5 text-xs font-semibold capitalize text-zinc-100">
+              {meta.format.replace(/_/g, " ")}
+            </Badge>
           )}
         </div>
         {gameChangers.length > 0 && (
@@ -193,7 +176,7 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pb-1 mb-2 pl-4 mt-1 ml-4 pr-3 pt-1 border-l-2 border-l-zinc-300">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 pl-4 mt-1 ml-4 pr-3 border-l-2 border-l-zinc-500">
               {gameChangers.map((c) => (
                 <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}

@@ -11,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
+import { TemplateSlot } from "./TemplateSlot";
 
 interface props {
   combo: AlmostIncluded;
@@ -18,6 +19,7 @@ interface props {
   cards: DeckCard[];
   showImages?: boolean;
   missingCard?: string;
+  missingIsTemplate?: boolean;
   className?: string;
 }
 
@@ -59,6 +61,7 @@ export const Combo = memo(function Combo({
   cards,
   showImages = true,
   missingCard,
+  missingIsTemplate = false,
   className,
 }: props) {
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -74,7 +77,7 @@ export const Combo = memo(function Combo({
   const cardStackCards = useMemo(
     () =>
       [
-        missingCard
+        missingCard && !missingIsTemplate
           ? {
               id: "missing-card",
               image: cardNameToImageSrc(missingCard),
@@ -85,7 +88,7 @@ export const Combo = memo(function Combo({
           : null,
         ...deckCards,
       ].filter((c): c is DeckCard => !!c),
-    [missingCard, deckCards],
+    [missingCard, missingIsTemplate, deckCards],
   );
 
   useEffect(() => {
@@ -100,12 +103,18 @@ export const Combo = memo(function Combo({
       )}
     >
       <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
-        {missingCard && (
-          <ComboCardHeading
-            card={{ name: missingCard }}
-            isHoverable={!showImages}
-          />
-        )}
+        {missingCard &&
+          (missingIsTemplate ? (
+            <TemplateSlot
+              name={missingCard}
+              className="font-serif text-xl font-bold"
+            />
+          ) : (
+            <ComboCardHeading
+              card={{ name: missingCard }}
+              isHoverable={!showImages}
+            />
+          ))}
         {deckCards.map((c, idx) => (
           <div
             className="inline-flex items-center gap-2 whitespace-nowrap"

@@ -8,14 +8,17 @@ import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
+import { TemplateSlot } from "./TemplateSlot";
 
 export function CollapsibleGroup({
   cardName,
+  isTemplate = false,
   combos,
   cards,
   layout,
 }: {
   cardName: string;
+  isTemplate?: boolean;
   combos: AlmostIncluded[];
   cards: DeckCard[];
   layout?: Layout;
@@ -44,11 +47,18 @@ export function CollapsibleGroup({
           <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">
             Add
           </span>
-          <HoverableCard
-            cardName={cardName}
-            image={cards.find((c) => c.name === cardName)?.image}
-            className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
-          />
+          {isTemplate ? (
+            <TemplateSlot
+              name={cardName}
+              className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
+            />
+          ) : (
+            <HoverableCard
+              cardName={cardName}
+              image={cards.find((c) => c.name === cardName)?.image}
+              className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
+            />
+          )}
           <span className="flex-1" />
           <span className="shrink-0 whitespace-nowrap rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
             {combos.length} combo{combos.length > 1 ? "s" : ""}
@@ -70,6 +80,7 @@ export function CollapsibleGroup({
                     showImages={showImages}
                     initialExpanded={expandAll}
                     missingCard={cardName}
+                    missingIsTemplate={isTemplate}
                     className="rounded-lg"
                   />
                 ))}
@@ -81,6 +92,7 @@ export function CollapsibleGroup({
               combos={combos}
               cards={cards}
               missingCard={cardName}
+              missingIsTemplate={isTemplate}
             />
           ))}
       </div>

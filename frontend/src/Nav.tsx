@@ -4,7 +4,7 @@ import { AccountMenu } from "./components/AccountMenu";
 
 export default function Nav() {
   return (
-    <div className="relative flex w-full flex-col items-start gap-1 pr-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3 sm:px-14">
+    <div className="relative flex w-full flex-col items-start gap-1 pr-14 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:justify-center">
       <div className="absolute right-0 top-0 flex flex-row items-center gap-2">
         <AccountMenu />
       </div>

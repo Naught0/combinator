@@ -49,7 +49,7 @@ export const Footer = () => {
 
       <div className="flex w-full max-w-screen-md flex-col gap-3 text-sm">
         <div className="flex w-full flex-col gap-6 pt-24 md:pt-36">
-          <section className="flex flex-col items-center gap-3">
+          <section className="flex flex-col items-center gap-3 mx-2">
             <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400">
               Powered by
             </h2>

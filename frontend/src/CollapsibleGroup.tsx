@@ -8,18 +8,20 @@ import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
-import { TemplateSlot } from "./TemplateSlot";
+import { TemplatePiecesChip, TemplateSlot } from "./TemplateSlot";
 
 export function CollapsibleGroup({
   cardName,
   isTemplate = false,
   combos,
+  missingSlots,
   cards,
   layout,
 }: {
   cardName: string;
   isTemplate?: boolean;
   combos: AlmostIncluded[];
+  missingSlots?: Map<string, number>;
   cards: DeckCard[];
   layout?: Layout;
 }) {
@@ -39,35 +41,51 @@ export function CollapsibleGroup({
       <div
         className={`overflow-hidden rounded-xl border bg-zinc-900 transition-colors ${expanded ? "border-matisse-600" : "border-zinc-700 hover:border-zinc-500"}`}
       >
-        <button
-          aria-expanded={expanded}
-          className="flex h-14 w-full cursor-pointer items-center gap-3 bg-zinc-950 px-4 text-left hover:bg-zinc-950/60"
-          onClick={() => setExpanded(!expanded)}
-        >
+        {/* No nested controls: the toggle button covers the whole header from
+            underneath, and the card name and chip sit above it
+            as siblings. Everything else (count, chevron, empty space) is
+            unpositioned, so clicks there fall through to the toggle. */}
+        <div className="relative flex h-14 items-center gap-3 bg-zinc-950 px-4 hover:bg-zinc-950/60">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={`Add ${cardName}: ${combos.length} combo${combos.length > 1 ? "s" : ""}`}
+            className="absolute inset-0 cursor-pointer"
+            onClick={() => setExpanded(!expanded)}
+          />
           <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">
             Add
           </span>
-          {isTemplate ? (
-            <TemplateSlot
-              name={cardName}
-              className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
-            />
-          ) : (
-            <HoverableCard
-              cardName={cardName}
-              image={cards.find((c) => c.name === cardName)?.image}
-              className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
-            />
-          )}
+          {/* Only the card name sits above the toggle, for its hover preview;
+              a template name lets clicks through */}
+          <span className={`min-w-0 ${isTemplate ? "" : "relative"}`}>
+            {isTemplate ? (
+              <TemplateSlot
+                name={cardName}
+                className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
+              />
+            ) : (
+              <HoverableCard
+                cardName={cardName}
+                image={cards.find((c) => c.name === cardName)?.image}
+                className="block min-w-0 truncate font-serif text-base font-bold md:text-lg"
+              />
+            )}
+          </span>
+          <TemplatePiecesChip
+            className="relative"
+            combos={combos}
+            missingSlots={missingSlots}
+          />
           <span className="flex-1" />
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
+          <span className="pointer-events-none shrink-0 whitespace-nowrap rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-zinc-300">
             {combos.length} combo{combos.length > 1 ? "s" : ""}
           </span>
           <FontAwesomeIcon
             icon={faChevronDown}
-            className={`shrink-0 text-zinc-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+            className={`pointer-events-none shrink-0 text-zinc-400 transition-transform ${expanded ? "rotate-180" : ""}`}
           />
-        </button>
+        </div>
         {expanded &&
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
@@ -81,6 +99,7 @@ export function CollapsibleGroup({
                     initialExpanded={expandAll}
                     missingCard={cardName}
                     missingIsTemplate={isTemplate}
+                    missingSlot={missingSlots?.get(c.id)}
                     className="rounded-lg"
                   />
                 ))}
@@ -93,6 +112,7 @@ export function CollapsibleGroup({
               cards={cards}
               missingCard={cardName}
               missingIsTemplate={isTemplate}
+              missingSlots={missingSlots}
             />
           ))}
       </div>

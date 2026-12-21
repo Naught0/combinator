@@ -11,7 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
-import { TemplateSlot } from "./TemplateSlot";
+import { filledTemplates, TemplateSlot, templateLabel } from "./TemplateSlot";
 
 interface props {
   combo: AlmostIncluded;
@@ -20,6 +20,8 @@ interface props {
   showImages?: boolean;
   missingCard?: string;
   missingIsTemplate?: boolean;
+  /** Id of the template slot the missing card fills, if any */
+  missingSlot?: number;
   className?: string;
 }
 
@@ -49,6 +51,7 @@ export const Combo = memo(function Combo({
   showImages = true,
   missingCard,
   missingIsTemplate = false,
+  missingSlot,
   className,
 }: props) {
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -115,6 +118,17 @@ export const Combo = memo(function Combo({
               />
             )}
             <ComboCardHeading key={c.id} card={c} isHoverable={!showImages} />
+          </div>
+        ))}
+        {filledTemplates(combo, missingSlot).map((t, idx) => (
+          <div
+            className="inline-flex items-center gap-2"
+            key={`template-${t.template.id}`}
+          >
+            {(idx !== 0 || !!missingCard || deckCards.length > 0) && (
+              <FontAwesomeIcon icon={faPlus} className="text-zinc-400" />
+            )}
+            <TemplateSlot name={templateLabel(t)} className="text-base" />
           </div>
         ))}
       </div>

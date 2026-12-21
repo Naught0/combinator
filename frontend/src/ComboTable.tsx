@@ -3,19 +3,21 @@ import { HoverableCard } from "./HoverableCard";
 import { replaceManaSymbols } from "./manaFontMap";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
-import { TemplateSlot } from "./TemplateSlot";
+import { filledTemplates, TemplateSlot, templateLabel } from "./TemplateSlot";
 
 export function ComboTable({
   combos,
   cards,
   missingCard,
   missingIsTemplate,
+  missingSlots,
   className,
 }: {
   combos: AlmostIncluded[];
   cards: DeckCard[];
   missingCard?: string;
   missingIsTemplate?: boolean;
+  missingSlots?: Map<string, number>;
   className?: string;
 }) {
   if (combos.length === 0) return null;
@@ -45,6 +47,7 @@ export function ComboTable({
               cards={cards}
               missingCard={missingCard}
               missingIsTemplate={missingIsTemplate}
+              missingSlot={missingSlots?.get(combo.id)}
             />
           ))}
         </tbody>
@@ -58,11 +61,13 @@ export function ComboListItem({
   cards,
   missingCard,
   missingIsTemplate = false,
+  missingSlot,
 }: {
   combo: AlmostIncluded;
   cards: DeckCard[];
   missingCard?: string;
   missingIsTemplate?: boolean;
+  missingSlot?: number;
 }) {
   const { alwaysExpandSteps } = useAlwaysExpandSteps();
   const [isOpen, setIsOpen] = useState(alwaysExpandSteps);
@@ -107,6 +112,14 @@ export function ComboListItem({
                   cardName={c.name}
                   image={c.image}
                   className="inline-flex items-center text-xs text-zinc-100 sm:text-sm"
+                />
+              </li>
+            ))}
+            {filledTemplates(combo, missingSlot).map((t) => (
+              <li key={`template-${t.template.id}`}>
+                <TemplateSlot
+                  name={templateLabel(t)}
+                  className="text-xs sm:text-sm"
                 />
               </li>
             ))}

@@ -13,6 +13,9 @@ export type MissingGroup = {
   name: string;
   isTemplate: boolean;
   combos: AlmostIncluded[];
+  /** Combo id → the template slot this group's card fills, so that slot
+   * isn't also shown as a piece the deck already has. */
+  missingSlots: Map<string, number>;
 };
 
 export const useFilteredCombos = ({
@@ -180,16 +183,25 @@ export const useFilteredCombos = ({
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;
 
-    const cardGroups = new Map<string, AlmostIncluded[]>();
-    const templateGroups = new Map<string, AlmostIncluded[]>();
+    type Group = {
+      combos: AlmostIncluded[];
+      missingSlots: Map<string, number>;
+    };
+    const cardGroups = new Map<string, Group>();
+    const templateGroups = new Map<string, Group>();
     const add = (
-      groups: Map<string, AlmostIncluded[]>,
+      groups: Map<string, Group>,
       name: string,
       c: AlmostIncluded,
+      slot?: Template,
     ) => {
-      const list = groups.get(name);
-      if (list) list.push(c);
-      else groups.set(name, [c]);
+      let group = groups.get(name);
+      if (!group) {
+        group = { combos: [], missingSlots: new Map() };
+        groups.set(name, group);
+      }
+      group.combos.push(c);
+      if (slot) group.missingSlots.set(c.id, slot.id);
     };
     for (const combo of filteredCombos) {
       for (const u of combo.uses) {
@@ -202,15 +214,13 @@ export const useFilteredCombos = ({
       const names = q ? templateCards.get(q) : [];
       if (!names) continue; // still loading
       const toAdd = names.filter((n) => !deckNames.has(n));
-      if (toAdd.length === 0) add(templateGroups, template.name, combo);
-      for (const name of toAdd) add(cardGroups, name, combo);
+      if (toAdd.length === 0)
+        add(templateGroups, template.name, combo, template);
+      for (const name of toAdd) add(cardGroups, name, combo, template);
     }
-    const toGroups = (
-      groups: Map<string, AlmostIncluded[]>,
-      isTemplate: boolean,
-    ) =>
+    const toGroups = (groups: Map<string, Group>, isTemplate: boolean) =>
       [...groups].map(
-        ([name, combos]): MissingGroup => ({ name, isTemplate, combos }),
+        ([name, group]): MissingGroup => ({ name, isTemplate, ...group }),
       );
     return [...toGroups(cardGroups, false), ...toGroups(templateGroups, true)];
   }, [filteredCombos, deckData, deckNames, templateOf, templateCards]);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   autoPlacement,
@@ -14,22 +14,31 @@ import { useCardPreviewSize } from "./settings";
 const SHOW_DELAY = 130;
 const HIDE_DELAY = 100;
 
-export const HoverableCard = ({
+/** Where card previews are portaled. A modal <dialog> sits in the top layer
+ * and makes the rest of the page inert, so a preview opened inside one must
+ * render inside it; it provides itself here. */
+export const PreviewContainerContext = createContext<HTMLElement | null>(null);
+
+/** A card preview at the configured size, shown while a mouse hovers the
+ * trigger, or toggled by clicking or tapping it. Spread triggerProps on the
+ * trigger and render preview anywhere. */
+export function useCardPreview({
   cardName,
   image,
-  className,
 }: {
   cardName: string;
-  className?: string;
   image?: string;
-}) => {
+}) {
   const cardImage = image ?? cardNameToImageSrc(cardName);
   const { cardPreviewSize } = useCardPreviewSize();
+  const container = useContext(PreviewContainerContext);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
   const { refs, floatingStyles } = useFloating({
     open,
+    // Fixed, so a scrolling or clipping ancestor (the dialog) can't cut it off
+    strategy: "fixed",
     middleware: [
       offset(6),
       autoPlacement({ alignment: "end" }),
@@ -68,6 +77,44 @@ export const HoverableCard = ({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open, refs]);
 
+  const triggerProps = {
+    ref: refs.setReference,
+    onPointerEnter,
+    onPointerLeave,
+    onClick: () => {
+      window.clearTimeout(timer.current);
+      setOpen((o) => !o);
+    },
+  };
+
+  const preview =
+    open &&
+    createPortal(
+      <img
+        ref={refs.setFloating}
+        src={cardImage}
+        alt={cardName}
+        className="z-30 w-full rounded-2xl shadow-lg shadow-black"
+        style={{ ...floatingStyles, maxWidth: cardPreviewSize }}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+      />,
+      container ?? document.body,
+    );
+
+  return { triggerProps, preview };
+}
+
+export const HoverableCard = ({
+  cardName,
+  image,
+  className,
+}: {
+  cardName: string;
+  className?: string;
+  image?: string;
+}) => {
+  const { triggerProps, preview } = useCardPreview({ cardName, image });
   return (
     <>
       <span
@@ -75,29 +122,11 @@ export const HoverableCard = ({
           "inline-flex gap-1 text-hit-pink-100 underline decoration-dashed underline-offset-4",
           className,
         )}
-        ref={refs.setReference}
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
-        onClick={() => {
-          window.clearTimeout(timer.current);
-          setOpen((o) => !o);
-        }}
+        {...triggerProps}
       >
         {cardName}
       </span>
-      {open &&
-        createPortal(
-          <img
-            ref={refs.setFloating}
-            src={cardImage}
-            alt={cardName}
-            className="z-30 w-full rounded-2xl shadow-lg shadow-black"
-            style={{ ...floatingStyles, maxWidth: cardPreviewSize }}
-            onPointerEnter={onPointerEnter}
-            onPointerLeave={onPointerLeave}
-          />,
-          document.body,
-        )}
+      {preview}
     </>
   );
 };

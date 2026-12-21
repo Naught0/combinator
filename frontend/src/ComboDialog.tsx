@@ -1,4 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -10,6 +16,7 @@ import { replaceManaSymbols } from "./manaFontMap";
 import { CardStack } from "./CardStack";
 import { TemplateSlot, templateLabel } from "./TemplateSlot";
 import { cn } from "./lib/utils";
+import { PreviewContainerContext, useCardPreview } from "./HoverableCard";
 
 // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
 const splitSentences = (text?: string | null) =>
@@ -114,6 +121,23 @@ export function OpenComboButton({
   );
 }
 
+/** A card image that previews at the configured size on hover or click */
+function PreviewableCardImage({ card }: { card: DeckCard }) {
+  const { triggerProps, preview } = useCardPreview({
+    cardName: card.name,
+    image: card.image,
+  });
+  return (
+    <div
+      {...triggerProps}
+      className="cursor-zoom-in transition-transform hover:scale-[1.02]"
+    >
+      <CardImage cardImage={card.image} cardName={card.name} />
+      {preview}
+    </div>
+  );
+}
+
 /** The whole combo in a wide modal: card images on the left (on top on
  * small screens), then effects, prerequisites and steps. Mount it to open
  * it; it calls onClose when dismissed. */
@@ -131,6 +155,14 @@ export function ComboDialog({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // The dialog element as state too, so card previews inside it can portal
+  // into it once it mounts
+  const [dialogEl, setDialogEl] = useState<HTMLDialogElement | null>(null);
+  // Stable, so React doesn't re-run it (and set state) on every render
+  const setRefs = useCallback((el: HTMLDialogElement | null) => {
+    ref.current = el;
+    setDialogEl(el);
+  }, []);
   // Where the last press started: a drag that starts inside and ends on the
   // backdrop (selecting text, say) shouldn't close it
   const pressedBackdrop = useRef(false);
@@ -145,7 +177,7 @@ export function ComboDialog({
   // styles, the masonry layout's re-renders) reaches the open dialog
   return createPortal(
     <dialog
-      ref={ref}
+      ref={setRefs}
       aria-labelledby={titleId}
       onClose={onClose}
       onPointerDown={(e) => {
@@ -158,117 +190,117 @@ export function ComboDialog({
       }}
       className="m-auto w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl shadow-black ring-1 ring-black backdrop:bg-black/80 backdrop:backdrop-blur-sm"
     >
-      <div className="max-h-[90dvh] overflow-y-auto overscroll-contain">
-        <header className="sticky top-0 z-20 flex flex-col border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              <div
-                id={titleId}
-                className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
-              >
-                {title}
+      <PreviewContainerContext.Provider value={dialogEl}>
+        <div className="max-h-[90dvh] overflow-y-auto overscroll-contain">
+          <header className="sticky top-0 z-20 flex flex-col border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <div
+                  id={titleId}
+                  className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+                >
+                  {title}
+                </div>
+                {/* Under the title so it never fights it for room */}
+                <a
+                  href={`https://commanderspellbook.com/combo/${combo.id}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                  // Inline, so the icons wrap with the words like characters
+                  className="-ml-1.5 inline rounded-md px-1.5 py-1 text-xs leading-relaxed text-zinc-400 no-underline [box-decoration-break:clone] hover:bg-zinc-800 hover:text-zinc-100 hover:no-underline"
+                >
+                  <span className="whitespace-nowrap">
+                    <img
+                      src="/commanderspellbook-icon.ico"
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="mr-1.5 inline size-3.5 align-[-0.2em]"
+                    />
+                    View
+                  </span>{" "}
+                  on Commander{" "}
+                  <span className="whitespace-nowrap">
+                    Spellbook
+                    <FontAwesomeIcon
+                      icon={faArrowUpRightFromSquare}
+                      className="ml-1.5 text-[10px]"
+                    />
+                  </span>
+                </a>
               </div>
-              {/* Under the title so it never fights it for room */}
-              <a
-                href={`https://commanderspellbook.com/combo/${combo.id}/`}
-                target="_blank"
-                rel="noreferrer"
-                // Inline, so the icons wrap with the words like characters
-                className="-ml-1.5 inline rounded-md px-1.5 py-1 text-xs leading-relaxed text-zinc-400 no-underline [box-decoration-break:clone] hover:bg-zinc-800 hover:text-zinc-100 hover:no-underline"
+              <button
+                aria-label="Close combo"
+                className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
+                onClick={onClose}
               >
-                <span className="whitespace-nowrap">
-                  <img
-                    src="/commanderspellbook-icon.ico"
-                    alt=""
-                    width={16}
-                    height={16}
-                    className="mr-1.5 inline size-3.5 align-[-0.2em]"
-                  />
-                  View
-                </span>{" "}
-                on Commander{" "}
-                <span className="whitespace-nowrap">
-                  Spellbook
-                  <FontAwesomeIcon
-                    icon={faArrowUpRightFromSquare}
-                    className="ml-1.5 text-[10px]"
-                  />
-                </span>
-              </a>
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
             </div>
-            <button
-              aria-label="Close combo"
-              className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
-              onClick={onClose}
-            >
-              <FontAwesomeIcon icon={faXmark} />
-            </button>
-          </div>
-        </header>
-        <div className="grid gap-5 p-4 sm:gap-8 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          {/* Below lg: the same fanned stack as the combo card (tap or hover
+          </header>
+          <div className="grid gap-5 p-4 sm:gap-8 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            {/* Below lg: the same fanned stack as the combo card (tap or hover
               to raise a card), with template pieces as chips under it */}
-          <div className="flex flex-col items-center gap-3 py-2 lg:hidden">
-            <CardStack cards={cards} />
-            {templates.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-zinc-400">
-                Plus any:
-                {templates.map((t) => (
-                  <TemplateSlot
-                    key={t.template.id}
-                    name={templateLabel(t)}
-                    className="text-xs"
-                  />
-                ))}
-              </div>
-            )}
+            <div className="flex flex-col items-center gap-3 py-2 lg:hidden">
+              <CardStack cards={cards} />
+              {templates.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-zinc-400">
+                  Plus any:
+                  {templates.map((t) => (
+                    <TemplateSlot
+                      key={t.template.id}
+                      name={templateLabel(t)}
+                      className="text-xs"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* lg and up: a grid beside the steps that stays put as they scroll */}
+            <div className="sticky top-28 hidden h-fit grid-cols-2 gap-3 rounded-xl p-4 lg:grid">
+              {cards.map((c) => (
+                <PreviewableCardImage key={c.name} card={c} />
+              ))}
+              {templates.map((t) => (
+                // Card-shaped stand-in for "any card that fits"
+                <div
+                  key={t.template.id}
+                  title="Any card that fits this description"
+                  className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                    Any card
+                  </span>
+                  <span className="font-serif text-xs italic text-zinc-100 sm:text-sm">
+                    {replaceManaSymbols(templateLabel(t))}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
+              <ComboSteps combo={combo} />
+            </div>
           </div>
-          {/* lg and up: a grid beside the steps that stays put as they scroll */}
-          <div className="sticky top-28 hidden h-fit grid-cols-2 gap-3 rounded-xl p-4 lg:grid">
-            {cards.map((c) => (
-              <div key={c.name}>
-                <CardImage cardImage={c.image} cardName={c.name} />
-              </div>
-            ))}
-            {templates.map((t) => (
-              // Card-shaped stand-in for "any card that fits"
-              <div
-                key={t.template.id}
-                title="Any card that fits this description"
-                className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center"
-              >
-                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                  Any card
-                </span>
-                <span className="font-serif text-xs italic text-zinc-100 sm:text-sm">
-                  {replaceManaSymbols(templateLabel(t))}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
-            <ComboSteps combo={combo} />
-          </div>
-        </div>
-        {/* Pinned to the bottom; wraps, but caps at about three rows of chips
+          {/* Pinned to the bottom; wraps, but caps at about three rows of chips
             on phones (two from sm up) and scrolls past that, so it stays out
             of the way of the steps */}
-        <footer className="sticky bottom-0 flex items-start gap-3 border-t border-zinc-800 bg-zinc-900 px-4 py-2.5 sm:px-6">
-          <h3 className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500 sm:text-xs">
-            Results
-          </h3>
-          <ul className="flex max-h-[5.75rem] min-w-0 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain sm:max-h-[3.75rem]">
-            {combo.produces.map((p) => (
-              <li
-                key={p.feature.id}
-                className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 sm:text-xs"
-              >
-                {p.feature.name}
-              </li>
-            ))}
-          </ul>
-        </footer>
-      </div>
+          <footer className="sticky bottom-0 flex items-start gap-3 border-t border-zinc-800 bg-zinc-900 px-4 py-2.5 sm:px-6">
+            <h3 className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500 sm:text-xs">
+              Results
+            </h3>
+            <ul className="flex max-h-[5.75rem] min-w-0 list-none flex-wrap gap-1.5 overflow-y-auto overscroll-contain sm:max-h-[3.75rem]">
+              {combo.produces.map((p) => (
+                <li
+                  key={p.feature.id}
+                  className="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 sm:text-xs"
+                >
+                  {p.feature.name}
+                </li>
+              ))}
+            </ul>
+          </footer>
+        </div>
+      </PreviewContainerContext.Provider>
     </dialog>,
     document.body,
   );

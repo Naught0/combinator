@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { HoverableCard } from "./HoverableCard";
-import { replaceManaSymbols } from "./Combo";
+import { replaceManaSymbols } from "./manaFontMap";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
 import { TemplateSlot } from "./TemplateSlot";

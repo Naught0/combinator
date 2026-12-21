@@ -21,6 +21,34 @@ const symbols = [
   "r",
   "g",
 ];
+const COLOR_NAMES: Record<string, string> = {
+  c: "colorless",
+  w: "white",
+  u: "blue",
+  b: "black",
+  r: "red",
+  g: "green",
+};
+/** Spoken form of a mana symbol: "{C}" → "colorless mana",
+ * "{2/W}" → "2 or white mana" */
+const manaSymbolText = (symbol: string) =>
+  symbol
+    .replace(/[{}]/g, "")
+    .toLowerCase()
+    .split("/")
+    .map((part) => COLOR_NAMES[part] ?? part)
+    .join(" or ") + " mana";
+
+const ManaIcon = ({
+  className,
+  symbol,
+}: {
+  className: string;
+  symbol: string;
+}) => (
+  <i className={className} role="img" aria-label={manaSymbolText(symbol)}></i>
+);
+
 const iconClassName = "-mt-1 mx-0.5 ms ms-shadow ms-cost ms-";
 export const manaFontMap = getPairs(symbols)
   .filter(([l, r]) => l !== r)
@@ -29,7 +57,11 @@ export const manaFontMap = getPairs(symbols)
   .reduce(
     (obj: { [k: string]: (key: string) => ReactNode }, item) => (
       (obj[item.dataName] = (key: string) => (
-        <i className={`${iconClassName}${item.partialClassName}`} key={key}></i>
+        <ManaIcon
+          className={`${iconClassName}${item.partialClassName}`}
+          symbol={item.dataName}
+          key={key}
+        />
       )),
       obj
     ),
@@ -38,6 +70,27 @@ export const manaFontMap = getPairs(symbols)
 
 for (const s of symbols) {
   manaFontMap[`{${s}}`] = (key: string) => (
-    <i className={`${iconClassName}${s}`} key={key}></i>
+    <ManaIcon className={`${iconClassName}${s}`} symbol={`{${s}}`} key={key} />
   );
 }
+
+export const replaceManaSymbols = (s: string) => {
+  return s
+    .replaceAll("}{", "} {")
+    .split(" ")
+    .map((word, idx) => {
+      const toCompare = word.toLowerCase().replaceAll(/[.,:]/g, "");
+      if (word && Object.hasOwn(manaFontMap, toCompare)) {
+        return manaFontMap[toCompare](`${toCompare}-${idx}`);
+      }
+      return ` ${word} `;
+    });
+};
+
+/** Plain-text form for labels, where icons can't go: mana symbols spelled out */
+export const manaSymbolsToText = (s: string) =>
+  s.replace(/\{[^}]+\}/g, (symbol) =>
+    Object.hasOwn(manaFontMap, symbol.toLowerCase())
+      ? manaSymbolText(symbol)
+      : symbol,
+  );

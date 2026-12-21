@@ -1,4 +1,4 @@
-import { manaFontMap } from "./manaFontMap";
+import { replaceManaSymbols } from "./manaFontMap";
 import * as button from "./components/ui/button";
 import { CardStack } from "./CardStack";
 import { memo, useEffect, useMemo, useState } from "react";
@@ -22,19 +22,6 @@ interface props {
   missingIsTemplate?: boolean;
   className?: string;
 }
-
-export const replaceManaSymbols = (s: string) => {
-  return s
-    .replaceAll("}{", "} {")
-    .split(" ")
-    .map((word, idx) => {
-      const toCompare = word.toLowerCase().replaceAll(/[.,:]/g, "");
-      if (word && Object.hasOwn(manaFontMap, toCompare)) {
-        return manaFontMap[toCompare](`${toCompare}-${idx}`);
-      }
-      return ` ${word} `;
-    });
-};
 
 function ComboCardHeading({
   card,

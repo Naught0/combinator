@@ -24,6 +24,7 @@ export const ComboContainer = ({
     isError,
     error,
     isFetching,
+    dataUpdatedAt,
   } = useQuery<DeckData, AxiosError>({
     queryKey: ["deck-data", { id: deckId, source }],
     queryFn: () => getDeckById(source, deckId),
@@ -50,7 +51,8 @@ export const ComboContainer = ({
     }
     lastSeen.current = { id: deckId, hash };
   }, [deckData?.hash, deckId]);
-  useDeckMetaSync(deckData);
+  // Only live data carries a signature; the /cached copy has none
+  useDeckMetaSync(deckData, dataUpdatedAt);
   const { data: me } = useMe();
   const queryClient = useQueryClient();
   const [blockedUntil, setBlockedUntil] = useState(0);

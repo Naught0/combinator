@@ -4,8 +4,14 @@ import { useMe } from "@/hooks/useMe";
 import { postDeckMeta } from "@/services";
 import { putHistory } from "@/services/history";
 import { queryKeys } from "@/services/queryKeys";
+import { isHttpStatus } from "@/services/api";
 
-export const useDeckMetaSync = (deckData?: DeckData) => {
+// The server takes a deck signature for 10 minutes; leave a little slack
+const SIG_MAX_AGE_MS = 9 * 60 * 1000;
+
+/** `fetchedAt` is when deckData came from the server: a copy restored from
+ * the saved query cache can be days old, and its signature long expired. */
+export const useDeckMetaSync = (deckData?: DeckData, fetchedAt = 0) => {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
   const synced = useRef<string | null>(null);
@@ -32,9 +38,12 @@ export const useDeckMetaSync = (deckData?: DeckData) => {
     }
     const { sig } = deckData;
     if (!sig || synced.current === sig) return;
+    // A stale copy is refetched on mount; the fresh one brings a new sig
+    if (Date.now() - fetchedAt > SIG_MAX_AGE_MS) return;
     synced.current = sig;
-    postDeckMeta(deckData.source, deckData.id, sig).catch(() => {
-      synced.current = null;
+    postDeckMeta(deckData.source, deckData.id, sig).catch((e) => {
+      // A rejected signature won't pass on a retry either
+      if (!isHttpStatus(e, 400)) synced.current = null;
     });
-  }, [me, deckData, queryClient]);
+  }, [me, deckData, fetchedAt, queryClient]);
 };

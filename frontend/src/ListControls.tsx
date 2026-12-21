@@ -7,6 +7,11 @@ import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 
 export const expandAllAtom = atomWithStorage<boolean>("expandAll", false);
 export const showImagesAtom = atomWithStorage<boolean>("showImages", true);
+/** Card thumbnails in the list layout: off by default, to keep it compact */
+export const showListImagesAtom = atomWithStorage<boolean>(
+  "showListImages",
+  false,
+);
 export const showIllegalAtom = atomWithStorage<boolean>("showIllegal", false);
 export const layoutAtom = atomWithStorage<Layout>("layout", Layout.GRID);
 
@@ -18,6 +23,11 @@ function useExpandAll() {
 function useShowImages() {
   const [showImages, setShowImages] = useAtom(showImagesAtom);
   return { showImages, setShowImages };
+}
+
+function useShowListImages() {
+  const [showListImages, setShowListImages] = useAtom(showListImagesAtom);
+  return { showListImages, setShowListImages };
 }
 
 function useLayout() {
@@ -50,6 +60,7 @@ export function ListControls() {
   const { expandAll, setExpandAll } = useExpandAll();
   const { showImages, setShowImages } = useShowImages();
   const { alwaysExpandSteps, setAlwaysExpandSteps } = useAlwaysExpandSteps();
+  const { showListImages, setShowListImages } = useShowListImages();
   const { layout, setLayout } = useLayout();
 
   // A fragment, so the controls wrap one by one in the parent row
@@ -57,12 +68,20 @@ export function ListControls() {
     <>
       <LayoutSelect layout={layout} setLayout={setLayout} />
       {layout === Layout.LIST && (
-        <ToggleRow
-          id="alwaysExpandSteps"
-          label="Expand steps"
-          checked={alwaysExpandSteps}
-          onChange={setAlwaysExpandSteps}
-        />
+        <>
+          <ToggleRow
+            id="alwaysExpandSteps"
+            label="Expand steps"
+            checked={alwaysExpandSteps}
+            onChange={setAlwaysExpandSteps}
+          />
+          <ToggleRow
+            id="showListImages"
+            label="Card images"
+            checked={showListImages}
+            onChange={setShowListImages}
+          />
+        </>
       )}
       {layout === Layout.GRID && (
         <>
@@ -84,4 +103,4 @@ export function ListControls() {
   );
 }
 
-export { useExpandAll, useShowImages, useLayout };
+export { useExpandAll, useShowImages, useShowListImages, useLayout };

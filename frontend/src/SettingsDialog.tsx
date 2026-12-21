@@ -11,6 +11,7 @@ import {
   layoutAtom,
   showIllegalAtom,
   showImagesAtom,
+  showListImagesAtom,
 } from "./ListControls";
 import { alwaysExpandStepsAtom } from "./hooks/useStepsExpanded";
 import {
@@ -82,6 +83,7 @@ export function SettingsDialog({
   const [previewSize, setPreviewSize] = useAtom(cardPreviewSizeAtom);
   const [layout, setLayout] = useAtom(layoutAtom);
   const [showImages, setShowImages] = useAtom(showImagesAtom);
+  const [showListImages, setShowListImages] = useAtom(showListImagesAtom);
   const [expandAll, setExpandAll] = useAtom(expandAllAtom);
   const [alwaysExpandSteps, setAlwaysExpandSteps] = useAtom(
     alwaysExpandStepsAtom,
@@ -101,6 +103,7 @@ export function SettingsDialog({
     setPreviewSize(DEFAULT_PREVIEW_SIZE);
     setLayout(Layout.GRID);
     setShowImages(true);
+    setShowListImages(false);
     setExpandAll(false);
     setAlwaysExpandSteps(false);
     setShowIllegal(false);
@@ -170,6 +173,13 @@ export function SettingsDialog({
             description="Show card art in the grid layout"
             checked={showImages}
             onChange={setShowImages}
+          />
+          <ToggleRow
+            id="settingsShowListImages"
+            label="Card images in list"
+            description="Show small card previews in the list layout"
+            checked={showListImages}
+            onChange={setShowListImages}
           />
           <ToggleRow
             id="settingsExpandAll"

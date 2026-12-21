@@ -3,7 +3,11 @@ import { HoverableCard } from "./HoverableCard";
 import { replaceManaSymbols } from "./manaFontMap";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
-import { filledTemplates, TemplateSlot, templateLabel } from "./TemplateSlot";
+import { TemplateSlot, templateLabel } from "./TemplateSlot";
+import { useShowListImages } from "./ListControls";
+import { ComboTitle, useComboPieces } from "./Combo";
+import { ComboDialog, MaximizeIcon } from "./ComboDialog";
+import { FindableCardName } from "./CardImage";
 
 export function ComboTable({
   combos,
@@ -20,6 +24,7 @@ export function ComboTable({
   missingSlots?: Map<string, number>;
   className?: string;
 }) {
+  const { showListImages } = useShowListImages();
   if (combos.length === 0) return null;
 
   return (
@@ -29,11 +34,23 @@ export function ComboTable({
         className,
       )}
     >
-      <table className="w-full min-w-[650px] table-fixed">
+      <table
+        className={cn(
+          "w-full table-fixed",
+          showListImages ? "min-w-[820px]" : "min-w-[650px]",
+        )}
+      >
         <thead className="sticky top-0 z-10 bg-zinc-950">
           <tr className="border-b border-zinc-700 text-left font-serif text-sm font-bold uppercase text-zinc-300">
-            {["Cards", "Prerequisites", "Results", "Steps"].map((h) => (
-              <th key={h} className="px-2 py-3">
+            {["Cards", "Prerequisites", "Steps", "Results"].map((h) => (
+              <th
+                key={h}
+                className={cn(
+                  "px-2 py-3",
+                  // Room for the fanned card images
+                  h === "Cards" && showListImages && "w-[300px] px-3",
+                )}
+              >
                 {h}
               </th>
             ))}
@@ -70,15 +87,23 @@ export function ComboListItem({
   missingSlot?: number;
 }) {
   const { alwaysExpandSteps } = useAlwaysExpandSteps();
+  const { showListImages } = useShowListImages();
   const [isOpen, setIsOpen] = useState(alwaysExpandSteps);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const openDialog = () => setDialogOpen(true);
 
   useEffect(() => {
     setIsOpen(alwaysExpandSteps);
   }, [alwaysExpandSteps]);
 
-  const deckCards = combo.uses
-    .map((comboCard) => cards.find((c) => c.name === comboCard.card?.name))
-    .filter((c) => !!c);
+  const { deckCards, cardStackCards, templates, dialogTemplates } =
+    useComboPieces({
+      combo,
+      cards,
+      missingCard,
+      missingIsTemplate,
+      missingSlot,
+    });
 
   // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
   const splitSentences = (text?: string | null) =>
@@ -88,9 +113,12 @@ export function ComboListItem({
 
   return (
     <tr className="border-b border-zinc-700 bg-zinc-800 transition-colors odd:bg-zinc-800/70 hover:bg-zinc-700/50">
-      <td className="px-2 py-3 align-top">
-        <div className="flex flex-wrap gap-2">
-          <ul className="grid gap-1.5">
+      <td className={cn("px-2 py-3 align-top", showListImages && "px-3 py-4")}>
+        <div className="flex flex-col gap-2.5">
+          {showListImages && cardStackCards.length > 0 && (
+            <CardFan cards={cardStackCards} onOpen={openDialog} />
+          )}
+          <ul className="grid list-none gap-1.5">
             {missingCard && (
               <li key={missingCard}>
                 {missingIsTemplate ? (
@@ -115,7 +143,7 @@ export function ComboListItem({
                 />
               </li>
             ))}
-            {filledTemplates(combo, missingSlot).map((t) => (
+            {templates.map((t) => (
               <li key={`template-${t.template.id}`}>
                 <TemplateSlot
                   name={templateLabel(t)}
@@ -125,18 +153,29 @@ export function ComboListItem({
             ))}
           </ul>
         </div>
+        {dialogOpen && (
+          <ComboDialog
+            combo={combo}
+            title={
+              <ComboTitle
+                missingCard={missingCard}
+                missingIsTemplate={missingIsTemplate}
+                deckCards={deckCards}
+                templates={templates}
+                hoverable={false}
+                inDialog
+              />
+            }
+            cards={cardStackCards}
+            templates={dialogTemplates}
+            onClose={() => setDialogOpen(false)}
+          />
+        )}
       </td>
       <td className="px-2 py-3 align-top">
-        <ul className="list space text-xs sm:text-sm">
+        <ul className="grid list-none gap-1.5 text-xs sm:text-sm">
           {prerequisites.map((p, idx) => (
             <li key={idx}>{replaceManaSymbols(p)}</li>
-          ))}
-        </ul>
-      </td>
-      <td className="px-2 py-3 align-top">
-        <ul className="list space text-xs sm:text-sm">
-          {combo.produces.map((produces) => (
-            <li key={produces.feature.id}>{produces.feature.name}</li>
           ))}
         </ul>
       </td>
@@ -148,13 +187,86 @@ export function ComboListItem({
           <summary className="cursor-pointer rounded border border-zinc-600 px-2 py-1 text-sm hover:border-zinc-400">
             {steps.length} steps
           </summary>
-          <ol className="list space mt-2 text-xs sm:text-sm">
+          <ol className="mt-2.5 grid list-none gap-2 text-xs sm:text-sm">
             {steps.map((s, idx) => (
-              <li key={idx}>{replaceManaSymbols(s)}</li>
+              <li key={idx} className="flex gap-1.5">
+                <span className="shrink-0 tabular-nums text-zinc-500">
+                  {idx + 1}.
+                </span>
+                <span className="min-w-0">{replaceManaSymbols(s)}</span>
+              </li>
             ))}
           </ol>
         </details>
       </td>
+      <td className="px-2 py-3 align-top">
+        {/* Flowing text, a dot after each result but the last. The dot is
+            joined to its result by a no-break space, so a line can only break
+            after a dot, never before one. */}
+        <ul className="list-none text-xs leading-relaxed text-zinc-300 sm:text-sm">
+          {combo.produces.map((produces, idx) => (
+            <li key={produces.feature.id} className="inline">
+              {produces.feature.name}
+              {idx < combo.produces.length - 1 && (
+                <>
+                  {"\u00a0"}
+                  <span
+                    aria-hidden
+                    className="mx-1.5 text-[1.2em] leading-none text-zinc-500"
+                  >
+                    •
+                  </span>{" "}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </td>
     </tr>
+  );
+}
+
+/** The combo's cards fanned out like a hand: tilted around the middle card,
+ * the outer ones dipping lower, overlapping more the more there are so they
+ * always fit the column. The hovered one rises to the top. Clicking opens
+ * the combo. */
+function CardFan({ cards, onOpen }: { cards: DeckCard[]; onOpen: () => void }) {
+  const middle = (cards.length - 1) / 2;
+  return (
+    <button
+      type="button"
+      aria-label="Expand combo"
+      onClick={onOpen}
+      // Room for the tilted corners and the dip of the outer cards
+      className="flex w-full cursor-zoom-in px-2 pb-3 pt-2"
+    >
+      {cards.map((c, idx) => {
+        const offset = idx - middle;
+        const last = idx === cards.length - 1;
+        return (
+          // Every card but the last shrinks to share the room left over, at
+          // most about half a card, and its image spills onto the next one
+          <div
+            key={c.id}
+            className={cn(
+              "relative origin-bottom transition-transform duration-150 hover:z-[5] hover:-translate-y-3",
+              last ? "w-[104px] flex-none" : "min-w-0 max-w-[46px] flex-1",
+            )}
+            style={{
+              rotate: `${offset * 7}deg`,
+              translate: `0 ${offset * offset * 4}px`,
+            }}
+          >
+            <img
+              src={c.image}
+              alt={c.name}
+              loading="lazy"
+              className="aspect-[5/7] w-[104px] max-w-none rounded-md bg-zinc-900 object-cover shadow-lg shadow-black/60 ring-1 ring-black/60"
+            />
+            <FindableCardName name={c.name} />
+          </div>
+        );
+      })}
+    </button>
   );
 }

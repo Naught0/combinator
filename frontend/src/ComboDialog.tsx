@@ -16,7 +16,7 @@ import { replaceManaSymbols } from "./manaFontMap";
 import { CardStack } from "./CardStack";
 import { TemplateSlot, templateLabel } from "./TemplateSlot";
 import { cn } from "./lib/utils";
-import { PreviewContainerContext, useCardPreview } from "./HoverableCard";
+import { PreviewContainerContext } from "./HoverableCard";
 
 // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
 const splitSentences = (text?: string | null) =>
@@ -121,19 +121,91 @@ export function OpenComboButton({
   );
 }
 
-/** A card image that previews at the configured size on hover or click */
-function PreviewableCardImage({ card }: { card: DeckCard }) {
-  const { triggerProps, preview } = useCardPreview({
-    cardName: card.name,
-    image: card.image,
-  });
+// How much of each card the next one covers in the fan
+const FAN_OVERLAP = 0.4;
+const FAN_ROW_MAX = 3;
+const FAN_MAX_TILT = 4;
+
+/** Split items into rows of at most FAN_ROW_MAX, as even as possible, so five
+ * cards make rows of three and two rather than three, one and one */
+function fanRows<T>(items: T[]): T[][] {
+  const rowCount = Math.ceil(items.length / FAN_ROW_MAX);
+  const perRow = Math.ceil(items.length / rowCount);
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += perRow)
+    rows.push(items.slice(i, i + perRow));
+  return rows;
+}
+
+/** The combo's pieces as overlapping, tilted rows like the combo card's
+ * stack, sized to fit the column; a hovered piece rises and zooms in place */
+function CardFan({
+  cards,
+  templates,
+}: {
+  cards: DeckCard[];
+  templates: { template: Template; quantity: number }[];
+}) {
+  const pieces: { key: string; node: ReactNode }[] = [
+    ...cards.map((c) => ({
+      key: `card-${c.name}`,
+      node: <CardImage cardImage={c.image} cardName={c.name} />,
+    })),
+    ...templates.map((t) => ({
+      key: `template-${t.template.id}`,
+      node: (
+        // Card-shaped stand-in for "any card that fits"
+        <div
+          title="Any card that fits this description"
+          className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center"
+        >
+          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+            Any card
+          </span>
+          <span className="font-serif text-xs italic text-zinc-100 sm:text-sm">
+            {replaceManaSymbols(templateLabel(t))}
+          </span>
+        </div>
+      ),
+    })),
+  ];
+  const rows = fanRows(pieces);
+  // Every row uses the widest row's card size, so cards match across rows
+  const widest = Math.max(...rows.map((r) => r.length));
+  const width = 100 / (1 + (widest - 1) * (1 - FAN_OVERLAP));
+
   return (
-    <div
-      {...triggerProps}
-      className="cursor-zoom-in transition-transform hover:scale-[1.02]"
-    >
-      <CardImage cardImage={card.image} cardName={card.name} />
-      {preview}
+    <div className="flex select-none flex-col items-center">
+      {rows.map((row, r) => (
+        <div
+          key={r}
+          // Later rows tuck up under the one above
+          className={cn("flex w-full justify-center", r > 0 && "-mt-[18%]")}
+        >
+          {row.map((piece, i) => {
+            const center = (row.length - 1) / 2;
+            const offset = center === 0 ? 0 : (i - center) / center;
+            return (
+              <div
+                key={piece.key}
+                className="relative shrink-0 rounded-2xl shadow-lg shadow-black/60 z-[--fan-z] translate-y-[--fan-y] rotate-[--fan-tilt] transition-transform duration-200 hover:z-50 hover:translate-y-0 hover:rotate-0 hover:scale-[1.35]"
+                style={{
+                  width: `${width}%`,
+                  marginLeft: i > 0 ? `${-width * FAN_OVERLAP}%` : undefined,
+                  // An arc: outer cards tilt out and dip a little. Variables, not
+                  // zIndex and transform, which as inline styles would beat the
+                  // hover classes
+                  ["--fan-tilt" as string]: `${offset * FAN_MAX_TILT}deg`,
+                  ["--fan-y" as string]: `${Math.abs(offset) * 4}%`,
+                  ["--fan-z" as string]: 10 + i,
+                }}
+              >
+                {piece.node}
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -256,26 +328,9 @@ export function ComboDialog({
                 </div>
               )}
             </div>
-            {/* lg and up: a grid beside the steps that stays put as they scroll */}
-            <div className="sticky top-28 hidden h-fit grid-cols-2 gap-3 rounded-xl p-4 lg:grid">
-              {cards.map((c) => (
-                <PreviewableCardImage key={c.name} card={c} />
-              ))}
-              {templates.map((t) => (
-                // Card-shaped stand-in for "any card that fits"
-                <div
-                  key={t.template.id}
-                  title="Any card that fits this description"
-                  className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center"
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-                    Any card
-                  </span>
-                  <span className="font-serif text-xs italic text-zinc-100 sm:text-sm">
-                    {replaceManaSymbols(templateLabel(t))}
-                  </span>
-                </div>
-              ))}
+            {/* lg and up: a fan beside the steps that stays put as they scroll */}
+            <div className="sticky top-28 hidden h-fit p-4 lg:block">
+              <CardFan cards={cards} templates={templates} />
             </div>
             <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
               <ComboSteps combo={combo} />

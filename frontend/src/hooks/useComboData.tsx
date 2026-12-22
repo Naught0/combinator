@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import {
   getTemplateCardNames,
@@ -32,6 +32,10 @@ export const useFilteredCombos = ({
   expandTemplates?: boolean;
 }) => {
   const [filter, setFilter] = useState("");
+  // The input shows each keystroke at once; re-filtering and re-rendering
+  // every combo waits until React has time, so typing stays smooth on slow
+  // devices
+  const deferredFilter = useDeferredValue(filter);
   const legalCombos = useMemo(
     () =>
       showIllegal
@@ -155,7 +159,7 @@ export const useFilteredCombos = ({
   );
 
   const filteredCombos = useMemo(() => {
-    const f = filter.toLowerCase();
+    const f = deferredFilter.toLowerCase();
     if (!f) return legalCombos;
     return legalCombos.filter((c) => {
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
@@ -178,7 +182,7 @@ export const useFilteredCombos = ({
 
       return inMeta || inCards || inProduces || inTemplate;
     });
-  }, [filter, legalCombos, templateOf, templateCards]);
+  }, [deferredFilter, legalCombos, templateOf, templateCards]);
 
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;

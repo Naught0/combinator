@@ -8,6 +8,7 @@ import { Form } from "./Form";
 import { getCardData } from "./services";
 import { TabContainer } from "./TabContainer";
 import { DeckInfo } from "./DeckInfo";
+import { parseCardList } from "./util/cardList";
 
 interface PasteListProps {
   pastedList: string;
@@ -16,7 +17,12 @@ interface PasteListProps {
   onResultsDeckData?: (deckData: DeckData) => void;
 }
 
-export const PasteList = ({ pastedList, setPastedList, isInputOnly = false, onResultsDeckData }: PasteListProps) => {
+export const PasteList = ({
+  pastedList,
+  setPastedList,
+  isInputOnly = false,
+  onResultsDeckData,
+}: PasteListProps) => {
   const [enabled, setEnabled] = useState(false);
   const [deckHash, setDeckHash] = useState("");
   const [debouncedList] = useDebounce(pastedList, 500);
@@ -112,21 +118,6 @@ export const PasteList = ({ pastedList, setPastedList, isInputOnly = false, onRe
 
   return null;
 };
-
-const MAX_CARDS = 1024;
-
-export function parseCardList(list: string) {
-  const split = list.split("\n");
-  if (split.length > MAX_CARDS)
-    console.warn(
-      `Submitted a deck with > ${MAX_CARDS} cards. Results will be truncated`,
-    );
-
-  return split
-    .filter((c) => c)
-    .map((c) => c.replace(/^\dx?\s*/, ""))
-    .slice(0, MAX_CARDS);
-}
 
 async function generateDeckIdHash(cards: string[]) {
   // https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest

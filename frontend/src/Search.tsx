@@ -14,6 +14,7 @@ import { Form } from "./Form";
 import { getCardData } from "./services";
 import { TabContainer } from "./TabContainer";
 import { Loading } from "./Loading";
+import { parseCardList } from "./util/cardList";
 
 // Only needed once a pasted list has results, so they load on demand
 const ComboTabs = lazy(() =>
@@ -22,21 +23,6 @@ const ComboTabs = lazy(() =>
 const DeckInfo = lazy(() =>
   import("./DeckInfo").then((m) => ({ default: m.DeckInfo })),
 );
-
-const MAX_CARDS = 1024;
-
-export function parseCardList(list: string) {
-  const split = list.split("\n");
-  if (split.length > MAX_CARDS)
-    console.warn(
-      `Submitted a deck with > ${MAX_CARDS} cards. Results will be truncated`,
-    );
-
-  return split
-    .filter((c) => c)
-    .map((c) => c.replace(/^\dx?\s*/, ""))
-    .slice(0, MAX_CARDS);
-}
 
 async function generateDeckIdHash(cards: string[]) {
   const hashBuffer = await crypto.subtle.digest(

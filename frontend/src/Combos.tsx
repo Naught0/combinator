@@ -4,6 +4,7 @@ import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useLayout, useShowImages } from "./ListControls";
 import { Hyperlink } from "./Hyperlink";
 import { ComboTable } from "./ComboTable";
+import { ComboNavProvider } from "./ComboDialog";
 
 export function Combos({
   noCombos,
@@ -35,17 +36,19 @@ export function Combos({
         <h1 className="mt-6 text-2xl">No combos matching search</h1>
       )}
       {filteredCombos && layout === Layout.GRID && (
-        <MasonryLayout
-          items={filteredCombos.map((c) => (
-            <Combo
-              showImages={showImages}
-              initialExpanded={expandAll}
-              cards={deckData.cards ?? []}
-              key={c.id}
-              combo={c}
-            />
-          ))}
-        />
+        <ComboNavProvider combos={filteredCombos}>
+          <MasonryLayout
+            items={filteredCombos.map((c) => (
+              <Combo
+                showImages={showImages}
+                initialExpanded={expandAll}
+                cards={deckData.cards ?? []}
+                key={c.id}
+                combo={c}
+              />
+            ))}
+          />
+        </ComboNavProvider>
       )}
       {filteredCombos && layout === Layout.LIST && (
         <ComboTable combos={filteredCombos} cards={deckData.cards} />

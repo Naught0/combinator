@@ -11,7 +11,12 @@ import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
 import { filledTemplates, TemplateSlot, templateLabel } from "./TemplateSlot";
-import { ComboDialog, ComboSteps, OpenComboButton } from "./ComboDialog";
+import {
+  ComboDialog,
+  ComboSteps,
+  OpenComboButton,
+  useComboDialog,
+} from "./ComboDialog";
 
 interface props {
   combo: AlmostIncluded;
@@ -177,7 +182,7 @@ export const Combo = memo(function Combo({
   useEffect(() => {
     setExpanded(initialExpanded);
   }, [initialExpanded]);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const dialog = useComboDialog(combo.id);
 
   const pieces = useComboPieces({
     combo,
@@ -205,10 +210,7 @@ export const Combo = memo(function Combo({
           <ComboTitle {...titleProps} hoverable={!showImages} />
         </div>
         {/* Stays top-right however the title wraps */}
-        <OpenComboButton
-          className="-mr-2 -mt-1"
-          onClick={() => setDialogOpen(true)}
-        />
+        <OpenComboButton className="-mr-2 -mt-1" onClick={dialog.openDialog} />
       </div>
       <div
         className={`flex flex-col flex-wrap items-center justify-start gap-3 md:flex-col md:items-start`}
@@ -241,13 +243,14 @@ export const Combo = memo(function Combo({
           <ComboSteps combo={combo} />
         </div>
       )}
-      {dialogOpen && (
+      {dialog.open && (
         <ComboDialog
           combo={combo}
           title={<ComboTitle {...titleProps} hoverable={false} inDialog />}
           cards={pieces.cardStackCards}
           templates={pieces.dialogTemplates}
-          onClose={() => setDialogOpen(false)}
+          onClose={dialog.closeDialog}
+          nav={dialog.nav}
         />
       )}
     </div>

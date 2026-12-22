@@ -6,7 +6,12 @@ import { cn } from "./lib/utils";
 import { TemplateSlot, templateLabel } from "./TemplateSlot";
 import { useShowListImages } from "./ListControls";
 import { ComboTitle, useComboPieces } from "./Combo";
-import { ComboDialog, MaximizeIcon } from "./ComboDialog";
+import {
+  ComboDialog,
+  ComboNavProvider,
+  MaximizeIcon,
+  useComboDialog,
+} from "./ComboDialog";
 import { FindableCardName } from "./CardImage";
 
 export function ComboTable({
@@ -28,48 +33,50 @@ export function ComboTable({
   if (combos.length === 0) return null;
 
   return (
-    <div
-      className={cn(
-        "overflow-x-auto rounded-xl border border-zinc-700 bg-zinc-900",
-        className,
-      )}
-    >
-      <table
+    <ComboNavProvider combos={combos}>
+      <div
         className={cn(
-          "w-full table-fixed",
-          showListImages ? "min-w-[820px]" : "min-w-[650px]",
+          "overflow-x-auto rounded-xl border border-zinc-700 bg-zinc-900",
+          className,
         )}
       >
-        <thead className="sticky top-0 z-10 bg-zinc-950">
-          <tr className="border-b border-zinc-700 text-left font-serif text-sm font-bold uppercase text-zinc-300">
-            {["Cards", "Prerequisites", "Steps", "Results"].map((h) => (
-              <th
-                key={h}
-                className={cn(
-                  "px-2 py-3",
-                  // Room for the fanned card images
-                  h === "Cards" && showListImages && "w-[300px] px-3",
-                )}
-              >
-                {h}
-              </th>
+        <table
+          className={cn(
+            "w-full table-fixed",
+            showListImages ? "min-w-[820px]" : "min-w-[650px]",
+          )}
+        >
+          <thead className="sticky top-0 z-10 bg-zinc-950">
+            <tr className="border-b border-zinc-700 text-left font-serif text-sm font-bold uppercase text-zinc-300">
+              {["Cards", "Prerequisites", "Steps", "Results"].map((h) => (
+                <th
+                  key={h}
+                  className={cn(
+                    "px-2 py-3",
+                    // Room for the fanned card images
+                    h === "Cards" && showListImages && "w-[300px] px-3",
+                  )}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {combos.map((combo) => (
+              <ComboListItem
+                key={combo.id}
+                combo={combo}
+                cards={cards}
+                missingCard={missingCard}
+                missingIsTemplate={missingIsTemplate}
+                missingSlot={missingSlots?.get(combo.id)}
+              />
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {combos.map((combo) => (
-            <ComboListItem
-              key={combo.id}
-              combo={combo}
-              cards={cards}
-              missingCard={missingCard}
-              missingIsTemplate={missingIsTemplate}
-              missingSlot={missingSlots?.get(combo.id)}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </tbody>
+        </table>
+      </div>
+    </ComboNavProvider>
   );
 }
 
@@ -89,8 +96,7 @@ export function ComboListItem({
   const { alwaysExpandSteps } = useAlwaysExpandSteps();
   const { showListImages } = useShowListImages();
   const [isOpen, setIsOpen] = useState(alwaysExpandSteps);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const openDialog = () => setDialogOpen(true);
+  const dialog = useComboDialog(combo.id);
 
   useEffect(() => {
     setIsOpen(alwaysExpandSteps);
@@ -116,7 +122,7 @@ export function ComboListItem({
       <td className={cn("px-2 py-3 align-top", showListImages && "px-3 py-4")}>
         <div className="flex flex-col gap-2.5">
           {showListImages && cardStackCards.length > 0 && (
-            <CardFan cards={cardStackCards} onOpen={openDialog} />
+            <CardFan cards={cardStackCards} onOpen={dialog.openDialog} />
           )}
           <ul className="grid list-none gap-1.5">
             {missingCard && (
@@ -153,7 +159,7 @@ export function ComboListItem({
             ))}
           </ul>
         </div>
-        {dialogOpen && (
+        {dialog.open && (
           <ComboDialog
             combo={combo}
             title={
@@ -168,7 +174,8 @@ export function ComboListItem({
             }
             cards={cardStackCards}
             templates={dialogTemplates}
-            onClose={() => setDialogOpen(false)}
+            onClose={dialog.closeDialog}
+            nav={dialog.nav}
           />
         )}
       </td>

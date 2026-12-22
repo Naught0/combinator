@@ -7,6 +7,7 @@ import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useShowImages } from "./ListControls";
 import { Layout } from "./LayoutSelect";
 import { ComboTable } from "./ComboTable";
+import { ComboNavProvider } from "./ComboDialog";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
 import { TemplatePiecesChip, TemplateSlot } from "./TemplateSlot";
 
@@ -89,21 +90,23 @@ export function CollapsibleGroup({
         {expanded &&
           (layout === Layout.GRID ? (
             <div className="flex flex-col gap-2 bg-zinc-900 px-3 py-4">
-              <MasonryLayout
-                items={combos.map((c) => (
-                  <Combo
-                    cards={cards}
-                    key={c.id}
-                    combo={c}
-                    showImages={showImages}
-                    initialExpanded={expandAll}
-                    missingCard={cardName}
-                    missingIsTemplate={isTemplate}
-                    missingSlot={missingSlots?.get(c.id)}
-                    className="rounded-lg"
-                  />
-                ))}
-              />
+              <ComboNavProvider combos={combos}>
+                <MasonryLayout
+                  items={combos.map((c) => (
+                    <Combo
+                      cards={cards}
+                      key={c.id}
+                      combo={c}
+                      showImages={showImages}
+                      initialExpanded={expandAll}
+                      missingCard={cardName}
+                      missingIsTemplate={isTemplate}
+                      missingSlot={missingSlots?.get(c.id)}
+                      className="rounded-lg"
+                    />
+                  ))}
+                />
+              </ComboNavProvider>
             </div>
           ) : (
             <ComboTable

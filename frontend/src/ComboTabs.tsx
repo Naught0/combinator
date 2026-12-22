@@ -15,7 +15,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
-import { ListControls, showIllegalAtom } from "./ListControls";
+import { ListControls } from "./ListControls";
+import { showIllegalAtom } from "./hooks/useListControls";
 import { useAtom } from "jotai";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
 import { Button } from "./components/ui/button";

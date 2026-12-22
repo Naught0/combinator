@@ -4,7 +4,7 @@ import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
 import { MasonryLayout } from "./MasonryLayout";
-import { useExpandAll, useShowImages } from "./ListControls";
+import { useExpandAll, useShowImages } from "./hooks/useListControls";
 import { Layout } from "./layout";
 import { ComboTable } from "./ComboTable";
 import { ComboNavProvider } from "./ComboDialog";

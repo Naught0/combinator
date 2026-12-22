@@ -5,7 +5,7 @@ import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
 import { TemplateSlot } from "./TemplateSlot";
 import { templateLabel } from "./templates";
-import { useShowListImages } from "./ListControls";
+import { useShowListImages } from "./hooks/useListControls";
 import { ComboTitle } from "./Combo";
 import { useComboPieces } from "./hooks/useComboPieces";
 import { ComboDialog, ComboNavProvider, MaximizeIcon } from "./ComboDialog";

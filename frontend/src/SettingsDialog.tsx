@@ -13,7 +13,7 @@ import {
   showIllegalAtom,
   showImagesAtom,
   showListImagesAtom,
-} from "./ListControls";
+} from "./hooks/useListControls";
 import { alwaysExpandStepsAtom } from "./hooks/useStepsExpanded";
 import {
   deckUrlHistoryAtom,

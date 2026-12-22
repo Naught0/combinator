@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { CollapsibleGroup } from "./CollapsibleGroup";
-import { useLayout } from "./ListControls";
+import { useLayout } from "./hooks/useListControls";
 import type { MissingGroup } from "./hooks/useComboData";
 
 export function GroupedCombos({

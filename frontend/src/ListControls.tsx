@@ -1,40 +1,14 @@
-import { atomWithStorage } from "jotai/utils";
-import { useAtom } from "jotai";
 import { LayoutSelect } from "./LayoutSelect";
 import { Layout } from "./layout";
+import {
+  useExpandAll,
+  useLayout,
+  useShowImages,
+  useShowListImages,
+} from "./hooks/useListControls";
 import { Switch } from "./components/ui/switch";
 import { Label } from "./components/ui/label";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
-
-export const expandAllAtom = atomWithStorage<boolean>("expandAll", false);
-export const showImagesAtom = atomWithStorage<boolean>("showImages", true);
-/** Card thumbnails in the list layout: off by default, to keep it compact */
-export const showListImagesAtom = atomWithStorage<boolean>(
-  "showListImages",
-  false,
-);
-export const showIllegalAtom = atomWithStorage<boolean>("showIllegal", false);
-export const layoutAtom = atomWithStorage<Layout>("layout", Layout.GRID);
-
-function useExpandAll() {
-  const [expandAll, setExpandAll] = useAtom(expandAllAtom);
-  return { expandAll, setExpandAll };
-}
-
-function useShowImages() {
-  const [showImages, setShowImages] = useAtom(showImagesAtom);
-  return { showImages, setShowImages };
-}
-
-function useShowListImages() {
-  const [showListImages, setShowListImages] = useAtom(showListImagesAtom);
-  return { showListImages, setShowListImages };
-}
-
-function useLayout() {
-  const [layout, setLayout] = useAtom(layoutAtom);
-  return { layout, setLayout };
-}
 
 function ToggleRow({
   id,
@@ -103,5 +77,3 @@ export function ListControls() {
     </>
   );
 }
-
-export { useExpandAll, useShowImages, useShowListImages, useLayout };

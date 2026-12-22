@@ -22,7 +22,7 @@ import { CardStack } from "./CardStack";
 import { TemplateSlot } from "./TemplateSlot";
 import { templateLabel } from "./templates";
 import { cn } from "./lib/utils";
-import { PreviewContainerContext } from "./HoverableCard";
+import { PreviewContainerContext } from "./hooks/useCardPreview";
 
 // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
 const splitSentences = (text?: string | null) =>

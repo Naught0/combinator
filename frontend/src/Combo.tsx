@@ -1,6 +1,6 @@
 import * as button from "./components/ui/button";
 import { CardStack } from "./CardStack";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import {
   faCaretDown,
   faCaretRight,
@@ -8,10 +8,10 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
-import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
 import { TemplateSlot } from "./TemplateSlot";
 import { filledTemplates, templateLabel } from "./templates";
+import { useComboPieces } from "./hooks/useComboPieces";
 import { ComboDialog, ComboSteps, OpenComboButton } from "./ComboDialog";
 import { useComboDialog } from "./hooks/useComboDialog";
 
@@ -45,60 +45,6 @@ function ComboCardHeading({
   ) : (
     <p className={className}>{card.name}</p>
   );
-}
-
-/** A combo's pieces: the deck cards it uses, those plus the card being
- * added (for images), and the template slots still to fill. The dialog shows
- * the whole combo, so a template being added is one of its pieces there. */
-export function useComboPieces({
-  combo,
-  cards,
-  missingCard,
-  missingIsTemplate = false,
-  missingSlot,
-}: {
-  combo: AlmostIncluded;
-  cards: DeckCard[];
-  missingCard?: string;
-  missingIsTemplate?: boolean;
-  missingSlot?: number;
-}) {
-  const deckCards = useMemo(
-    () =>
-      combo.uses
-        .map((comboCard) => cards.find((c) => c.name === comboCard.card?.name))
-        .filter((c): c is DeckCard => !!c),
-    [combo.uses, cards],
-  );
-
-  const cardStackCards = useMemo(
-    () =>
-      [
-        missingCard && !missingIsTemplate
-          ? {
-              id: "missing-card",
-              image: cardNameToImageSrc(missingCard),
-              name: missingCard ?? "",
-              oracle_text: "",
-              type: "",
-            }
-          : null,
-        ...deckCards,
-      ].filter((c): c is DeckCard => !!c),
-    [missingCard, missingIsTemplate, deckCards],
-  );
-
-  const templates = useMemo(
-    () => filledTemplates(combo, missingSlot),
-    [combo, missingSlot],
-  );
-
-  const dialogTemplates = useMemo(
-    () => (missingIsTemplate ? filledTemplates(combo) : templates),
-    [combo, missingIsTemplate, templates],
-  );
-
-  return { deckCards, cardStackCards, templates, dialogTemplates };
 }
 
 /** Card names joined with plus signs, shared by the combo card and the

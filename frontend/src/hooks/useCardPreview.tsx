@@ -18,6 +18,23 @@ const HIDE_DELAY = 100;
  * render inside it; it provides itself here. */
 export const PreviewContainerContext = createContext<HTMLElement | null>(null);
 
+/** The open preview itself. It alone reads the preview size: if every
+ * trigger read it, each tick of the settings slider would re-render every
+ * card name on the page. */
+function PreviewImage({
+  style,
+  ...props
+}: Omit<React.ComponentProps<"img">, "className">) {
+  const { cardPreviewSize } = useCardPreviewSize();
+  return (
+    <img
+      {...props}
+      className="z-30 w-full rounded-2xl shadow-lg shadow-black"
+      style={{ ...style, maxWidth: cardPreviewSize }}
+    />
+  );
+}
+
 /** A card preview at the configured size, shown while a mouse hovers the
  * trigger, or toggled by clicking or tapping it. Spread triggerProps on the
  * trigger and render preview anywhere. */
@@ -29,7 +46,6 @@ export function useCardPreview({
   image?: string;
 }) {
   const cardImage = image ?? cardNameToImageSrc(cardName);
-  const { cardPreviewSize } = useCardPreviewSize();
   const container = useContext(PreviewContainerContext);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -89,12 +105,11 @@ export function useCardPreview({
   const preview =
     open &&
     createPortal(
-      <img
+      <PreviewImage
         ref={refs.setFloating}
         src={cardImage}
         alt={cardName}
-        className="z-30 w-full rounded-2xl shadow-lg shadow-black"
-        style={{ ...floatingStyles, maxWidth: cardPreviewSize }}
+        style={floatingStyles}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
       />,

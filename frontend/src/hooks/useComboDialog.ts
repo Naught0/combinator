@@ -1,11 +1,39 @@
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
-/** Which combo of a list has its dialog open, so the dialog can step to the
- * previous or next combo in that list */
+/** Holds which combo's dialog is open. A store rather than context state, so
+ * opening one or stepping to the next re-renders only the two combos whose
+ * open flag changes, not every combo in the list. */
+export function createOpenComboStore() {
+  let openId: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => openId,
+    set: (id: string | null) => {
+      if (id === openId) return;
+      openId = id;
+      listeners.forEach((l) => l());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+type OpenComboStore = ReturnType<typeof createOpenComboStore>;
+
+/** A list's combo ids in order, and which one has its dialog open, so the
+ * dialog can step to the previous or next combo in that list */
 export const ComboNavContext = createContext<{
   ids: string[];
-  openId: string | null;
-  setOpenId: (id: string | null) => void;
+  store: OpenComboStore;
 } | null>(null);
 
 export type ComboNav = {
@@ -15,12 +43,18 @@ export type ComboNav = {
   onNext?: () => void;
 };
 
+const noSubscribe = () => () => {};
+
 /** Whether this combo's dialog is open, and how to open, close and leave it
  * for its neighbours. Outside a ComboNavProvider it's a plain open flag with
  * no neighbours. */
 export function useComboDialog(id: string) {
   const ctx = useContext(ComboNavContext);
   const [localOpen, setLocalOpen] = useState(false);
+  const storeOpen = useSyncExternalStore(
+    ctx?.store.subscribe ?? noSubscribe,
+    () => ctx?.store.get() === id,
+  );
   if (!ctx)
     return {
       open: localOpen,
@@ -28,21 +62,21 @@ export function useComboDialog(id: string) {
       closeDialog: () => setLocalOpen(false),
       nav: undefined,
     };
-  const { ids, openId, setOpenId } = ctx;
+  const { ids, store } = ctx;
   const index = ids.indexOf(id);
   const nav: ComboNav = {
     index,
     total: ids.length,
-    onPrev: index > 0 ? () => setOpenId(ids[index - 1]) : undefined,
+    onPrev: index > 0 ? () => store.set(ids[index - 1]) : undefined,
     onNext:
       index >= 0 && index < ids.length - 1
-        ? () => setOpenId(ids[index + 1])
+        ? () => store.set(ids[index + 1])
         : undefined,
   };
   return {
-    open: openId === id,
-    openDialog: () => setOpenId(id),
-    closeDialog: () => setOpenId(null),
+    open: storeOpen,
+    openDialog: () => store.set(id),
+    closeDialog: () => store.set(null),
     nav: ids.length > 1 && index >= 0 ? nav : undefined,
   };
 }

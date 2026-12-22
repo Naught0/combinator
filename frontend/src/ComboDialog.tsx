@@ -21,7 +21,11 @@ import { TemplateSlot } from "./TemplateSlot";
 import { templateLabel } from "./templates";
 import { cn } from "./lib/utils";
 import { PreviewContainerContext } from "./hooks/useCardPreview";
-import { ComboNavContext, type ComboNav } from "./hooks/useComboDialog";
+import {
+  ComboNavContext,
+  createOpenComboStore,
+  type ComboNav,
+} from "./hooks/useComboDialog";
 
 // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
 const splitSentences = (text?: string | null) =>
@@ -135,9 +139,9 @@ export function ComboNavProvider({
   combos: AlmostIncluded[];
   children: ReactNode;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [store] = useState(createOpenComboStore);
   const ids = useMemo(() => combos.map((c) => c.id), [combos]);
-  const value = useMemo(() => ({ ids, openId, setOpenId }), [ids, openId]);
+  const value = useMemo(() => ({ ids, store }), [ids, store]);
   return (
     <ComboNavContext.Provider value={value}>
       {children}

@@ -11,6 +11,7 @@ import {
 } from "@/services";
 import { getLoginUrl } from "@/services/auth";
 import { queryKeys } from "@/services/queryKeys";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
 const POLL_MS = 3000;
@@ -148,66 +149,20 @@ export function IndexBanner({
   const lockedUntil = locked ? formatTime(status.locked_until!) : null;
   const firstTime = status.status === "none";
 
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
-      <div className="flex flex-col gap-0.5">
-        {firstTime ? (
-          <>
-            <p className="font-medium">
-              Do you want to import and scan your Moxfield decks?
-            </p>
-            <p className="text-zinc-400">
-              {capped
-                ? `Sorting only considers ${considered} of ${totalAvailable} decks right now. `
-                : pending > 0
-                  ? `${pending} of your decks haven't been scanned yet. `
-                  : ""}
-              Combos have to be calculated for every deck, which takes a while.
-              We go slowly to be respectful of the sites we get this data from:{" "}
-              <ExternalLink href="https://moxfield.com">Moxfield</ExternalLink>,{" "}
-              <ExternalLink href="https://scryfall.com">Scryfall</ExternalLink>{" "}
-              and{" "}
-              <ExternalLink href="https://commanderspellbook.com">
-                Commander Spellbook
-              </ExternalLink>
-              .
-            </p>
-          </>
-        ) : (
-          <>
-            {capped && (
-              <p>
-                Sorting only considers {considered} of {totalAvailable} decks.
-              </p>
-            )}
-            {pending > 0 && (
-              <p>
-                {pending} deck{pending === 1 ? " is" : "s are"} new or changed
-                since the last index.
-              </p>
-            )}
-            <p className="text-zinc-400">
-              {running
-                ? `Indexing ${status.done} / ${status.total} decks. This takes a while.`
-                : lockedUntil
-                  ? `Indexed recently. You can re-index after ${lockedUntil}.`
-                  : "Re-index to pick up the latest changes."}
-            </p>
-          </>
-        )}
-      </div>
+  const buttonClass = cn(!firstTime && "h-6 rounded px-2 text-xs");
+  const actions = (
+    <>
       {me ? (
-        running ? (
-          <Button size="sm" disabled>
-            Indexing…
-          </Button>
-        ) : (
+        !running && (
           <div className="flex flex-wrap gap-2">
             {(["commander", "all"] as const).map((scope) => (
               <Button
                 key={scope}
                 size="sm"
-                variant={scope === "all" ? "secondary" : "primary"}
+                variant={
+                  scope === "all" || !firstTime ? "secondary" : "primary"
+                }
+                className={buttonClass}
                 disabled={start.isPending || checking || locked}
                 onClick={() => start.mutate(scope)}
                 title={
@@ -223,10 +178,57 @@ export function IndexBanner({
           </div>
         )
       ) : (
-        <Button size="sm" onClick={() => window.location.assign(getLoginUrl())}>
+        <Button
+          size="sm"
+          variant={firstTime ? undefined : "secondary"}
+          className={buttonClass}
+          onClick={() => window.location.assign(getLoginUrl())}
+        >
           Log in to scan all decks
         </Button>
       )}
+    </>
+  );
+
+  if (!firstTime)
+    return (
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-400">
+        <p>
+          {capped &&
+            `Sorting only considers ${considered} of ${totalAvailable} decks. `}
+          {pending > 0 &&
+            `${pending} deck${pending === 1 ? " is" : "s are"} new or changed since the last index. `}
+          {running
+            ? `Indexing ${status.done} / ${status.total} decks. This takes a while.`
+            : lockedUntil && `You can re-index after ${lockedUntil}.`}
+        </p>
+        {actions}
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-col gap-0.5">
+        <p className="font-medium">
+          Do you want to import and scan your Moxfield decks?
+        </p>
+        <p className="text-zinc-400">
+          {capped
+            ? `Sorting only considers ${considered} of ${totalAvailable} decks right now. `
+            : pending > 0
+              ? `${pending} of your decks haven't been scanned yet. `
+              : ""}
+          Combos have to be calculated for every deck, which takes a while. We
+          go slowly to be respectful of the sites we get this data from:{" "}
+          <ExternalLink href="https://moxfield.com">Moxfield</ExternalLink>,{" "}
+          <ExternalLink href="https://scryfall.com">Scryfall</ExternalLink> and{" "}
+          <ExternalLink href="https://commanderspellbook.com">
+            Commander Spellbook
+          </ExternalLink>
+          .
+        </p>
+      </div>
+      {actions}
     </div>
   );
 }

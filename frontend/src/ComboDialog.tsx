@@ -328,8 +328,10 @@ export function ComboDialog({
                 </div>
               )}
             </div>
-            {/* lg and up: a fan beside the steps that stays put as they scroll */}
-            <div className="sticky top-28 hidden h-fit p-4 lg:block">
+{/* lg and up: a fan beside the steps that stays put as they scroll.
+              Sticky makes it its own stacking context, so a hovered card's
+              z-index can't beat the header's: lift the whole fan instead */}
+            <div className="sticky top-28 hidden h-fit p-4 hover:z-30 lg:block">
               <CardFan cards={cards} templates={templates} />
             </div>
             <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">

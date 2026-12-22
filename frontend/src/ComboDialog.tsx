@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -188,8 +189,12 @@ function fanRows<T>(items: T[]): T[][] {
   return rows;
 }
 
+const FAN_ZOOM = 1.35;
+
 /** The combo's pieces as overlapping, tilted rows like the combo card's
- * stack, sized to fit the column; a hovered piece rises and zooms in place */
+ * stack, sized to fit the column. A hovered (or tapped) piece zooms in a
+ * fixed copy portaled into the dialog, so it shows over everything and no
+ * scrolling or clipping ancestor can cut it off. */
 function CardFan({
   cards,
   templates,
@@ -197,6 +202,55 @@ function CardFan({
   cards: DeckCard[];
   templates: { template: Template; quantity: number }[];
 }) {
+  const container = useContext(PreviewContainerContext);
+  const [raised, setRaised] = useState<{
+    key: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
+  const fanRef = useRef<HTMLDivElement>(null);
+  const lastPointer = useRef("");
+  // Grows the copy from the card's size as it appears
+  const growIn = useCallback((el: HTMLDivElement | null) => {
+    el?.animate(
+      [{ transform: "scale(1)" }, { transform: `scale(${FAN_ZOOM})` }],
+      { duration: 150, easing: "ease-out" },
+    );
+  }, []);
+
+  const raise = (key: string, el: HTMLElement) => {
+    // The rect's center survives the tilt; its size doesn't, so take the
+    // untransformed size from the element
+    const rect = el.getBoundingClientRect();
+    setRaised({
+      key,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      w: el.offsetWidth,
+      h: el.offsetHeight,
+    });
+  };
+
+  // The copy is placed once, so drop it when anything scrolls, and when a
+  // tap lands outside the fan
+  useEffect(() => {
+    if (!raised) return;
+    const lower = () => setRaised(null);
+    const onPointerDown = (e: PointerEvent) => {
+      if (!fanRef.current?.contains(e.target as Node)) lower();
+    };
+    window.addEventListener("scroll", lower, true);
+    window.addEventListener("resize", lower);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("scroll", lower, true);
+      window.removeEventListener("resize", lower);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [raised]);
+
   const pieces: { key: string; node: ReactNode }[] = [
     ...cards.map((c) => ({
       key: `card-${c.name}`,
@@ -225,8 +279,40 @@ function CardFan({
   const widest = Math.max(...rows.map((r) => r.length));
   const width = 100 / (1 + (widest - 1) * (1 - FAN_OVERLAP));
 
+  const raisedPiece = raised && pieces.find((p) => p.key === raised.key);
+  let zoomed: ReactNode = null;
+  if (raised && raisedPiece) {
+    // Kept on screen: a corner card zooms inward rather than off the edge
+    const { w, h } = raised;
+    const halfW = (w * FAN_ZOOM) / 2 + 8;
+    const halfH = (h * FAN_ZOOM) / 2 + 8;
+    const clamp = (v: number, lo: number, hi: number) =>
+      lo > hi ? (lo + hi) / 2 : Math.min(Math.max(v, lo), hi);
+    const x = clamp(raised.x, halfW, window.innerWidth - halfW);
+    const y = clamp(raised.y, halfH, window.innerHeight - halfH);
+    zoomed = createPortal(
+      <div
+        key={raised.key}
+        ref={growIn}
+        aria-hidden
+        // Clicks and hovers pass through to the card underneath, so leaving
+        // it still lowers the copy
+        className="pointer-events-none fixed z-50 rounded-2xl shadow-2xl shadow-black"
+        style={{
+          left: x - w / 2,
+          top: y - h / 2,
+          width: w,
+          transform: `scale(${FAN_ZOOM})`,
+        }}
+      >
+        {raisedPiece.node}
+      </div>,
+      container ?? document.body,
+    );
+  }
+
   return (
-    <div className="flex select-none flex-col items-center">
+    <div ref={fanRef} className="flex select-none flex-col items-center">
       {rows.map((row, r) => (
         <div
           key={r}
@@ -239,16 +325,33 @@ function CardFan({
             return (
               <div
                 key={piece.key}
-                className="relative z-[--fan-z] shrink-0 translate-y-[--fan-y] rotate-[--fan-tilt] rounded-2xl shadow-lg shadow-black/60 transition-transform duration-200 hover:z-50 hover:translate-y-0 hover:rotate-0 hover:scale-[1.35]"
+                className={cn(
+                  "relative shrink-0 rounded-2xl shadow-lg shadow-black/60",
+                  raised?.key === piece.key && "opacity-0",
+                )}
                 style={{
                   width: `${width}%`,
                   marginLeft: i > 0 ? `${-width * FAN_OVERLAP}%` : undefined,
-                  // An arc: outer cards tilt out and dip a little. Variables, not
-                  // zIndex and transform, which as inline styles would beat the
-                  // hover classes
-                  ["--fan-tilt" as string]: `${offset * FAN_MAX_TILT}deg`,
-                  ["--fan-y" as string]: `${Math.abs(offset) * 4}%`,
-                  ["--fan-z" as string]: 10 + i,
+                  // An arc: outer cards tilt out and dip a little
+                  zIndex: 10 + i,
+                  transform: `translateY(${Math.abs(offset) * 4}%) rotate(${offset * FAN_MAX_TILT}deg)`,
+                }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse")
+                    raise(piece.key, e.currentTarget);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === "mouse")
+                    setRaised((r) => (r?.key === piece.key ? null : r));
+                }}
+                onPointerDown={(e) => {
+                  lastPointer.current = e.pointerType;
+                }}
+                onClick={(e) => {
+                  // Taps toggle; a mouse raises it on hover alone
+                  if (lastPointer.current === "mouse") return;
+                  if (raised?.key === piece.key) setRaised(null);
+                  else raise(piece.key, e.currentTarget);
                 }}
               >
                 {piece.node}
@@ -257,6 +360,7 @@ function CardFan({
           })}
         </div>
       ))}
+      {zoomed}
     </div>
   );
 }
@@ -399,7 +503,9 @@ export function ComboDialog({
           <div className="grid gap-5 p-4 sm:gap-8 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             {/* Below lg: the same fanned stack as the combo card (tap or hover
               to raise a card), with template pieces as chips under it */}
-            <div className="flex flex-col items-center gap-3 py-2 lg:hidden">
+            {/* z-0 keeps the stack under the header and footer; a hovered or
+              tapped card (taps leave :hover set) lifts it over both */}
+            <div className="relative z-0 flex flex-col items-center gap-3 py-2 hover:z-30 lg:hidden">
               <CardStack cards={cards} />
               {templates.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-zinc-400">
@@ -414,10 +520,10 @@ export function ComboDialog({
                 </div>
               )}
             </div>
-            {/* lg and up: a fan beside the steps that stays put as they scroll.
-              Sticky makes it its own stacking context, so a hovered card's
-              z-index can't beat the header's: lift the whole fan instead */}
-            <div className="sticky top-28 hidden h-fit p-4 hover:z-30 lg:block">
+            {/* lg and up: a fan beside the steps, scrolling with them. z-0 keeps
+              the cards' z-indexes inside it, under the header and footer; the
+              zoomed card is portaled above everything */}
+            <div className="relative z-0 hidden h-fit p-4 lg:block">
               <CardFan cards={cards} templates={templates} />
             </div>
             <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
@@ -427,7 +533,7 @@ export function ComboDialog({
           {/* Pinned to the bottom; wraps, but caps at about three rows of chips
             on phones (two from sm up) and scrolls past that, so it stays out
             of the way of the steps */}
-          <footer className="sticky bottom-0 flex items-start gap-3 border-t border-zinc-800 bg-zinc-900 px-4 py-2.5 sm:px-6">
+          <footer className="sticky bottom-0 z-20 flex items-start gap-3 border-t border-zinc-800 bg-zinc-900 px-4 py-2.5 sm:px-6">
             <h3 className="shrink-0 pt-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500 sm:text-xs">
               Results
             </h3>

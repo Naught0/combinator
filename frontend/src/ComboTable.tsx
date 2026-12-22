@@ -3,7 +3,8 @@ import { HoverableCard } from "./HoverableCard";
 import { replaceManaSymbols } from "./manaFontMap";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
-import { TemplateSlot, templateLabel } from "./TemplateSlot";
+import { TemplateSlot } from "./TemplateSlot";
+import { templateLabel } from "./templates";
 import { useShowListImages } from "./ListControls";
 import { ComboTitle, useComboPieces } from "./Combo";
 import {

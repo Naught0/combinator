@@ -10,7 +10,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
 import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
-import { filledTemplates, TemplateSlot, templateLabel } from "./TemplateSlot";
+import { TemplateSlot } from "./TemplateSlot";
+import { filledTemplates, templateLabel } from "./templates";
 import {
   ComboDialog,
   ComboSteps,

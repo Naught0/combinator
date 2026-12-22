@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "./components/ui/tooltip";
 import { manaSymbolsToText, replaceManaSymbols } from "./manaFontMap";
+import { filledTemplates, templateLabel } from "./templates";
 
 /** A Commander Spellbook template slot ("Haste Enabler"): any card that fits
  * the description, not a real card, so it gets no card preview. */
@@ -20,7 +21,7 @@ export function TemplateSlot({
     <span
       title="Any card that fits this description"
       className={cn(
-        "inline-flex items-center rounded-md border border-dashed py-0.5 border-zinc-500 px-1.5 italic text-zinc-200",
+        "inline-flex items-center rounded-md border border-dashed border-zinc-500 px-1.5 py-0.5 italic text-zinc-200",
         className,
       )}
     >
@@ -29,29 +30,6 @@ export function TemplateSlot({
     </span>
   );
 }
-
-/** The template slots the deck already fills: every template the combo
- * requires, less the one slot the missing card fills. */
-export function filledTemplates(
-  combo: AlmostIncluded,
-  missingSlot?: number,
-): { template: Template; quantity: number }[] {
-  return combo.requires
-    .filter((r): r is Require & { template: Template } => !!r.template)
-    .map((r) => ({
-      template: r.template,
-      quantity: r.quantity - (r.template.id === missingSlot ? 1 : 0),
-    }))
-    .filter((r) => r.quantity > 0);
-}
-
-export const templateLabel = ({
-  template,
-  quantity,
-}: {
-  template: Template;
-  quantity: number;
-}) => (quantity > 1 ? `${quantity}× ${template.name}` : template.name);
 
 /** "+N" chip for the template pieces a group's combos also need, listed on
  * hover, or on tap where there's no hover. */

@@ -19,7 +19,8 @@ import {
 import { CardImage } from "./CardImage";
 import { replaceManaSymbols } from "./manaFontMap";
 import { CardStack } from "./CardStack";
-import { TemplateSlot, templateLabel } from "./TemplateSlot";
+import { TemplateSlot } from "./TemplateSlot";
+import { templateLabel } from "./templates";
 import { cn } from "./lib/utils";
 import { PreviewContainerContext } from "./HoverableCard";
 

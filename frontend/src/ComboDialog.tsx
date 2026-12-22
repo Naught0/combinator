@@ -372,69 +372,71 @@ export function ComboDialog({
       <PreviewContainerContext.Provider value={dialogEl}>
         <div className="max-h-[90dvh] overflow-y-auto overscroll-contain">
           <header className="sticky top-0 z-20 flex flex-col border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6 sm:py-4">
+            {/* The title shares its row with nothing but the close button, so
+              it keeps its size and wraps only on its own words */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-col items-start gap-1">
-                <div
-                  id={titleId}
-                  className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
-                >
-                  {title}
-                </div>
-                {/* Under the title so it never fights it for room */}
-                <a
-                  href={`https://commanderspellbook.com/combo/${combo.id}/`}
-                  target="_blank"
-                  rel="noreferrer"
-                  // Inline, so the icons wrap with the words like characters
-                  className="-ml-1.5 inline rounded-md px-1.5 py-1 text-xs leading-relaxed text-zinc-400 no-underline [box-decoration-break:clone] hover:bg-zinc-800 hover:text-zinc-100 hover:no-underline"
-                >
-                  <span className="whitespace-nowrap">
-                    <img
-                      src="/commanderspellbook-icon.ico"
-                      alt=""
-                      width={16}
-                      height={16}
-                      className="mr-1.5 inline size-3.5 align-[-0.2em]"
-                    />
-                    View
-                  </span>{" "}
-                  on Commander{" "}
-                  <span className="whitespace-nowrap">
-                    Spellbook
-                    <FontAwesomeIcon
-                      icon={faArrowUpRightFromSquare}
-                      className="ml-1.5 text-[10px]"
-                    />
+              <div
+                id={titleId}
+                className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+              >
+                {title}
+              </div>
+              <button
+                aria-label="Close combo"
+                className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
+                onClick={onClose}
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </div>
+            {/* The link and, at the far end, the previous / next arrows: short
+              enough to share a row on a phone */}
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <a
+                href={`https://commanderspellbook.com/combo/${combo.id}/`}
+                target="_blank"
+                rel="noreferrer"
+                // Inline, so the icons wrap with the words like characters
+                className="-ml-1.5 inline min-w-0 rounded-md px-1.5 py-1 text-xs leading-relaxed text-zinc-400 no-underline [box-decoration-break:clone] hover:bg-zinc-800 hover:text-zinc-100 hover:no-underline"
+              >
+                <img
+                  src="/commanderspellbook-icon.ico"
+                  alt=""
+                  width={16}
+                  height={16}
+                  className="mr-1.5 inline size-3.5 align-[-0.2em]"
+                />
+                {/* Just the site's name on phones, so it fits beside the
+                  arrows on one line */}
+                <span className="hidden sm:inline">View on </span>
+                Commander{" "}
+                <span className="whitespace-nowrap">
+                  Spellbook
+                  <FontAwesomeIcon
+                    icon={faArrowUpRightFromSquare}
+                    className="ml-1.5 text-[10px]"
+                  />
+                </span>
+              </a>
+              {nav && (
+                <div className="-mr-1 flex shrink-0 items-center">
+                  <NavButton
+                    label="Previous combo"
+                    icon={faChevronLeft}
+                    onClick={nav.onPrev}
+                  />
+                  <span className="min-w-[2.75rem] text-center text-[11px] tabular-nums text-zinc-400 sm:min-w-[3.5rem] sm:text-xs">
+                    {nav.index + 1}
+                    <span className="text-zinc-600"> / </span>
+                    {nav.total}
                   </span>
-                </a>
-              </div>
-              <div className="-mr-1 flex shrink-0 items-center gap-0.5">
-                {nav && (
-                  <>
-                    <NavButton
-                      label="Previous combo"
-                      icon={faChevronLeft}
-                      onClick={nav.onPrev}
-                    />
-                    <span className="min-w-[3.5rem] text-center text-xs tabular-nums text-zinc-400">
-                      {nav.index + 1} of {nav.total}
-                    </span>
-                    <NavButton
-                      label="Next combo"
-                      icon={faChevronRight}
-                      onClick={nav.onNext}
-                    />
-                    <span aria-hidden className="mx-1 h-5 w-px bg-zinc-700" />
-                  </>
-                )}
-                <button
-                  aria-label="Close combo"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
-                  onClick={onClose}
-                >
-                  <FontAwesomeIcon icon={faXmark} />
-                </button>
-              </div>
+                  <NavButton
+                    label="Next combo"
+                    icon={faChevronRight}
+                    onClick={nav.onNext}
+                  />
+                </div>
+              )}
             </div>
           </header>
           <div className="grid gap-5 p-4 sm:gap-8 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

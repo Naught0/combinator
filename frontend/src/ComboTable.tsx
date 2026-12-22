@@ -7,12 +7,8 @@ import { TemplateSlot } from "./TemplateSlot";
 import { templateLabel } from "./templates";
 import { useShowListImages } from "./ListControls";
 import { ComboTitle, useComboPieces } from "./Combo";
-import {
-  ComboDialog,
-  ComboNavProvider,
-  MaximizeIcon,
-  useComboDialog,
-} from "./ComboDialog";
+import { ComboDialog, ComboNavProvider, MaximizeIcon } from "./ComboDialog";
+import { useComboDialog } from "./hooks/useComboDialog";
 import { FindableCardName } from "./CardImage";
 
 export function ComboTable({

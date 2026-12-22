@@ -12,12 +12,8 @@ import { cardNameToImageSrc } from "./services/scryfall";
 import { cn } from "./lib/utils";
 import { TemplateSlot } from "./TemplateSlot";
 import { filledTemplates, templateLabel } from "./templates";
-import {
-  ComboDialog,
-  ComboSteps,
-  OpenComboButton,
-  useComboDialog,
-} from "./ComboDialog";
+import { ComboDialog, ComboSteps, OpenComboButton } from "./ComboDialog";
+import { useComboDialog } from "./hooks/useComboDialog";
 
 interface props {
   combo: AlmostIncluded;

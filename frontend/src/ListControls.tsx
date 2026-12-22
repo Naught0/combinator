@@ -1,6 +1,7 @@
 import { atomWithStorage } from "jotai/utils";
 import { useAtom } from "jotai";
-import { Layout, LayoutSelect } from "./LayoutSelect";
+import { LayoutSelect } from "./LayoutSelect";
+import { Layout } from "./layout";
 import { Switch } from "./components/ui/switch";
 import { Label } from "./components/ui/label";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";

@@ -1,11 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { SegmentedControl } from "./components/ui/segmented-control";
 import { faBorderAll, faList } from "@fortawesome/free-solid-svg-icons";
-
-export enum Layout {
-  GRID = "grid",
-  LIST = "list",
-}
+import { Layout } from "./layout";
 
 export function LayoutSelect({
   layout,

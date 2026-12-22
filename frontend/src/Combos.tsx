@@ -1,5 +1,5 @@
 import { Combo } from "./Combo";
-import { Layout } from "./LayoutSelect";
+import { Layout } from "./layout";
 import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useLayout, useShowImages } from "./ListControls";
 import { Hyperlink } from "./Hyperlink";

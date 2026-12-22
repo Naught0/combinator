@@ -5,7 +5,7 @@ import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
 import { MasonryLayout } from "./MasonryLayout";
 import { useExpandAll, useShowImages } from "./ListControls";
-import { Layout } from "./LayoutSelect";
+import { Layout } from "./layout";
 import { ComboTable } from "./ComboTable";
 import { ComboNavProvider } from "./ComboDialog";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";

@@ -5,7 +5,8 @@ import { faGear, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Label } from "./components/ui/label";
 import { Slider } from "./components/ui/slider";
 import { Switch } from "./components/ui/switch";
-import { Layout, LayoutSelect } from "./LayoutSelect";
+import { LayoutSelect } from "./LayoutSelect";
+import { Layout } from "./layout";
 import {
   expandAllAtom,
   layoutAtom,

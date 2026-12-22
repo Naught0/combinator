@@ -1,7 +1,7 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   // Must match the Worker's name in the Cloudflare dashboard
-  "name": "combinator",
+  "name": "combinator-staging",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

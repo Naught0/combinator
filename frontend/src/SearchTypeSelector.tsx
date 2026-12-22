@@ -3,12 +3,8 @@ import { SegmentedControl } from "./components/ui/segmented-control";
 import { MoxfieldLogo } from "./components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink, faList } from "@fortawesome/free-solid-svg-icons";
+import { SearchType } from "./searchType";
 
-export enum SearchType {
-  DECK = "DECK",
-  PASTE = "PASTE",
-  MOXFIELD_USER = "MOXFIELD_USER",
-}
 interface Props {
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;

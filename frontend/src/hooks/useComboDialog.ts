@@ -64,14 +64,13 @@ export function useComboDialog(id: string) {
     };
   const { ids, store } = ctx;
   const index = ids.indexOf(id);
+  const total = ids.length;
+  // Wraps around: previous from the first goes to the last, and back
   const nav: ComboNav = {
     index,
-    total: ids.length,
-    onPrev: index > 0 ? () => store.set(ids[index - 1]) : undefined,
-    onNext:
-      index >= 0 && index < ids.length - 1
-        ? () => store.set(ids[index + 1])
-        : undefined,
+    total,
+    onPrev: () => store.set(ids[(index - 1 + total) % total]),
+    onNext: () => store.set(ids[(index + 1) % total]),
   };
   return {
     open: storeOpen,

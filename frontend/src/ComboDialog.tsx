@@ -324,10 +324,10 @@ export function ComboDialog({
         // it and owns the scrollbar, so dragging the scrollbar can't close it
         if (pressedBackdrop.current && e.target === ref.current) onClose();
       }}
-      className="m-auto w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl shadow-black ring-1 ring-black backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+      className="mx-auto mb-auto mt-3 w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl shadow-black ring-1 ring-black backdrop:bg-black/80 backdrop:backdrop-blur-sm sm:mt-6 lg:mt-12"
     >
       <PreviewContainerContext.Provider value={dialogEl}>
-        <div className="max-h-[90dvh] overflow-y-auto overscroll-contain">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain sm:max-h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-6rem)]">
           <header className="sticky top-0 z-20 flex flex-col border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6 sm:py-4">
             {/* The title shares its row with nothing but the close button, so
               it keeps its size and wraps only on its own words */}

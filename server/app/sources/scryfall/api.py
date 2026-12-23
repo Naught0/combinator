@@ -6,7 +6,7 @@ import requests
 
 from app.const import ACCEPT, USER_AGENT
 from app.logs import logger
-from app.util import chunk_array
+from app.util import chunk_array, front_name
 
 
 @backoff.on_exception(
@@ -42,18 +42,22 @@ def scryfall_request(card_names: list[str]) -> list[dict]:
 
     data = resp.json()["data"]
     for card in data:
-        if "oracle_text" not in card:
-            logger.warning(f"Missing oracle_text for card: {card}")
-        if "image_uris" not in card:
-            logger.warning(f"Missing image_uris for card: {card}")
+        # Two-sided cards keep their images and rules text on each face
+        faces = card.get("card_faces") or [{}]
+        images = card.get("image_uris") or faces[0].get("image_uris")
+        if not images:
+            logger.warning(f"Missing image_uris for card: {card['name']}")
             continue
+        text = card.get("oracle_text")
+        if text is None:
+            text = "\n//\n".join(f.get("oracle_text", "") for f in faces)
 
         ret.append(
             {
                 "name": card["name"],
-                "image": card["image_uris"]["normal"],
+                "image": images["normal"],
                 "id": card["id"],
-                "oracle_text": card["oracle_text"] if "oracle_text" in card else "",
+                "oracle_text": text,
                 "type": card.get("type_line", ""),
                 "game_changer": bool(card.get("game_changer", False)),
             }
@@ -70,10 +74,13 @@ def get_scryfall_cards(
         str | bool,
     ]
 ]:
+    # Scryfall only finds two-part cards ("Fire // Ice") by their first half; the
+    # full name it answers with is the one Commander Spellbook uses.
+    fronts = list(dict.fromkeys(f for n in card_names if (f := front_name(n))))
+    cards = {}
     # Respect scryfall API
-    card_chunks = chunk_array(card_names, 75)
-    ret = []
-    for chunk in card_chunks:
-        ret.extend(scryfall_request(chunk))
+    for chunk in chunk_array(fronts, 75):
+        for card in scryfall_request(chunk):
+            cards.setdefault(card["name"], card)
 
-    return ret
+    return list(cards.values())

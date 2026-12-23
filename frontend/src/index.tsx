@@ -33,6 +33,13 @@ const Account = lazy(() =>
   import("./routes/Account").then((m) => ({ default: m.Account })),
 );
 
+const MyDecks = lazy(() =>
+  import("./routes/MyDecks").then((m) => ({ default: m.MyDecks })),
+);
+const SavedDeck = lazy(() =>
+  import("./routes/SavedDeck").then((m) => ({ default: m.SavedDeck })),
+);
+
 // Saved answers show at once on the next visit; anything older than this
 // is refetched in the background while the saved copy stays on screen
 const STALE_TIME_MS = 5 * 60 * 1000;
@@ -72,6 +79,8 @@ if (elem) {
               />
               <Route path="/deck/:source/:deckId" element={<DeckCombos />} />
               <Route path="/account" element={<Account />} />
+              <Route path="/my-decks" element={<MyDecks />} />
+              <Route path="/my-decks/:id" element={<SavedDeck />} />
               <Route path="/paste/:deckId" element={<PasteCombos />} />
               <Route path="/deck/*" element={<RedirectDeck />} />
               <Route path="*" element={<Error />} />

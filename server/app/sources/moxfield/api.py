@@ -42,8 +42,9 @@ def deck_from_moxfield(deck_id: str, resp: dict) -> Deck:
         # Every commander (so partners and backgrounds count), companions and
         # signature spells, plus the main deck. A single-commander deck has the
         # same card set as before, so its hash and stored combos stay valid.
+        # Kept in this order: a saved deck's tile shows the first one's art.
         cards=list(
-            set(
+            dict.fromkeys(
                 [
                     *([main["name"]] if main.get("name") else []),
                     *_board_names(resp, "commanders"),

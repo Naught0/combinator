@@ -7,6 +7,13 @@ export const queryKeys = {
     fmt
       ? (["moxfield-index", userName.toLowerCase(), fmt] as const)
       : (["moxfield-index", userName.toLowerCase()] as const),
+  savedDecks: ["saved-decks"] as const,
+  savedDeckLists: ["saved-decks", "list"] as const,
+  savedDeckList: (params: Record<string, string>) =>
+    ["saved-decks", "list", params] as const,
+  savedDeck: (id: string) => ["saved-decks", "deck", id] as const,
+  savedDeckLookup: (source: string, deckId: string) =>
+    ["saved-decks", "lookup", source, deckId] as const,
   myIndex: ["my-index"] as const,
   moxfieldRefresh: (userName: string) =>
     ["moxfield-refresh", userName.toLowerCase()] as const,

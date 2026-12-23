@@ -9,6 +9,7 @@ import { getComboData, getStoredCombos } from "./services";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faEye,
+  faCircleNotch,
   faEyeSlash,
   faMagnifyingGlass,
   faXmark,
@@ -29,7 +30,14 @@ import {
 import { useMemo, useState } from "react";
 import { hashList } from "./util/hash";
 
-export function ComboTabs({ deckData }: { deckData: DeckData }) {
+export function ComboTabs({
+  deckData,
+  loadCombos = getStoredCombos,
+}: {
+  deckData: DeckData;
+  /** Gets the combos kept for a card list, by its hash */
+  loadCombos?: (hash: string) => Promise<Results | null>;
+}) {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "combos";
 
@@ -43,7 +51,11 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     () => hashList(deckData.cards.map((c) => c.name)),
     [deckData.cards],
   );
-  const { data: allCombos, isLoading } = useQuery({
+  const {
+    data: allCombos,
+    isLoading,
+    isPlaceholderData: recounting,
+  } = useQuery<Results>({
     queryKey: [
       "combo-data",
       { source: deckData.source, id: deckData.id, cards: cardsKey },
@@ -51,7 +63,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
     queryFn: async () => {
       if (deckData.hash) {
         try {
-          const stored = await getStoredCombos(deckData.hash);
+          const stored = await loadCombos(deckData.hash);
           if (stored) return stored;
         } catch {
           // fall back to computing combos
@@ -63,6 +75,11 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
       });
       return d;
     },
+    // When the deck's cards change, its old combos stay up until the new ones come
+    placeholderData: (previous, query) =>
+      (query?.queryKey[1] as { id?: string } | undefined)?.id === deckData.id
+        ? previous
+        : undefined,
   });
 
   const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
@@ -157,7 +174,14 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   return (
     <DeckFormatContext.Provider value={format}>
       <div className="flex flex-col gap-3">
-        <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
+          {recounting && (
+            <span role="status" className="text-sm text-zinc-400">
+              <FontAwesomeIcon icon={faCircleNotch} spin /> Updating combos
+            </span>
+          )}
+        </div>
         {(activeTab === "combos" || activeTab === "add-1") && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {activeTab === "add-1" && format && (

@@ -9,7 +9,9 @@ def get_archidekt_deck(deck_id: str) -> Deck:
     data = getDeckById(deck_id)
     author = data.owner.username
     title = data.name
-    cards = set([x.card.oracle_card.name for x in data.cards])
+    # commanders first: a saved deck's tile shows the first legend's art
+    ordered = sorted(data.cards, key=lambda x: "Commander" not in (x.categories or []))
+    cards = dict.fromkeys(x.card.oracle_card.name for x in ordered)
     colors = []
     for card in data.cards:
         colors.extend(card.card.oracle_card.color_identity)

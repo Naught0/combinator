@@ -146,6 +146,33 @@ def _main_m1(d: Database) -> None:
     d.execute("CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)")
 
 
+def _main_m2(d: Database) -> None:
+    # Links have the host's deck id; pasted lists (source 'paste') use their own
+    # id and are the only rows with list_text and cards_json.
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS saved_decks (
+            id TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            source TEXT NOT NULL,
+            deck_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            author TEXT,
+            url TEXT,
+            format TEXT,
+            bracket INTEGER,
+            art TEXT,
+            card_count INTEGER NOT NULL,
+            hash TEXT NOT NULL,
+            card_names TEXT NOT NULL,
+            list_text TEXT,
+            cards_json TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE (user_id, source, deck_id)
+        )"""
+    )
+
+
 def _cache_m1(d: Database) -> None:
     d.execute(
         """CREATE TABLE IF NOT EXISTS deck_meta (
@@ -256,7 +283,7 @@ def _cache_m5(d: Database) -> None:
 
 
 # Append only: a migration that has run on any database must never be edited.
-MAIN_MIGRATIONS = [_main_m1]
+MAIN_MIGRATIONS = [_main_m1, _main_m2]
 CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4, _cache_m5]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)

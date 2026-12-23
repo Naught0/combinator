@@ -1,5 +1,5 @@
 import { sortDirIconMap } from "../util/sort";
-import { deckFilters } from "./deckFilters";
+import { deckFilters, type DeckFilter } from "./deckFilters";
 import { SelectItem } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -48,8 +48,13 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 
 export const UserDeckFilters = ({
   formats,
+  sorts = deckFilters,
+  showLegality = true,
 }: {
-  formats: { value: Format; display: string }[];
+  formats: { value: string; display: string }[];
+  sorts?: DeckFilter[];
+  /** Whether these decks know if they're legal, so illegal ones can be hidden */
+  showLegality?: boolean;
 }) => {
   const [params, setParams] = useSearchParams();
   const { data: me } = useMe();
@@ -98,20 +103,22 @@ export const UserDeckFilters = ({
           ))}
         </SyncSelect>
       </Field>
-      <Field>
-        <FieldLabel>Show illegal</FieldLabel>
-        <SyncSelect
-          className={compact}
-          name={"showIllegal"}
-          defaultValue={defaultFormValues.showIllegal ? "Yes" : "No"}
-        >
-          {["Yes", "No"].map((v) => (
-            <SelectItem key={v} value={v}>
-              {v}
-            </SelectItem>
-          ))}
-        </SyncSelect>
-      </Field>
+      {showLegality && (
+        <Field>
+          <FieldLabel>Show illegal</FieldLabel>
+          <SyncSelect
+            className={compact}
+            name={"showIllegal"}
+            defaultValue={defaultFormValues.showIllegal ? "Yes" : "No"}
+          >
+            {["Yes", "No"].map((v) => (
+              <SelectItem key={v} value={v}>
+                {v}
+              </SelectItem>
+            ))}
+          </SyncSelect>
+        </Field>
+      )}
       <Field>
         <FieldLabel>Sort by</FieldLabel>
         <div className="inline-flex">
@@ -120,7 +127,7 @@ export const UserDeckFilters = ({
             name="sortType"
             defaultValue={defaultFormValues.sortType}
           >
-            {deckFilters.map((f) => (
+            {sorts.map((f) => (
               <SelectItem
                 key={f.key}
                 value={f.key}

@@ -21,6 +21,11 @@ def owner_key(name: str) -> str:
     return name.strip().lower()
 
 
+def front_name(name: str) -> str:
+    """The first half of a two-part card name, or the whole of any other."""
+    return name.split("//")[0].strip()
+
+
 def iso_utc(value: str) -> str:
     """SQLite's UTC 'YYYY-MM-DD HH:MM:SS[.fff]' as an ISO string clients parse as UTC."""
     return value.replace(" ", "T") + "Z"

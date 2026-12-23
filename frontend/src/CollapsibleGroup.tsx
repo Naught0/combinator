@@ -1,6 +1,10 @@
 import { useContext, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import {
+  faChevronDown,
+  faCircleNotch,
+  faPlus,
+} from "@fortawesome/free-solid-svg-icons";
 import { Combo } from "./Combo";
 import { HoverableCard } from "./HoverableCard";
 import { MasonryLayout } from "./MasonryLayout";
@@ -9,6 +13,7 @@ import { Layout } from "./layout";
 import { ComboTable } from "./ComboTable";
 import { ComboNavProvider } from "./ComboDialog";
 import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
+import { useDeckEditorContext } from "./hooks/useDeckEditor";
 import { TemplatePiecesChip, TemplateSlot } from "./TemplateSlot";
 
 export function CollapsibleGroup({
@@ -29,6 +34,8 @@ export function CollapsibleGroup({
   const [expanded, setExpanded] = useState(false);
   const { showImages } = useShowImages();
   const { expandAll } = useExpandAll();
+  const editor = useDeckEditorContext();
+  const adding = !!editor?.isPending(cardName);
   const format = useContext(DeckFormatContext);
   const notLegal = combos.every((c) => isIllegalInFormat(c, format));
 
@@ -50,13 +57,29 @@ export function CollapsibleGroup({
           <button
             type="button"
             aria-expanded={expanded}
-            aria-label={`Add ${cardName}: ${combos.length} combo${combos.length > 1 ? "s" : ""}`}
+            aria-label={`${cardName}: ${combos.length} combo${combos.length > 1 ? "s" : ""}`}
             className="absolute inset-0 cursor-pointer"
             onClick={() => setExpanded(!expanded)}
           />
-          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            Add
-          </span>
+          {editor && !isTemplate ? (
+            <button
+              type="button"
+              aria-label={`Add ${cardName} to the deck`}
+              disabled={adding}
+              onClick={() => editor.setQuantity(cardName, 1)}
+              className="relative inline-flex h-8 shrink-0 items-center gap-1.5 justify-center rounded-full border border-matisse-500/60 bg-matisse-600/20 px-2.5 sm:px-3 text-xs font-semibold text-matisse-200 transition-colors hover:border-matisse-400 hover:bg-matisse-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 disabled:opacity-60"
+            >
+              <FontAwesomeIcon
+                icon={adding ? faCircleNotch : faPlus}
+                spin={adding}
+              />
+              <span className="hidden sm:inline">Add</span>
+            </button>
+          ) : (
+            <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              Add
+            </span>
+          )}
           {/* Only the card name sits above the toggle, for its hover preview;
               a template name lets clicks through */}
           <span className={`min-w-0 ${isTemplate ? "" : "relative"}`}>

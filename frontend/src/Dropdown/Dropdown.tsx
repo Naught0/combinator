@@ -14,6 +14,7 @@ export type DropdownProps = {
   children: React.ReactNode;
   onChange?: (value: string) => void;
   value?: string;
+  "aria-label"?: string;
 } & SelectProps;
 
 export const Dropdown = ({
@@ -21,11 +22,15 @@ export const Dropdown = ({
   children,
   onChange,
   placeholder,
+  "aria-label": ariaLabel,
   ...props
 }: DropdownProps) => {
   return (
     <Select onValueChange={onChange} {...props}>
-      <SelectTrigger className={cn("w-fit max-w-48", className)}>
+      <SelectTrigger
+        aria-label={ariaLabel}
+        className={cn("w-fit max-w-48", className)}
+      >
         <SelectValue placeholder={placeholder ?? "Select"} />
       </SelectTrigger>
       <SelectContent>{children}</SelectContent>

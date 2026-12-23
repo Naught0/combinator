@@ -85,3 +85,17 @@ export const getTemplateDeckMatches = async (
   }
   return matches;
 };
+
+/** Card names containing what's been typed so far, best matches first. */
+export const autocompleteCardNames = async (
+  text: string,
+): Promise<string[]> => {
+  const res = await spaced(() =>
+    fetch(
+      `https://api.scryfall.com/cards/autocomplete?q=${encodeURIComponent(text)}`,
+    ),
+  );
+  if (!res.ok) throw new Error(`Scryfall autocomplete failed: ${res.status}`);
+  const json: { data: string[] } = await res.json();
+  return json.data;
+};

@@ -31,12 +31,14 @@ HASH_RE = re.compile(r"[0-9a-f]{64}")
 _recent_lock = threading.Lock()
 
 
-def _check_rate_limit(user_id: int, bucket: str = "meta") -> None:
+def _check_rate_limit(
+    user_id: int, bucket: str = "meta", limit: int = RECOMPUTE_LIMIT
+) -> None:
     with _recent_lock:
-        _check_locked(user_id, bucket)
+        _check_locked(user_id, bucket, limit)
 
 
-def _check_locked(user_id: int, bucket: str) -> None:
+def _check_locked(user_id: int, bucket: str, limit: int) -> None:
     now = time.monotonic()
     if len(_recent) > 1000:
         for key in [
@@ -46,7 +48,7 @@ def _check_locked(user_id: int, bucket: str) -> None:
         ]:
             del _recent[key]
     hits = [t for t in _recent.get((bucket, user_id), []) if now - t < RECOMPUTE_WINDOW_S]
-    if len(hits) >= RECOMPUTE_LIMIT:
+    if len(hits) >= limit:
         _recent[(bucket, user_id)] = hits
         raise HTTPException(status_code=429, detail="Too many requests, slow down")
     hits.append(now)

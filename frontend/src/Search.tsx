@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "use-debounce";
 import MoxfieldSearch from "./MoxfieldSearch";
@@ -8,6 +8,7 @@ import { SearchTypeSelector } from "./SearchTypeSelector";
 import { SearchType } from "./searchType";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { faBookmark } from "@fortawesome/free-regular-svg-icons";
 import { Textarea } from "./components/ui/textarea";
 import { Field } from "./Field";
 import { Form } from "./Form";
@@ -15,10 +16,19 @@ import { getCardData } from "./services";
 import { TabContainer } from "./TabContainer";
 import { Loading } from "./Loading";
 import { parseCardList } from "./util/cardList";
+import { ActionButton } from "./components/ui/action-button";
+import { MyDecksLink } from "./components/MyDecksLink";
+import { useMe } from "./hooks/useMe";
+import { getLoginUrl } from "./services/auth";
 
 // Only needed once a pasted list has results, so they load on demand
 const ComboTabs = lazy(() =>
   import("./ComboTabs").then((m) => ({ default: m.ComboTabs })),
+);
+const SaveListDialog = lazy(() =>
+  import("./components/DeckDialog").then((m) => ({
+    default: m.SaveListDialog,
+  })),
 );
 const DeckInfo = lazy(() =>
   import("./DeckInfo").then((m) => ({ default: m.DeckInfo })),
@@ -58,6 +68,9 @@ export function Search() {
     localStorage.getItem("pastedList") ?? "",
   );
   const [enabled, setEnabled] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
+  const { data: me } = useMe();
   const [deckHash, setDeckHash] = useState("");
   const [debouncedList] = useDebounce(pastedList, 500);
 
@@ -172,6 +185,7 @@ export function Search() {
             {getMessage(searchType)}
           </article>
         </div>
+        {!hasResults && <MyDecksLink />}
       </div>
 
       {searchType === SearchType.PASTE &&
@@ -181,6 +195,36 @@ export function Search() {
             <Suspense fallback={<Loading size="lg" />}>
               <TabContainer>
                 {deckData.meta && <DeckInfo meta={deckData.meta} />}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="font-serif text-2xl font-black md:text-3xl">
+                      Your card list
+                    </h1>
+                    <p className="text-sm text-zinc-400">
+                      {deckData.cards.length} unique card
+                      {deckData.cards.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  {me !== undefined && (
+                    <ActionButton
+                      tone="save"
+                      icon={faBookmark}
+                      onClick={() =>
+                        me
+                          ? setSaving(true)
+                          : window.location.assign(getLoginUrl())
+                      }
+                    >
+                      {me ? "Save deck" : "Log in to save"}
+                    </ActionButton>
+                  )}
+                </div>
+                <SaveListDialog
+                  list={pastedList}
+                  open={saving}
+                  onClose={() => setSaving(false)}
+                  onSaved={({ id }) => navigate(`/my-decks/${id}`)}
+                />
                 <ComboTabs deckData={deckData} />
               </TabContainer>
             </Suspense>

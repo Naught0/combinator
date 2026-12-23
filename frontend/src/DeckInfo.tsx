@@ -36,6 +36,7 @@ export const DeckInfo = ({
   onRefresh,
   refreshing,
   refreshBlocked,
+  actions,
 }: {
   meta: DeckMeta;
   cards?: DeckCard[];
@@ -45,6 +46,8 @@ export const DeckInfo = ({
   onRefresh?: () => void;
   refreshing?: boolean;
   refreshBlocked?: boolean;
+  /** Buttons for the deck, under its details */
+  actions?: React.ReactNode;
 }) => {
   const gameChangers = isCommanderFormat(meta.format)
     ? (cards ?? []).filter((c) => c.game_changer)
@@ -62,14 +65,14 @@ export const DeckInfo = ({
     <div className="flex flex-col">
       <div className="flex flex-grow flex-col gap-1 items-start">
         <div className="flex flex-wrap items-center gap-x-2">
-          <h1 className="font-serif text-3xl font-black md:text-4xl">
+          <h1 className="min-w-0 break-words font-serif text-3xl font-black md:text-4xl">
             {meta.name}
           </h1>
           {onRefresh && (
             <Tooltip>
               <TooltipTrigger asChild>
                 {/* the span keeps the tooltip working while the button is disabled */}
-                <span className="inline-flex">
+                <span className="inline-flex items-center">
                   <button
                     type="button"
                     aria-label="Refresh deck"
@@ -82,6 +85,11 @@ export const DeckInfo = ({
                       spin={refreshing || updating}
                     />
                   </button>
+                  {(refreshing || updating) && (
+                    <span className="text-sm text-zinc-400">
+                      Checking for updates...
+                    </span>
+                  )}
                 </span>
               </TooltipTrigger>
               <TooltipContent>
@@ -163,6 +171,11 @@ export const DeckInfo = ({
             </Badge>
           )}
         </div>
+        {actions && (
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            {actions}
+          </div>
+        )}
         {gameChangers.length > 0 && (
           <details className="group mt-2 w-full max-w-lg overflow-hidden rounded-xl border border-zinc-700 bg-zinc-800/50 text-sm">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 font-medium text-zinc-200 hover:bg-zinc-700/40 [&::-webkit-details-marker]:hidden">

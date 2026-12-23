@@ -97,6 +97,13 @@ export function AccountMenu() {
                 </p>
               </div>
               <Link
+                to="/my-decks"
+                className={itemClass}
+                onClick={() => setOpen(false)}
+              >
+                My Decks
+              </Link>
+              <Link
                 to="/account"
                 className={itemClass}
                 onClick={() => setOpen(false)}

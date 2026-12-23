@@ -191,6 +191,7 @@ def delete_me(user: dict = Depends(require_user)):
     db.execute("UPDATE users SET deleted_at = datetime('now') WHERE id = ?", (user["id"],))
     db.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
     db.execute("DELETE FROM user_history WHERE user_id = ?", (user["id"],))
+    db.execute("DELETE FROM saved_decks WHERE user_id = ?", (user["id"],))
     resp = Response(status_code=204)
     resp.delete_cookie(COOKIE_NAME)
     return resp

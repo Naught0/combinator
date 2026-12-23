@@ -8,7 +8,9 @@ import { UserDeckFilters, UserDecksContainer } from "@/UserDeck";
 import { useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { useParams, useSearchParams } from "react-router";
-import { Paginate } from "@/Paginate/Paginate";
+import { Deck } from "@/Deck";
+import { Notice } from "@/components/Notice";
+import { DeckListPagination } from "@/UserDeck/DeckListPagination";
 import { useEffect, useState } from "react";
 import { Error } from "@/Error";
 import { Loading } from "@/Loading";
@@ -172,9 +174,12 @@ export function MoxfieldUser() {
       )}
       <UserDecksContainer
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
-        decks={data?.data}
         loading={isLoading}
-      />
+      >
+        {data?.data.map((deck) => (
+          <Deck key={deck.id} deck={deck} />
+        ))}
+      </UserDecksContainer>
       {error && (
         <DeckListMessage
           status={error.response?.status}
@@ -183,32 +188,10 @@ export function MoxfieldUser() {
         />
       )}
       {!error && data && data.data.length === 0 && <NoDecks />}
-      <div className="m-auto mt-2 flex w-fit items-center justify-center rounded-full border border-zinc-700 bg-zinc-950/60 p-1">
-        <Paginate
-          pageIndex={(data?.pageNumber ?? 1) - 1}
-          setIndex={(i) =>
-            setSearchParams((prev) =>
-              applyParams(prev, { pageNumber: String(i + 1) }),
-            )
-          }
-          totalPages={totalPages}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Notice({
-  title,
-  children,
-}: {
-  title: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800/80 p-6 text-center">
-      <p className="font-serif text-xl font-bold md:text-2xl">{title}</p>
-      {children}
+      <DeckListPagination
+        pageNumber={data?.pageNumber ?? 1}
+        totalPages={totalPages}
+      />
     </div>
   );
 }

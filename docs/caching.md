@@ -74,6 +74,21 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 6. A deck never seen in this browser still waits on two requests in a row: the
    stored deck, then its stored combos.
 
+## Saved decks
+
+"My Decks" is the one private thing. It lives in the main database
+(`saved_decks`), not the cache, and only its owner can read it.
+
+- A linked deck keeps a summary (name, format, art, card names for search) as of
+  the last save or resync. Opening it goes to the normal deck page, which is live.
+- A pasted list keeps its text and cards. It never goes into `deck_cache` or
+  `deck_meta`.
+- Changing cards on the deck page (`PATCH`) looks up only the cards being added.
+- Combo counts come from `deck_snapshots` by card hash, worked out in the
+  background after a save, or when the deck page asks for its combos. A snapshot holds cards and combos, never who saved them.
+- The browser doesn't save these answers (`saved-decks` isn't in
+  `PERSISTED_KEYS`) and drops them on logout.
+
 ## Browser cache
 
 `frontend/src/services/queryPersist.ts` saves the React Query cache to

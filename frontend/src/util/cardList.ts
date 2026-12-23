@@ -9,6 +9,6 @@ export function parseCardList(list: string) {
 
   return split
     .filter((c) => c)
-    .map((c) => c.replace(/^\dx?\s*/, ""))
+    .map((c) => c.replace(/^\d+x?\s+/, ""))
     .slice(0, MAX_CARDS);
 }

@@ -6,6 +6,9 @@ import { useDebounce } from "use-debounce";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAlignLeft, faImage } from "@fortawesome/free-solid-svg-icons";
 import { determineCardSuperType } from "@/util/mtg";
+import { QuantityStepper } from "@/components/QuantityStepper";
+import { useDeckEditorContext } from "@/hooks/useDeckEditor";
+import { cn } from "@/lib/utils";
 import { GameChangerBadge } from "@/components/GameChangerBadge";
 import { Switch } from "@/components/ui/switch";
 import { DeckFormatContext, isCommanderFormat } from "@/DeckFormat";
@@ -37,10 +40,16 @@ export const CardFilter = ({
   const [gcOnly, setGcOnly] = useState(false);
   const showGameChangers = isCommanderFormat(useContext(DeckFormatContext));
   const gcFilterActive = showGameChangers && gcOnly;
+  const editor = useDeckEditorContext();
+  const editing = !!editor?.editing;
   const containerClass =
     viewMode === "image"
       ? "flex flex-row flex-wrap justify-start gap-3"
-      : "columns-2 gap-x-4 text-sm lg:columns-3 xl:columns-4";
+      : cn(
+          "gap-x-4 text-sm lg:columns-3 xl:columns-4",
+          // quantity controls need the full width on a phone
+          editing ? "columns-1 sm:columns-2" : "columns-2",
+        );
   const availableTypes = useMemo(
     () =>
       Array.from(
@@ -85,6 +94,8 @@ export const CardFilter = ({
     }
     return Array.from(groups.entries());
   }, [filteredCards]);
+  // Hides a card as soon as it's taken out, before the save comes back
+  const inDeck = (card: DeckCard) => !editor || editor.quantity(card.name) > 0;
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -155,17 +166,28 @@ export const CardFilter = ({
             </p>
             <hr className="mb-3 border-zinc-700" />
             <div className={containerClass}>
-              {cards.map((card) => (
+              {cards.filter(inDeck).map((card) => (
                 <div
                   key={card.id}
                   className={
                     viewMode === "image"
                       ? "flex min-w-64 basis-1/5"
-                      : "flex min-w-0 break-inside-avoid pb-0.5"
+                      : cn(
+                          "flex min-w-0 break-inside-avoid",
+                          editing ? "items-center gap-3 py-1" : "pb-0.5",
+                        )
                   }
                 >
                   {viewMode === "text" ? (
                     <>
+                      {editor && editing && (
+                        <QuantityStepper cardName={card.name} editor={editor} />
+                      )}
+                      {editor && !editing && (
+                        <span className="mr-1.5 shrink-0 tabular-nums text-zinc-500">
+                          {editor.quantity(card.name)}
+                        </span>
+                      )}
                       <HoverableCard cardName={card.name} image={card.image} />
                       {showGameChangers && card.game_changer && (
                         <GameChangerBadge className="ml-1.5 self-center" />
@@ -174,6 +196,13 @@ export const CardFilter = ({
                   ) : (
                     <div className="relative w-full">
                       <CardImage cardImage={card.image} cardName={card.name} />
+                      {editor && editing && (
+                        <QuantityStepper
+                          cardName={card.name}
+                          editor={editor}
+                          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg shadow-black/60"
+                        />
+                      )}
                       {showGameChangers && card.game_changer && (
                         <GameChangerBadge className="absolute right-2 top-2 h-7 w-7 text-sm" />
                       )}

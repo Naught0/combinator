@@ -1,4 +1,4 @@
-interface DeckFilter {
+export interface DeckFilter {
   key: "created" | "updated" | "name" | "bracket" | "combos";
   display: string;
   requiresLogin?: boolean;

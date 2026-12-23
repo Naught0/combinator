@@ -38,6 +38,7 @@ def deck_from_moxfield(deck_id: str, resp: dict) -> Deck:
                 if fmt == "commander"
                 else None
             ),
+            "commanders": _board_names(resp, "commanders") or None,
         },
         # Every commander (so partners and backgrounds count), companions and
         # signature spells, plus the main deck. A single-commander deck has the

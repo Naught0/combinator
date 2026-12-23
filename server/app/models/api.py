@@ -20,6 +20,8 @@ class DeckMeta(BaseModel):
     colors: list[str]
     format: str | None = None
     bracket: int | None = None
+    # None when the source doesn't say (or the stored copy is from before we asked)
+    commanders: list[str] | None = None
 
 
 Source = Literal["archidekt", "moxfield", "mtggoldfish"]

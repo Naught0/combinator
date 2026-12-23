@@ -19,7 +19,14 @@ import { GroupedCombos } from "./GroupedCombos";
 import { ListControls } from "./ListControls";
 import { showIllegalAtom } from "./hooks/useListControls";
 import { useAtom } from "jotai";
-import { DeckFormatContext, isIllegalInFormat } from "./DeckFormat";
+import {
+  DeckFormatContext,
+  isCommanderFormat,
+  isIllegalInFormat,
+} from "./DeckFormat";
+import { EdhrecTab } from "./components/edhrec/EdhrecTab";
+import { getEdhrecStatus } from "./services/edhrec";
+import { queryKeys } from "./services/queryKeys";
 import { Button } from "./components/ui/button";
 import {
   Tooltip,
@@ -39,7 +46,20 @@ export function ComboTabs({
   loadCombos?: (hash: string) => Promise<Results | null>;
 }) {
   const [searchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") || "combos";
+  const format = deckData.meta?.format;
+  const { data: edhrec, isPending: checkingEdhrec } = useQuery({
+    queryKey: queryKeys.edhrecStatus,
+    queryFn: getEdhrecStatus,
+    staleTime: Infinity,
+  });
+  // A deck with no format set is most likely a Commander deck too
+  const showEdhrec =
+    !!edhrec?.enabled && (!format || isCommanderFormat(format));
+  const requestedTab = searchParams.get("tab") || "combos";
+  const activeTab =
+    requestedTab === "edhrec" && !showEdhrec && !checkingEdhrec
+      ? "combos"
+      : requestedTab;
 
   const getTabLink = (tab: string) => {
     const params = new URLSearchParams(searchParams);
@@ -83,7 +103,6 @@ export function ComboTabs({
   });
 
   const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
-  const format = deckData.meta?.format;
   const formatLabel = format?.replace(/_/g, " ");
   const countLegal = (combos: AlmostIncluded[] = [], includeIllegal = false) =>
     includeIllegal
@@ -145,6 +164,9 @@ export function ComboTabs({
       ),
       to: getTabLink("search"),
     },
+    ...(showEdhrec
+      ? [{ value: "edhrec", label: "EDHREC", to: getTabLink("edhrec") }]
+      : []),
   ];
 
   const searchInput = (
@@ -215,7 +237,7 @@ export function ComboTabs({
             <ListControls />
           </div>
         )}
-        {activeTab !== "search" && searchInput}
+        {(activeTab === "combos" || activeTab === "add-1") && searchInput}
         <div className="flex flex-col gap-6">
           {activeTab === "combos" && (
             <Combos
@@ -235,6 +257,14 @@ export function ComboTabs({
           )}
           {activeTab === "add-1" && groupedByMissing && (
             <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
+          )}
+          {activeTab === "edhrec" && showEdhrec && (
+            <EdhrecTab
+              deckData={deckData}
+              almostIncluded={(allCombos?.almostIncluded ?? []).filter(
+                (c) => showIllegal || !isIllegalInFormat(c, format),
+              )}
+            />
           )}
           {activeTab === "search" && deckData && (
             <CardFilter

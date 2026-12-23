@@ -5,6 +5,8 @@ interface DeckMeta {
   format?: string | null;
   bracket?: number | null;
   colors: string[];
+  /** Missing when the deck's source doesn't say */
+  commanders?: string[] | null;
 }
 
 type CardsWithImages = Record<string, string>;

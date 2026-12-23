@@ -14,6 +14,9 @@ export const queryKeys = {
   savedDeck: (id: string) => ["saved-decks", "deck", id] as const,
   savedDeckLookup: (source: string, deckId: string) =>
     ["saved-decks", "lookup", source, deckId] as const,
+  edhrecStatus: ["edhrec", "status"] as const,
+  edhrecDeck: (deck: string, cards: string, commanders: string[]) =>
+    ["edhrec", "deck", deck, cards, commanders] as const,
   myIndex: ["my-index"] as const,
   moxfieldRefresh: (userName: string) =>
     ["moxfield-refresh", userName.toLowerCase()] as const,

@@ -77,9 +77,9 @@ other decks that could run it. **Lift** is the same idea as a ratio.
   in the background and are listed in `pending` until they arrive.
 - `GET /api/edhrec/status` says whether to show the tab.
 
-Tables, in the cache database: `edhrec_pages` (parsed commander pages and fetch
-bookkeeping), `edhrec_salt`, `edhrec_articles`, `edhrec_article_cards`,
-`edhrec_requests` (the daily count).
+Tables, in the cache database: `edhrec_pages` (parsed commander pages, and when each
+thing was last fetched), `edhrec_salt`, `edhrec_articles`, `edhrec_article_cards`,
+`edhrec_state` (the daily count and any pause).
 
 ## The tab
 

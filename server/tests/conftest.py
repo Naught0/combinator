@@ -29,8 +29,9 @@ from app.app import app as fastapi_app  # noqa: E402
 @pytest.fixture(autouse=True)
 def fresh_state(tmp_path, monkeypatch):
     """Fresh sqlite DB and reset in-memory globals for every test."""
-    from app import indexing
+    from app import edhrec, indexing
     from app.routes import decks_meta
+    from app.sources.edhrec import client as edhrec_client
     from app.sources.moxfield import api, limiter
 
     for database in (db.main, db.cache):
@@ -48,6 +49,13 @@ def fresh_state(tmp_path, monkeypatch):
     api._deck_list_cache.clear()
     limiter.interactive.reset()
     limiter.bulk.reset()
+
+    def no_edhrec(url, **_):
+        raise AssertionError(f"A test tried to reach EDHREC: {url}")
+
+    monkeypatch.setattr(edhrec_client.requests, "get", no_edhrec)
+    monkeypatch.setattr(edhrec_client, "SECONDS_BETWEEN_REQUESTS", 0)
+    edhrec._running.clear()
     monkeypatch.setattr(indexing, "SECONDS_BETWEEN_DECKS", 0.001)
     yield
     db.main.reset()

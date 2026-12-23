@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import const, db
 from app import indexing as scans
-from app.routes import api, auth, indexing, decks_meta, history, saved_decks
+from app.routes import api, auth, decks_meta, edhrec, history, indexing, saved_decks
 
 if not os.getenv("ENV", "").startswith("dev"):
     sentry_sdk.init(
@@ -62,3 +62,4 @@ app.include_router(indexing.me_router)
 app.include_router(decks_meta.router)
 app.include_router(history.router)
 app.include_router(saved_decks.router)
+app.include_router(edhrec.router)

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { DeckInsights, EdhrecCommander } from "@/services/edhrec";
+import type { EdhrecCommander } from "@/services/edhrec";
 import { cardKey, countTypes } from "@/util/commander";
 import { Panel } from "./Panel";
 
@@ -22,12 +22,10 @@ const Bar = ({ part, className }: { part: number; className: string }) => (
 
 export function TypesPanel({
   commander,
-  insights,
   cards,
   commanders,
 }: {
   commander: EdhrecCommander;
-  insights: DeckInsights;
   cards: DeckCard[];
   commanders: string[];
 }) {
@@ -42,23 +40,18 @@ export function TypesPanel({
 
   return (
     <Panel
-      title="Next to the average deck"
+      title="Card types"
       aside={
         <span className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-matisse-400" /> Yours
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-zinc-500" /> Average
+            <span className="size-2 rounded-full bg-zinc-500" /> Average deck
           </span>
         </span>
       }
     >
-      <p className="text-sm text-zinc-300">
-        <b className="text-zinc-50">{insights.in_common}</b> of your{" "}
-        {insights.deck_size} different cards are regulars in {commander.name}{" "}
-        decks
-      </p>
       <dl className="flex flex-col gap-2.5 text-sm">
         {TYPES.map(([type, label]) => {
           const mine = yours[type] ?? 0;

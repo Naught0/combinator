@@ -14,9 +14,14 @@ const Stat = ({ value, label }: { value: string; label: string }) => (
 
 export function CommanderBanner({
   commander,
+  combos,
+  oneAway,
   picker,
 }: {
   commander: EdhrecCommander;
+  /** Combos in the deck, and ones it's a single card short of */
+  combos: number;
+  oneAway: number;
   picker?: ReactNode;
 }) {
   return (
@@ -35,6 +40,10 @@ export function CommanderBanner({
           {commander.name}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-zinc-300">
+          <Stat value={combos.toLocaleString()} label="combos in your deck" />
+          <Stat value={oneAway.toLocaleString()} label="more one card away" />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-zinc-300">
           {commander.rank != null && (
             <Stat
               value={`#${commander.rank.toLocaleString()}`}
@@ -42,22 +51,10 @@ export function CommanderBanner({
             />
           )}
           <Stat value={commander.decks.toLocaleString()} label="decks" />
-          {commander.salt != null && <SaltBadge salt={commander.salt} />}
+          {commander.salt != null && (
+            <SaltBadge label="Commander's own salt" salt={commander.salt} />
+          )}
         </div>
-        {commander.themes.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {commander.themes.map((theme) => (
-              <Hyperlink
-                key={theme.url}
-                href={theme.url}
-                title={`${theme.decks.toLocaleString()} decks`}
-                className="rounded-full border border-zinc-600 bg-zinc-900/80 px-2.5 py-0.5 text-xs font-semibold text-zinc-200 transition-colors hover:border-matisse-400 hover:text-white hover:no-underline"
-              >
-                {theme.name}
-              </Hyperlink>
-            ))}
-          </div>
-        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Hyperlink
             href={commander.url}

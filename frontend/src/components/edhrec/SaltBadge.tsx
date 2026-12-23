@@ -4,9 +4,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 /** A card's salt score. Deeper color, saltier card. */
 export const SaltBadge = ({
   salt,
+  label = "Salt",
   className,
 }: {
   salt: number;
+  label?: string;
   className?: string;
 }) => (
   <Tooltip>
@@ -21,7 +23,7 @@ export const SaltBadge = ({
           className,
         )}
       >
-        Salt {salt.toFixed(1)}
+        {label} {salt.toFixed(1)}
       </span>
     </TooltipTrigger>
     <TooltipContent className="max-w-64">

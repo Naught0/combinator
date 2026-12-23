@@ -1,20 +1,15 @@
 import dayjs from "dayjs";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 import { HoverableCard } from "@/HoverableCard";
 import { Hyperlink } from "@/Hyperlink";
 import type { Article } from "@/services/edhrec";
 import { cardKey } from "@/util/commander";
 import { Panel } from "./Panel";
 
-function ArticleCard({
-  article,
-  images,
-}: {
-  article: Article;
-  images: Map<string, string>;
-}) {
-  const more = article.mention_count - article.mentions.length;
+function ArticleCard({ article, image }: { article: Article; image?: string }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-900 p-3 transition-colors hover:border-zinc-500">
+    <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-zinc-700 bg-zinc-900 p-3">
       <Hyperlink
         href={article.url}
         className="group flex gap-3 text-zinc-100 hover:no-underline"
@@ -28,11 +23,21 @@ function ArticleCard({
           />
         )}
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="line-clamp-3 break-words font-serif text-base font-bold leading-tight group-hover:text-hit-pink-200">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-hit-pink-200">
+            EDHREC article
+            <FontAwesomeIcon
+              icon={faUpRightFromSquare}
+              className="h-2.5 w-2.5"
+            />
+          </span>
+          <span className="line-clamp-3 break-words font-serif text-base font-bold leading-tight group-hover:underline">
             {article.title}
           </span>
           <span className="text-xs text-zinc-400">
-            {[article.author, dayjs(article.published_at).format("MMM D, YYYY")]
+            {[
+              article.author && `By ${article.author}`,
+              dayjs(article.published_at).format("MMM D, YYYY"),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </span>
@@ -41,28 +46,14 @@ function ArticleCard({
       {article.excerpt && (
         <p className="line-clamp-2 text-sm text-zinc-300">{article.excerpt}</p>
       )}
-      {(article.about_commander || article.mentions.length > 0) && (
-        <p className="mt-auto text-xs leading-5 text-zinc-400">
-          {article.mentions.length > 0 ? (
-            <>
-              Mentions{" "}
-              {article.mentions.map((name, i) => (
-                <span key={name}>
-                  {i > 0 && ", "}
-                  <HoverableCard
-                    cardName={name}
-                    image={images.get(cardKey(name))}
-                    className="inline"
-                  />
-                </span>
-              ))}
-              {more > 0 && ` and ${more} more of your cards`}
-            </>
-          ) : (
-            "Features your commander"
-          )}
-        </p>
-      )}
+      <p className="mt-auto text-xs text-zinc-400">
+        Related to{" "}
+        <HoverableCard
+          cardName={article.about}
+          image={image}
+          className="inline"
+        />
+      </p>
     </li>
   );
 }
@@ -70,33 +61,26 @@ function ArticleCard({
 export function Articles({
   articles,
   cards,
-  loading,
 }: {
   articles: Article[];
   cards: DeckCard[];
-  loading: boolean;
 }) {
+  if (articles.length === 0) return null;
   const images = new Map(cards.map((c) => [cardKey(c.name), c.image]));
   return (
     <Panel
-      title="Worth a read"
-      aside={
-        <Hyperlink href="https://edhrec.com/articles">More on EDHREC</Hyperlink>
-      }
+      title="Articles from EDHREC"
+      aside="Written by EDHREC's authors, about cards in your deck"
     >
-      {articles.length > 0 ? (
-        <ul className="grid list-none grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {articles.map((a) => (
-            <ArticleCard key={a.url} article={a} images={images} />
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-zinc-400">
-          {loading
-            ? "Looking for articles…"
-            : "No recent articles mention this deck's cards"}
-        </p>
-      )}
+      <ul className="grid list-none grid-cols-1 gap-3 md:grid-cols-2">
+        {articles.map((a) => (
+          <ArticleCard
+            key={a.url}
+            article={a}
+            image={images.get(cardKey(a.about))}
+          />
+        ))}
+      </ul>
     </Panel>
   );
 }

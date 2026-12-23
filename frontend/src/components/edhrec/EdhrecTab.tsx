@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { faRotate } from "@fortawesome/free-solid-svg-icons";
-import { Hyperlink } from "@/Hyperlink";
 import { getDeckInsights } from "@/services/edhrec";
 import { queryKeys } from "@/services/queryKeys";
+import { getComboInsights } from "@/util/comboInsights";
 import { canBeCommander, cardKey, findCommanders } from "@/util/commander";
 import { hashList } from "@/util/hash";
 import { Notice } from "../Notice";
@@ -18,33 +18,26 @@ import {
 } from "../ui/select";
 import { Skeleton } from "../ui/skeleton";
 import { Articles } from "./Articles";
+import { ComboCore } from "./ComboCore";
 import { CommanderBanner } from "./CommanderBanner";
+import { OwnTouch } from "./OwnTouch";
 import { SaltPanel } from "./SaltPanel";
-import { Suggestions } from "./Suggestions";
 import { TypesPanel } from "./TypesPanel";
+import { Upgrades } from "./Upgrades";
 
 const POLL_MS = 4000;
 const MAX_POLLS = 15;
-
-/** Combos each missing card would complete, for combos short exactly one card. */
-function countCombosByMissingCard(combos: AlmostIncluded[], cards: DeckCard[]) {
-  const deck = new Set(cards.map((c) => cardKey(c.name)));
-  const counts = new Map<string, number>();
-  for (const combo of combos) {
-    const missing = combo.uses.flatMap((u) =>
-      u.card && !deck.has(cardKey(u.card.name)) ? [cardKey(u.card.name)] : [],
-    );
-    if (missing.length === 1)
-      counts.set(missing[0], (counts.get(missing[0]) ?? 0) + 1);
-  }
-  return counts;
-}
+// The combo pieces to find articles about, on top of the commander
+const FOCUS_CARDS = 2;
 
 export function EdhrecTab({
   deckData,
+  included,
   almostIncluded,
 }: {
   deckData: DeckData;
+  /** Combos in the deck */
+  included: AlmostIncluded[];
   /** Combos the deck is one card short of */
   almostIncluded: AlmostIncluded[];
 }) {
@@ -65,13 +58,25 @@ export function EdhrecTab({
     [known, picked, cards, deckData],
   );
   const cardsKey = useMemo(() => hashList(cards.map((c) => c.name)), [cards]);
+  const { pieces, completers, involved } = useMemo(
+    () => getComboInsights(cards, included, almostIncluded),
+    [cards, included, almostIncluded],
+  );
+  const focus = useMemo(() => {
+    const leaders = new Set(commanders.map(cardKey));
+    return pieces
+      .map((p) => p.name)
+      .filter((name) => !leaders.has(cardKey(name)))
+      .slice(0, FOCUS_CARDS);
+  }, [pieces, commanders]);
   const deckKey = `${deckData.source}/${deckData.id}`;
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: queryKeys.edhrecDeck(deckKey, cardsKey, commanders),
+    queryKey: queryKeys.edhrecDeck(deckKey, cardsKey, commanders, focus),
     queryFn: () =>
       getDeckInsights(
         cards.map((c) => c.name),
         commanders,
+        focus,
       ),
     // Changing the deck's cards keeps the old answer up until the new one comes
     placeholderData: (previous, query) =>
@@ -85,10 +90,6 @@ export function EdhrecTab({
         ? POLL_MS
         : false,
   });
-  const comboCounts = useMemo(
-    () => countCombosByMissingCard(almostIncluded, cards),
-    [almostIncluded, cards],
-  );
 
   const pick = (name: string) => {
     const params = new URLSearchParams(searchParams);
@@ -143,10 +144,17 @@ export function EdhrecTab({
   }
 
   const { commander } = data;
+  const addOneParams = new URLSearchParams(searchParams);
+  addOneParams.set("tab", "add-1");
   return (
     <div className="flex flex-col gap-4">
       {commander ? (
-        <CommanderBanner commander={commander} picker={picker} />
+        <CommanderBanner
+          commander={commander}
+          combos={included.length}
+          oneAway={almostIncluded.length}
+          picker={picker}
+        />
       ) : (
         <Notice
           title={
@@ -161,41 +169,47 @@ export function EdhrecTab({
           <p className="text-sm text-zinc-300">
             {data.commander_status === "none"
               ? legends.length > 0
-                ? "Pick it to see what others play with it"
+                ? "Pick it to see how your deck compares"
                 : "This deck has no card that could be one"
-              : "Card suggestions will show up here once it does"}
+              : "Comparisons with other decks will show up here once it does"}
           </p>
           {picker}
         </Notice>
       )}
-      <div className={commander ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ComboCore pieces={pieces} total={included.length} cards={cards} />
         <SaltPanel
           salt={data.salt}
           cards={cards}
           loading={data.pending.includes("salt")}
         />
-        {commander && (
+      </div>
+      {(commander || completers.length > 0) && (
+        <Upgrades
+          completers={completers}
+          played={data.played}
+          scores={data.salt.scores}
+          cards={cards}
+          commanderUrl={commander?.url}
+          addOneLink={`?${addOneParams}`}
+        />
+      )}
+      {commander && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <OwnTouch
+            cards={cards}
+            played={data.played}
+            involved={involved}
+            commanders={commanders}
+          />
           <TypesPanel
             commander={commander}
-            insights={data}
             cards={cards}
             commanders={commanders}
           />
-        )}
-      </div>
-      {commander && (
-        <Suggestions suggestions={data.suggestions} comboCounts={comboCounts} />
+        </div>
       )}
-      <Articles
-        articles={data.articles}
-        cards={cards}
-        loading={data.pending.includes("articles")}
-      />
-      <p className="text-center text-xs text-zinc-400">
-        Stats, salt scores and articles from{" "}
-        <Hyperlink href="https://edhrec.com">EDHREC</Hyperlink>. Card art from{" "}
-        <Hyperlink href="https://scryfall.com">Scryfall</Hyperlink>
-      </p>
+      <Articles articles={data.articles} cards={cards} />
     </div>
   );
 }

@@ -1,5 +1,8 @@
-export const cardNameToImageSrc = (cardName: string): string => {
-  return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cardName)}&format=image&version=normal`;
+export const cardNameToImageSrc = (
+  cardName: string,
+  version: "normal" | "art_crop" = "normal",
+): string => {
+  return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cardName)}&format=image&version=${version}`;
 };
 
 const TEMPLATE_PAGE_LIMIT = 2;

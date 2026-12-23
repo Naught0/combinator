@@ -103,6 +103,13 @@ export function ComboTabs({
   });
 
   const [showIllegal, setShowIllegal] = useAtom(showIllegalAtom);
+  const legal = useMemo(() => {
+    const isLegal = (c: AlmostIncluded) => !isIllegalInFormat(c, format);
+    return {
+      included: (allCombos?.included ?? []).filter(isLegal),
+      almostIncluded: (allCombos?.almostIncluded ?? []).filter(isLegal),
+    };
+  }, [allCombos, format]);
   const formatLabel = format?.replace(/_/g, " ");
   const countLegal = (combos: AlmostIncluded[] = [], includeIllegal = false) =>
     includeIllegal
@@ -261,9 +268,8 @@ export function ComboTabs({
           {activeTab === "edhrec" && showEdhrec && (
             <EdhrecTab
               deckData={deckData}
-              almostIncluded={(allCombos?.almostIncluded ?? []).filter(
-                (c) => showIllegal || !isIllegalInFormat(c, format),
-              )}
+              included={legal.included}
+              almostIncluded={legal.almostIncluded}
             />
           )}
           {activeTab === "search" && deckData && (

@@ -282,9 +282,54 @@ def _cache_m5(d: Database) -> None:
     d.ensure_column("user_catalog", "scope", "TEXT NOT NULL DEFAULT 'all'")
 
 
+def _cache_m6(d: Database) -> None:
+    # EDHREC data (docs/edhrec.md). `edhrec_pages` also records when the salt list
+    # and article feed were last fetched; a row with no data is a page that doesn't exist.
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS edhrec_pages (
+            key TEXT PRIMARY KEY,
+            data_json TEXT,
+            etag TEXT,
+            modified TEXT,
+            fetched_at INTEGER NOT NULL
+        )"""
+    )
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS edhrec_salt (
+            card_key TEXT PRIMARY KEY,
+            salt REAL NOT NULL,
+            rank INTEGER NOT NULL
+        )"""
+    )
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS edhrec_articles (
+            url TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            author TEXT,
+            excerpt TEXT,
+            image TEXT,
+            published_at TEXT NOT NULL
+        )"""
+    )
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS edhrec_article_cards (
+            url TEXT NOT NULL,
+            card_key TEXT NOT NULL,
+            PRIMARY KEY (card_key, url)
+        )"""
+    )
+    # Request count per day, and until when requests are paused
+    d.execute(
+        """CREATE TABLE IF NOT EXISTS edhrec_state (
+            key TEXT PRIMARY KEY,
+            value INTEGER NOT NULL
+        )"""
+    )
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1, _main_m2]
-CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4, _cache_m5]
+CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4, _cache_m5, _cache_m6]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

@@ -9,3 +9,8 @@ TURSO_AUTH_TOKEN=""
 FRONTEND_URL="http://localhost:3000"
 # Local deck cache file; mount a volume here in production
 CACHE_DB_PATH=""
+# "1" turns on EDHREC data, "0" turns it off. Default: on in dev, off elsewhere.
+# Read docs/edhrec.md before turning it on in production
+EDHREC_ENABLED=""
+# Name the site and a contact here so EDHREC can reach you
+EDHREC_USER_AGENT=""

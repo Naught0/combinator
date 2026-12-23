@@ -60,3 +60,8 @@ DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
 DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "")
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+
+# EDHREC has no public API and its terms restrict automated requests, so outside
+# dev this stays off until it's set on purpose. See docs/edhrec.md
+EDHREC_ENABLED = os.getenv("EDHREC_ENABLED", "1" if IS_DEV else "0") == "1"
+EDHREC_USER_AGENT = os.getenv("EDHREC_USER_AGENT") or "commander-deck-tool/1.0"

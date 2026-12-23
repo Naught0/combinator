@@ -1,12 +1,12 @@
 """EDHREC data for a deck: stored for everyone, and refreshed only when it's viewed."""
 
 import json
-import math
+import re
 import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import date
+from functools import partial
 from typing import Any, Optional
 
 from app import db
@@ -14,21 +14,19 @@ from app.card_list import card_key
 from app.logs import logger
 from app.sources.edhrec import client, parse
 from app.sources.edhrec.client import EdhrecUnavailable
+from app.util import front_name
 
 DAY = 24 * 60 * 60
 COMMANDER_MAX_AGE = 7 * DAY
 SALT_MAX_AGE = 30 * DAY
+CARD_MAX_AGE = 30 * DAY
 FEED_MAX_AGE = DAY // 2
 # How long to leave something alone after it failed
 RETRY_AFTER = 60 * 60
 
 SALT_PAGES = 5
 KEEP_ARTICLES_DAYS = 365
-MAX_ARTICLES = 9
-MAX_COMMANDER_ARTICLES = 3
-MAX_MENTIONS = 4
-# How fast an article fades: half its weight every this many days
-ARTICLE_HALF_LIFE = 60
+MAX_ARTICLES = 4
 
 BASICS = {
     f"{snow}{land}"
@@ -138,6 +136,17 @@ def _fetch_commander(slug: str) -> None:
     _store(key, parse.commander(raw) if raw else None, reply)
 
 
+def _fetch_card(slug: str) -> None:
+    """Only the articles about a card are kept."""
+    key = f"card:{slug}"
+    stored = _load(key)
+    validators = (stored.etag, stored.modified) if stored and stored.data else (None, None)
+    reply = client.get(client.PAGES_URL.format(f"cards/{slug}"), *validators)
+    if reply.content is None:
+        return _store(key, None if reply.missing or not stored else stored.data, reply)
+    _store(key, {"articles": parse.page_articles(json.loads(reply.content))}, reply)
+
+
 def _fetch_salt() -> None:
     cards: dict[str, tuple[float, int]] = {}
     path: Optional[str] = "top/salt"
@@ -239,56 +248,55 @@ def _find_commander(names: list[str]) -> Optional[dict]:
     return next((page for s in orders if (page := _commander_page(s))), None)
 
 
-def _salt_scores() -> dict[str, tuple[float, int]]:
-    rows = db.cache.fetch_all("SELECT card_key, salt, rank FROM edhrec_salt")
-    return {key: (salt, rank) for key, salt, rank in rows}
+def _names(title: str, card: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(front_name(card))}(?!\w)", title, re.IGNORECASE))
 
 
-def _articles(deck: dict[str, str], commanders: set[str], page: Optional[dict]) -> list[dict]:
-    """Articles about the commander, then ones mentioning the deck's cards.
+def _articles(
+    deck: dict[str, str], commanders: list[str], page: Optional[dict], focus: list[str]
+) -> list[dict]:
+    """The few articles closest to this deck, each with the card it's `about`.
 
-    `deck` maps each card's key to its name."""
-    rows = db.cache.fetch_all(
-        "SELECT url, title, author, excerpt, image, published_at FROM edhrec_articles"
-    )
+    Closest first: titles naming the commander or a focus card, titles naming another
+    of the deck's cards, what EDHREC lists for the commander, then for the focus cards,
+    then new articles that mention any of those. `deck` maps card keys to names."""
+    found: dict[str, tuple[int, dict]] = {}
+
+    def offer(article: dict, about: str, tier: int) -> None:
+        subject = next((n for n in [*commanders, *focus] if _names(article["title"], n)), None)
+        if subject:
+            about, tier = subject, 0
+        if article["url"] not in found or tier < found[article["url"]][0]:
+            found[article["url"]] = (tier, {**article, "about": about})
+
+    for article in page["articles"] if page else []:
+        offer(article, commanders[0], 2)
+    for name in focus:
+        stored = _load(f"card:{parse.slug(name)}")
+        for article in stored.data["articles"] if stored and stored.data else []:
+            offer(article, name, 3)
+    subjects = {card_key(n) for n in [*commanders, *focus]}
     fields = ("url", "title", "author", "excerpt", "image", "published_at")
-    stored = {row[0]: dict(zip(fields, row)) for row in rows}
-    mentions: dict[str, list[str]] = {}
-    spread: dict[str, int] = {}
-    for key, url in db.cache.fetch_all(
-        f"SELECT card_key, url FROM edhrec_article_cards WHERE card_key IN ({_marks(deck)})",
+    for key, *row in db.cache.fetch_all(
+        f"SELECT c.card_key, {', '.join('a.' + f for f in fields)} "
+        "FROM edhrec_article_cards c JOIN edhrec_articles a ON a.url = c.url "
+        f"WHERE c.card_key IN ({_marks(deck)})",
         tuple(deck),
     ):
-        mentions.setdefault(url, []).append(key)
-        spread[key] = spread.get(key, 0) + 1
-
-    def weight(key: str) -> float:
-        # a card few articles mention says more than one they all do
-        return math.log(1 + len(stored) / spread[key]) * (4 if key in commanders else 1)
-
-    def score(url: str) -> float:
-        age = (date.today() - date.fromisoformat(stored[url]["published_at"])).days
-        return sum(map(weight, mentions[url])) * 0.5 ** (max(age, 0) / ARTICLE_HALF_LIFE)
-
-    def shown(article: dict, about_commander: bool) -> dict:
-        keys = sorted(mentions.get(article["url"], []), key=weight, reverse=True)
-        return {
-            **article,
-            "about_commander": about_commander,
-            "mentions": [deck[k] for k in keys[:MAX_MENTIONS]],
-            "mention_count": len(keys),
-        }
-
-    about = (page["articles"] if page else [])[:MAX_COMMANDER_ARTICLES]
-    seen = {a["url"] for a in about}
-    others = sorted((u for u in mentions if u in stored and u not in seen), key=score, reverse=True)
-    return [shown(a, True) for a in about] + [
-        shown(stored[u], False) for u in others[: MAX_ARTICLES - len(about)]
-    ]
+        article = dict(zip(fields, row))
+        if _names(article["title"], deck[key]):
+            offer(article, deck[key], 1)
+        elif key in subjects:
+            offer(article, deck[key], 4)
+    newest = sorted(found.values(), key=lambda f: f[1]["published_at"], reverse=True)
+    return [article for _, article in sorted(newest, key=lambda f: f[0])[:MAX_ARTICLES]]
 
 
-def for_deck(cards: list[str], commanders: list[str]) -> dict[str, Any]:
+def for_deck(cards: list[str], commanders: list[str], focus: list[str]) -> dict[str, Any]:
+    """`focus` is the deck's few most important cards, to find articles about."""
     deck = {card_key(n): n for n in [*commanders, *cards] if card_key(n) not in BASICS}
+    leaders = {card_key(n) for n in commanders}
+    focus = [n for n in focus if card_key(n) in deck and card_key(n) not in leaders]
     page, status = None, "none"
     if commanders:
         try:
@@ -297,40 +305,29 @@ def for_deck(cards: list[str], commanders: list[str]) -> dict[str, Any]:
         except EdhrecUnavailable as e:
             logger.warning(f"No EDHREC page for {commanders}: {e}")
             status = "unavailable"
-    pending = [
-        name
-        for name, waiting in (
-            ("salt", _keep_fresh("salt", SALT_MAX_AGE, _fetch_salt)),
-            ("articles", _keep_fresh("feed", FEED_MAX_AGE, _fetch_feed)),
-        )
-        if waiting
+    salt_pending = _keep_fresh("salt", SALT_MAX_AGE, _fetch_salt)
+    # a list, not a generator: every one of them should get started
+    articles_pending = [
+        _keep_fresh("feed", FEED_MAX_AGE, _fetch_feed),
+        *(
+            _keep_fresh(f"card:{slug}", CARD_MAX_AGE, partial(_fetch_card, slug))
+            for n in focus
+            if (slug := parse.slug(n))
+        ),
     ]
-    salt = _salt_scores()
-
-    def score(name: str) -> Optional[float]:
-        return salt.get(card_key(name), (None,))[0]
-
-    listed = page["cards"] if page else []
-    listed = [c for c in listed if card_key(c["name"]) not in BASICS]
-    salty = [
-        {"name": name, "salt": salt[key][0], "rank": salt[key][1]}
-        for key, name in deck.items()
-        if key in salt
-    ]
+    rows = db.cache.fetch_all("SELECT card_key, salt FROM edhrec_salt ORDER BY rank")
+    scores = dict(rows)
     return {
         "commander_status": status,
-        "commander": {k: v for k, v in page.items() if k not in ("cards", "articles")}
-        if page
-        else None,
-        "deck_size": len(deck),
-        "in_common": sum(card_key(c["name"]) in deck for c in listed),
-        "suggestions": [
-            {**c, "salt": score(c["name"])} for c in listed if card_key(c["name"]) not in deck
+        "commander": page,
+        "played": [
+            c for c in (page["cards"] if page else []) if card_key(c["name"]) not in BASICS
         ],
         "salt": {
-            "cards": sorted(salty, key=lambda c: c["rank"]),
-            "ranked": len(salt),
+            "cards": [{"name": deck[k], "salt": s} for k, s in scores.items() if k in deck],
+            "scores": scores,
         },
-        "articles": _articles(deck, {card_key(n) for n in commanders}, page),
-        "pending": pending,
+        "articles": _articles(deck, commanders, page, focus),
+        "pending": (["salt"] if salt_pending else [])
+        + (["articles"] if any(articles_pending) else []),
     }

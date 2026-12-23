@@ -1,7 +1,8 @@
 # EDHREC data: plan and intent
 
-Adds an "EDHREC" tab to Commander decks: what other people play with the same
-commander, how salty the deck is, and recent EDHREC articles about its cards.
+Adds an "EDHREC" tab to Commander decks. It isn't a copy of EDHREC: it uses their data
+to say something about *this* deck that neither site shows alone, mostly about its
+combos, and links to them for the rest.
 
 ## Before this goes live: permission
 
@@ -32,7 +33,7 @@ their own site loads; it is undocumented and can change without notice.
 | `commanders/{slug}.json` | rank, deck count, salt, themes, average type split, mana curve, bracket and budget counts, rank by month, similar commanders, combos, articles, about 270 cards with deck count, synergy, lift and trend | yes |
 | `top/salt.json` | 100 cards a page, saltiest first; 321 pages cover every card | first 5 pages |
 | `edhrec.com/articles/feed` (RSS) | the 10 newest articles; the text marks each card by exact name | yes |
-| `cards/{slug}.json` | one card's stats, similar cards, articles about it | **no**: a deck would take 100 requests |
+| `cards/{slug}.json` | one card's stats, similar cards, articles about it | articles only, for a deck's two biggest combo pieces |
 | average decks, tags, precons, sets | not looked at | later, maybe |
 
 Libraries: `pyedhrec` (0.0.2, February 2024) covers cards and commanders but not
@@ -50,7 +51,7 @@ other decks that could run it. **Lift** is the same idea as a ratio.
 1. Nothing is fetched until someone opens the tab. No timers, no crawling.
 2. Every answer is stored in the cache database and shared by all visitors.
    A stored copy is always served first, however old; a refresh runs behind it.
-3. Minimum age before asking again: commander 7 days, salt 30 days, feed 12 hours,
+3. Minimum age before asking again: commander 7 days, salt and cards 30 days, feed 12 hours,
    a page that doesn't exist 7 days.
 4. One request at a time, at least 3 seconds apart, never in parallel.
 5. At most 300 requests a day in total, counted in the database so restarts don't
@@ -59,7 +60,7 @@ other decks that could run it. **Lift** is the same idea as a ratio.
    nothing.
 7. A refusal (429, 403 or 5xx) or a timeout stops **all** EDHREC requests for an
    hour. Nothing is retried in a loop.
-8. We never make a request per card, anywhere.
+8. We never go through a deck card by card. At most two of its cards are looked up.
 9. Card pictures come from Scryfall's image CDN, not from EDHREC.
 10. Credit and traffic go back: every section links to EDHREC, and articles are a
     title, author, excerpt and link. The text of an article is read once to find card
@@ -72,7 +73,8 @@ other decks that could run it. **Lift** is the same idea as a ratio.
 - `server/app/sources/edhrec/parse.py`: turns their responses into our shapes.
   Pure functions, so a change on their side is fixed and tested in one place.
 - `server/app/edhrec.py`: storage, refreshing, and the per-deck answer.
-- `POST /api/edhrec/deck` takes card names and up to two commanders. It waits on
+- `POST /api/edhrec/deck` takes card names, up to two commanders and up to two
+  key cards to find articles about. It waits on
   EDHREC only for a commander nobody has looked up before. Salt and articles load
   in the background and are listed in `pending` until they arrive.
 - `GET /api/edhrec/status` says whether to show the tab.
@@ -83,15 +85,21 @@ thing was last fetched), `edhrec_salt`, `edhrec_articles`, `edhrec_article_cards
 
 ## The tab
 
-1. **Commander**: art, rank, deck count, salt, top themes. A picker when the
-   commander isn't known.
-2. **Your deck**: how many of its cards are on the commander's EDHREC page, its
-   type split next to the average one, and its saltiest cards.
-3. **Suggestions**: cards not in the deck, as Best fit, Most played, New, or
-   **Completes combos**. That last one crosses EDHREC with our own Add 1 data, which
-   neither site shows alone. Pasted decks get an Add button.
-4. **Articles**: ones about the commander, then ones mentioning the deck's cards.
-   A rare card counts for more than Sol Ring, which is in everything.
+1. **Commander**: art, the deck's combo counts, rank, and the commander's own salt. A
+   picker when the commander isn't known.
+2. **Combo core**: the cards the deck's combos depend on, and what losing the top one
+   costs. **Your deck's salt**: its saltiest cards.
+3. **Cards to consider**: ones that complete combos, with what those combos do and
+   whether they're usual for this commander, or simply the best fit. Six at most, then a
+   link to Add 1 or EDHREC. Pasted decks get an Add button.
+4. **Your own touch**: cards other decks with this commander don't usually run, split
+   by whether a combo explains them. **Card types**: next to the average deck.
+5. **Articles from EDHREC**: four at most, each labelled as theirs and tied to the
+   commander, a key combo piece, or a card named in the title. Hidden when none fit; a
+   passing mention of a deck's card isn't enough.
+
+"Usual" means the card is on the commander's EDHREC page, which lists its 270 or so most
+played cards.
 
 ## Later: a small deck assistant
 

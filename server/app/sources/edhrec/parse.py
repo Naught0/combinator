@@ -23,9 +23,6 @@ TYPES = (
     "battle",
     "land",
 )
-# Lists that rank cards; the others group them by type
-RANKED_LISTS = {"newcards": "new", "topcards": "top", "highliftcards": "lift"}
-MAX_THEMES = 8
 EXCERPT_LENGTH = 240
 NS = {
     "content": "http://purl.org/rss/1.0/modules/content/",
@@ -60,31 +57,17 @@ def _shorten(text: str) -> str:
 
 
 def _cards(cardlists: list[dict]) -> list[dict]:
-    """Every card on the page once, with the ranked lists it appears in."""
+    """Every card on the page once; some are in several lists."""
     cards: dict[str, dict] = {}
-    for group in cardlists:
-        tag = group.get("tag") or ""
-        for view in group.get("cardviews") or []:
-            name, potential = view.get("name"), view.get("potential_decks") or 0
-            if not name:
-                continue
-            card = cards.setdefault(
-                name,
-                {
-                    "id": view.get("id"),
-                    "name": name,
-                    "type": None,
-                    "lists": [],
-                    "decks": view.get("num_decks") or 0,
-                    "share": (view.get("num_decks") or 0) / potential if potential else None,
-                    "synergy": view.get("synergy"),
-                    "lift": view.get("lift"),
-                },
-            )
-            if tag in RANKED_LISTS:
-                card["lists"].append(RANKED_LISTS[tag])
-            elif not card["type"]:
-                card["type"] = group.get("header")
+    for view in (v for group in cardlists for v in group.get("cardviews") or []):
+        name, potential = view.get("name"), view.get("potential_decks") or 0
+        if name and name not in cards:
+            cards[name] = {
+                "id": view.get("id"),
+                "name": name,
+                "share": (view.get("num_decks") or 0) / potential if potential else None,
+                "synergy": view.get("synergy"),
+            }
     return list(cards.values())
 
 
@@ -117,6 +100,12 @@ def _panel_article(raw: dict) -> Optional[dict]:
     }
 
 
+def page_articles(data: dict) -> list[dict]:
+    """The articles EDHREC lists on a card's or commander's page."""
+    listed = (data.get("panels") or {}).get("articles") or []
+    return [a for raw in listed if (a := _panel_article(raw))]
+
+
 def redirect(data: dict) -> Optional[str]:
     """The slug a commander page points to, for partners listed the other way around."""
     match = re.fullmatch(r"/commanders/([a-z0-9-]+)", str(data.get("redirect") or ""))
@@ -126,7 +115,6 @@ def redirect(data: dict) -> Optional[str]:
 def commander(data: dict) -> dict:
     content = data["container"]["json_dict"]
     card = content["card"]
-    panels = data.get("panels") or {}
     url = _site_url(card.get("url")) or f"{SITE}/commanders/{card['slug']}"
     return {
         "name": " + ".join(card.get("names") or [card["name"]]),
@@ -135,14 +123,9 @@ def commander(data: dict) -> dict:
         "rank": card.get("rank"),
         "decks": card.get("num_decks") or 0,
         "salt": card.get("salt"),
-        "themes": [
-            {"name": t["value"], "url": f"{url}/{t['slug']}", "decks": t.get("count") or 0}
-            for t in (panels.get("taglinks") or [])[:MAX_THEMES]
-            if t.get("value") and re.fullmatch(r"[a-z0-9-]+", t.get("slug") or "")
-        ],
         "types": {t: data[t] for t in TYPES if isinstance(data.get(t), int)},
         "cards": _cards(content["cardlists"]),
-        "articles": [a for r in panels.get("articles") or [] if (a := _panel_article(r))],
+        "articles": page_articles(data),
     }
 
 

@@ -15,12 +15,8 @@ CardName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 class DeckCards(BaseModel):
     cards: list[CardName] = Field(min_length=1, max_length=MAX_CARDS)
     commanders: list[CardName] = Field(default_factory=list, max_length=2)
-
-
-class Theme(BaseModel):
-    name: str
-    url: str
-    decks: int
+    # the deck's most important cards, to find articles about; each can cost a request
+    focus: list[CardName] = Field(default_factory=list, max_length=2)
 
 
 class Commander(BaseModel):
@@ -30,34 +26,30 @@ class Commander(BaseModel):
     rank: Optional[int]
     decks: int
     salt: Optional[float]
-    themes: list[Theme]
     # average number of cards of each type
     types: dict[str, int]
 
 
-class Suggestion(BaseModel):
+class PlayedCard(BaseModel):
+    """A card on the commander's page, whether or not the deck has it."""
+
     id: Optional[str]
     name: str
-    type: Optional[str]
-    lists: list[Literal["new", "top", "lift"]]
-    decks: int
     # part of the decks that could play it that do, 0 to 1
     share: Optional[float]
     synergy: Optional[float]
-    lift: Optional[float]
-    salt: Optional[float]
 
 
 class SaltyCard(BaseModel):
     name: str
     salt: float
-    rank: int
 
 
 class Salt(BaseModel):
+    # the deck's cards that have a score, saltiest first
     cards: list[SaltyCard]
-    # how many of the saltiest cards we know; others have no score here
-    ranked: int
+    # every score we have, by lowercase front name; only the saltiest cards have one
+    scores: dict[str, float]
 
 
 class Article(BaseModel):
@@ -67,17 +59,14 @@ class Article(BaseModel):
     excerpt: Optional[str]
     image: Optional[str]
     published_at: str
-    about_commander: bool
-    mentions: list[str]
-    mention_count: int
+    # the deck's card that makes it relevant
+    about: str
 
 
 class DeckInsights(BaseModel):
     commander_status: Literal["found", "missing", "unavailable", "none"]
     commander: Optional[Commander]
-    deck_size: int
-    in_common: int
-    suggestions: list[Suggestion]
+    played: list[PlayedCard]
     salt: Salt
     articles: list[Article]
     pending: list[Literal["salt", "articles"]]
@@ -92,4 +81,4 @@ def status():
 def deck_insights(body: DeckCards):
     if not const.EDHREC_ENABLED:
         raise HTTPException(status_code=404, detail="EDHREC data is turned off")
-    return edhrec.for_deck(body.cards, body.commanders)
+    return edhrec.for_deck(body.cards, body.commanders, body.focus)

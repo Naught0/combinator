@@ -27,10 +27,6 @@ def commander_page(name="Test Dragon", slug="test-dragon"):
         "creature": 30,
         "land": 36,
         "panels": {
-            "taglinks": [
-                {"count": 9, "slug": "dragons", "value": "Dragons"},
-                {"count": 1, "slug": "../evil", "value": "Bad"},
-            ],
             "articles": [
                 {
                     "date": "Dec 4, 2026",
@@ -144,8 +140,9 @@ def site(monkeypatch):
     return fake
 
 
-def ask(c, cards=("Sol Ring", "Odd Relic"), commanders=("Test Dragon",)):
-    r = c.post("/api/edhrec/deck", json={"cards": list(cards), "commanders": list(commanders)})
+def ask(c, cards=("Sol Ring", "Odd Relic"), commanders=("Test Dragon",), focus=()):
+    body = {"cards": list(cards), "commanders": list(commanders), "focus": list(focus)}
+    r = c.post("/api/edhrec/deck", json=body)
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -176,26 +173,61 @@ def test_deck_answer(anon, site):
     assert body["commander_status"] == "found"
     assert body["commander"]["rank"] == 3
     assert body["commander"]["types"] == {"creature": 30, "land": 36}
-    # unsafe theme and article links are dropped
-    assert [t["url"] for t in body["commander"]["themes"]] == [
-        "https://edhrec.com/commanders/test-dragon/dragons"
-    ]
-    # basics count nowhere, and cards in the deck aren't suggested
-    assert body["deck_size"] == 4 and body["in_common"] == 1
-    assert [(s["name"], s["type"], s["share"], s["salt"]) for s in body["suggestions"]] == [
-        ("Mox", "Mana Artifacts", 0.5, 1.2)
-    ]
-    assert body["salt"] == {"cards": [{"name": "Stasis", "salt": 3.05, "rank": 1}], "ranked": 2}
+    # listed once each, without basics
+    assert [(c["name"], c["share"]) for c in body["played"]] == [("Sol Ring", 0.9), ("Mox", 0.5)]
+    assert body["salt"] == {
+        "cards": [{"name": "Stasis", "salt": 3.05}],
+        "scores": {"stasis": 3.05, "mox": 1.2},
+    }
     assert body["pending"] == []
 
 
-def test_articles_commander_first_then_rarest_card(anon, site):
-    articles = ask(anon)["articles"]
-    assert [a["title"] for a in articles] == ["Dragons & You", "Rare Card", "Common | Card"]
-    assert [a["about_commander"] for a in articles] == [True, False, False]
-    assert articles[1]["mentions"] == ["Odd Relic", "Sol Ring"]
-    assert articles[1]["mention_count"] == 2
-    assert (articles[1]["excerpt"], articles[1]["author"]) == ("Intro", "Ben")
+def test_only_relevant_articles(anon, site):
+    # the feed's articles only mention Sol Ring, which says nothing about the deck
+    (article,) = ask(anon)["articles"]
+    # the unsafe link on the same page is dropped
+    assert (article["title"], article["about"]) == ("Dragons & You", "Test Dragon")
+
+
+def card_page(*titles):
+    article = commander_page()["panels"]["articles"][0]
+    return {
+        "panels": {
+            "articles": [
+                {**article, "value": t, "href": f"https://edhrec.com/articles/{i}"}
+                for i, t in enumerate(titles)
+            ]
+        }
+    }
+
+
+def test_articles_about_focus_cards(anon, site):
+    site.pages["cards/odd-relic.json"] = reply(card_page("Some List", "Odd Relic Deep Dive"))
+    articles = ask(anon, focus=["Odd Relic"])["articles"]
+    assert [(a["title"], a["about"]) for a in articles] == [
+        ("Odd Relic Deep Dive", "Odd Relic"),
+        ("Dragons & You", "Test Dragon"),
+        ("Some List", "Odd Relic"),
+        ("Rare Card", "Odd Relic"),
+    ]
+    ask(anon, focus=["Odd Relic"])
+    assert site.count("odd-relic.json") == 1
+
+
+def test_at_most_four_articles(anon, site):
+    site.pages["cards/odd-relic.json"] = reply(card_page(*"ABCDEFG"))
+    assert len(ask(anon, focus=["Odd Relic"])["articles"]) == 4
+
+
+def test_new_article_naming_a_card_in_its_title(anon, site):
+    xml = FEED.replace(b"<title>Rare Card", b"<title>Why Odd Relic Works")
+    site.pages["articles/feed"] = reply(xml)
+    assert ask(anon)["articles"][0]["about"] == "Odd Relic"
+
+
+def test_focus_must_be_in_the_deck(anon, site):
+    ask(anon, focus=["Elsewhere", "Test Dragon"])
+    assert not any("/cards/" in url for url, _ in site.requests)
 
 
 def test_excerpt_skips_the_picture_credit():

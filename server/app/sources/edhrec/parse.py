@@ -88,6 +88,17 @@ def _cards(cardlists: list[dict]) -> list[dict]:
     return list(cards.values())
 
 
+def _intro(about: BeautifulSoup, body: BeautifulSoup) -> str:
+    """The article's summary, or its first real paragraph when the summary was made
+    from the text and so starts with the picture's credit."""
+    first = about.find("p")
+    summary = first.get_text() if first else ""
+    if summary and not re.match(r"[^|]{0,80}\| Art by\b", summary.strip()):
+        return summary
+    paragraphs = (p.get_text() for p in body.find_all("p"))
+    return next((p for p in paragraphs if len(p) > 40 and "Art by" not in p), "")
+
+
 def _panel_article(raw: dict) -> Optional[dict]:
     url = _site_url(raw.get("href"))
     try:
@@ -154,7 +165,7 @@ def feed(xml: bytes) -> list[dict]:
             continue
         body = BeautifulSoup(item.findtext("content:encoded", "", NS), "lxml")
         about = BeautifulSoup(item.findtext("description") or "", "lxml")
-        intro, picture = about.find("p"), about.find("img")
+        picture = about.find("img")
         names = [a["content"] for a in body.select("a.edhrecp__link-a[content]")]
         names += [d["name"] for d in body.select("div.edhrecp__card-container[name]")]
         articles.append(
@@ -162,7 +173,7 @@ def feed(xml: bytes) -> list[dict]:
                 "url": url,
                 "title": html.unescape(title),
                 "author": item.findtext("dc:creator", None, NS),
-                "excerpt": _shorten(intro.get_text() if intro else ""),
+                "excerpt": _shorten(_intro(about, body)),
                 "image": _image(picture.get("src") if picture else None),
                 "published_at": parsedate_to_datetime(date)
                 .astimezone(timezone.utc)

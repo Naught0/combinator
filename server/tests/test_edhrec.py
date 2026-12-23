@@ -198,6 +198,16 @@ def test_articles_commander_first_then_rarest_card(anon, site):
     assert (articles[1]["excerpt"], articles[1]["author"]) == ("Intro", "Ben")
 
 
+def test_excerpt_skips_the_picture_credit():
+    opening = "Welcome to a long enough first paragraph of the article."
+    xml = FEED.replace(b"<p>Intro</p>", b"<p>| Art by Ann Lee Welcome to</p>").replace(
+        b'<div class="edhrecp__card-container"',
+        f"<p>Card | Art by Ann Lee, who paints a lot of things</p><p>{opening}</p>"
+        '<div class="edhrecp__card-container"'.encode(),
+    )
+    assert parse.feed(xml)[0]["excerpt"] == opening
+
+
 def test_second_visit_sends_nothing(anon, client, site):
     ask(anon)
     sent = len(site.requests)

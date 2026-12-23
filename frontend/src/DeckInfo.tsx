@@ -129,8 +129,8 @@ export const DeckInfo = ({
             </Select>
           )}
         </div>
-        <div className="inline-flex items-center gap-3">
-          <span>
+        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-0.5 text-sm sm:text-base">
+          <span className="min-w-0 break-words">
             by{" "}
             {meta.url ? (
               <Hyperlink href={meta.url} className="text-zinc-200">
@@ -142,10 +142,12 @@ export const DeckInfo = ({
           </span>
           {meta.url && (
             <>
-              <span aria-hidden>·</span>
+              <span aria-hidden className="hidden sm:inline">
+                ·
+              </span>
               <Hyperlink
                 href={meta.url}
-                className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200"
+                className="inline-flex items-center gap-1 whitespace-nowrap text-zinc-400 hover:text-zinc-200"
               >
                 View on {new URL(meta.url).hostname}
                 <FontAwesomeIcon

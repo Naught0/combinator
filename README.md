@@ -17,6 +17,8 @@ MTG Combinator would not be possible without these great resources
 - [Scryfall](https://scryfall.com)
 ### Combo Data
 - [Commander Spellbook](https://commanderspellbook.com/)
+### Deck Suggestions, Salt Scores & Articles
+- [EDHREC](https://edhrec.com)
 
 ## TODO
 **Frontend**:   

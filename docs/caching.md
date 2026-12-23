@@ -43,6 +43,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | `user_decks` | a user's deck list entries as Moxfield returned them (the catalog), filled by the scan and by the change check |
 | `user_list_cache` | each Moxfield deck list response, keyed by its query, served first |
 | `user_catalog` | set when a scan stored a user's complete list, so the catalog is trusted from then on |
+| `edhrec_*` | EDHREC commander pages, salt scores and article links, shared by everyone. See [edhrec.md](edhrec.md) |
 
 - `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
   it first with an "Updating" spinner while the live request runs.

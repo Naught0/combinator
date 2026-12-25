@@ -30,3 +30,4 @@ MTG Combinator would not be possible without these great resources
   - Each step's text shows on screen as it happens
   - Ends on the combo's results
   - Open question: Commander Spellbook gives starting zones and results as data, but the steps only as text, so card movements have to be worked out from that text
+  - Good first version: step through by hand, showing the starting board, then one step of text at a time with the cards it names highlighted, then the results. Zone movement and autoplay come later

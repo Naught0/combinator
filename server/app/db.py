@@ -18,6 +18,13 @@ def _use_local() -> bool:
     return IS_DEV and not const.TURSO_DATABASE_URL
 
 
+def _is_stale_stream(error: Exception) -> bool:
+    # Turso drops idle streams, along with any uncommitted work, so the statement
+    # never took effect and is safe to run again, even if it is a write.
+    message = str(error).lower()
+    return "stream not found" in message or "stream has expired" in message
+
+
 class Database:
     """One libsql connection behind a lock, with its own numbered migrations."""
 
@@ -47,23 +54,31 @@ class Database:
         except Exception:
             pass
 
-    def execute(self, sql: str, params: tuple = ()) -> None:
+    def _run(self, fn: Callable[[Any], Any]) -> Any:
+        """Call fn with the connection, reconnecting once if its stream expired."""
         with self._lock:
+            reused = self._conn is not None
             try:
-                conn = self._connect()
-                conn.execute(sql, params)
-                conn.commit()
+                return fn(self._connect())
+            except Exception as e:
+                self.reset()
+                if not (reused and _is_stale_stream(e)):
+                    raise
+            try:
+                return fn(self._connect())
             except Exception:
                 self.reset()
                 raise
 
+    def execute(self, sql: str, params: tuple = ()) -> None:
+        def run(conn):
+            conn.execute(sql, params)
+            conn.commit()
+
+        self._run(run)
+
     def fetch_all(self, sql: str, params: tuple = ()) -> list[tuple]:
-        with self._lock:
-            try:
-                return list(self._connect().execute(sql, params).fetchall())
-            except Exception:
-                self.reset()
-                raise
+        return self._run(lambda conn: list(conn.execute(sql, params).fetchall()))
 
     def fetch_one(self, sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]:
         rows = self.fetch_all(sql, params)

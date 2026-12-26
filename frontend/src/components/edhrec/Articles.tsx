@@ -68,10 +68,7 @@ export function Articles({
   if (articles.length === 0) return null;
   const images = new Map(cards.map((c) => [cardKey(c.name), c.image]));
   return (
-    <Panel
-      title="Articles from EDHREC"
-      aside="Written by EDHREC's authors, about cards in your deck"
-    >
+    <Panel title="Articles from EDHREC" aside="Related to cards in your deck">
       <ul className="grid list-none grid-cols-1 gap-3 md:grid-cols-2">
         {articles.map((a) => (
           <ArticleCard

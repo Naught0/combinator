@@ -75,13 +75,13 @@ export function OwnTouch({
         different nonland cards aren&apos;t usual for this commander
       </p>
       <CardLine
-        title="Here for the combos"
-        about="Unusual picks that are in a combo, or one card from it"
+        title="Flavor"
+        about="Unusual picks that are in a combo, or one card away from one"
         cards={inCombos}
       />
       <CardLine
-        title="Secret tech, or a cut?"
-        about="Unusual picks with no combo behind them"
+        title="Outliers"
+        about="Less common picks with no combo backing"
         cards={others}
       />
     </Panel>

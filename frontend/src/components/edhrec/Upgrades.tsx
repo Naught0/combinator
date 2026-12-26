@@ -229,7 +229,7 @@ export function Upgrades({
         </Hyperlink>
       ) : (
         completers.length > SHOWN && (
-          <Link to={addOneLink} replace className={moreLink}>
+          <Link to={addOneLink} className={moreLink}>
             See every combo in Add 1
           </Link>
         )

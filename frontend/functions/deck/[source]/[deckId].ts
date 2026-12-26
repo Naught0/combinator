@@ -18,9 +18,10 @@ type Element = {
   append(content: string, options: { html: boolean }): void;
 };
 // Built into Cloudflare's runtime
-declare const HTMLRewriter: new () => {
-  on(selector: string, handler: { element(el: Element): void }): any;
-};
+declare class HTMLRewriter {
+  on(selector: string, handler: { element(el: Element): void }): this;
+  transform(page: Response): Response;
+}
 
 /** Null when we haven't stored the deck, or the server is slow or down */
 async function getPreview({ source, deckId }: Context["params"]) {

@@ -47,6 +47,10 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 
 - `GET /api/deck/{source}/{id}/cached` serves a stored deck. The deck page shows
   it first with an "Updating" spinner while the live request runs.
+- `GET /api/deck/{source}/{id}/link-preview` is what a shared deck link shows
+  (name, author, format, bracket, combo count, art). Only the Cloudflare function
+  in `frontend/functions/deck` calls it, to fill in the page's tags. Stored data
+  only: it never fetches a deck and doesn't count as a use for eviction.
 - `POST /api/user/moxfield/{user}/refresh` is the cheap change check: one search
   request, stopping at the first deck we already know is current.
 - The scan (`deck_index_jobs`) only runs when a logged in user asks for it. A

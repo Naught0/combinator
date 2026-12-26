@@ -16,6 +16,7 @@ from app.refresh import refresh_user
 from app.sources.moxfield import limiter
 from app.sources.moxfield.api import MoxfieldError
 from app.models.api import DeckResponse, Source
+from app.link_preview import deck_preview
 from app.models.commanders_spellbook import Results
 from app.snapshots import build_snapshot, link_deck_meta, load_deck
 
@@ -182,6 +183,16 @@ def cached_deck(source: Source, deck_id: str):
     if cached is None:
         raise HTTPException(status_code=404, detail="No cached deck")
     return {**cached, "cached_at": iso_utc(cached.pop("fetched_at"))}
+
+
+@router.get("/deck/{source}/{deck_id}/link-preview")
+def link_preview(source: Source, deck_id: str):
+    """What a deck's link shows when shared. Called by the site's Cloudflare
+    function (frontend/functions/deck), which puts it in the page's tags."""
+    preview = deck_preview(source, deck_id) if db.cache.available else None
+    if preview is None:
+        raise HTTPException(status_code=404, detail="No stored deck")
+    return preview
 
 
 # Stored raw from Commander Spellbook; shaped like POST /api/combo on the way out

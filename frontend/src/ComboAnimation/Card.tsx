@@ -44,6 +44,9 @@ const MOTIONS: Partial<Record<AnimationVerb, Keyframe[]>> = {
   note: PULSE,
 };
 
+/** Moves that cost a card stand out from the rest */
+const isLoss = (label: string) => /^(Sacrifice|Dies|Discard|Exile)/.test(label);
+
 const isCalm = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -251,7 +254,14 @@ export function Card({
           )}
         >
           {labels.map((label) => (
-            <span key={label} className="block">
+            <span
+              key={label}
+              className={cn(
+                "block",
+                isLoss(label) &&
+                  "-mx-2 bg-red-700 px-2 text-white first:-mt-1 first:rounded-t-md first:pt-1 last:-mb-1 last:rounded-b-md last:pb-1",
+              )}
+            >
               {label}
             </span>
           ))}

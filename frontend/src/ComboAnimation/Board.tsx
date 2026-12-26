@@ -4,7 +4,14 @@ import { cn } from "@/lib/utils";
 import { useCardPreviewSize } from "@/settings";
 import { Card } from "./Card";
 import { ZONES, zoneName, type Frame, type Zone } from "./frames";
-import { isSmall, layoutFrame, measureBoard, tuckedCards } from "./layout";
+import {
+  isSmall,
+  layoutFrame,
+  measureBoard,
+  pileOutline,
+  tuckedCards,
+  type Placement,
+} from "./layout";
 import { libraryPosition } from "./words";
 
 const PREVIEW_DELAY_MS = 150;
@@ -31,6 +38,26 @@ function CardPreview({ image, rect }: Preview) {
         width,
         left: right + width < window.innerWidth ? right : Math.max(8, left),
         top: Math.max(8, Math.min(top, window.innerHeight - height - 8)),
+      }}
+    />
+  );
+}
+
+const CARD_OUTLINE =
+  "pointer-events-none absolute rounded-lg border-2 border-dashed";
+
+/** Where a card was before this move, so that its way can be followed */
+function Trace({ x, y, width, height, isTapped }: Placement) {
+  return (
+    <div
+      aria-hidden
+      className={cn(CARD_OUTLINE, "border-hit-pink-400/70 bg-hit-pink-400/10")}
+      style={{
+        left: x,
+        top: y,
+        width,
+        height,
+        rotate: isTapped ? "90deg" : undefined,
       }}
     />
   );
@@ -122,6 +149,19 @@ export function Board({
     .filter((id) => placements?.has(id) || oldPlacements?.has(id))
     .sort();
 
+  const zoneIn = (f: Frame, id: string) =>
+    ZONES.find((z) => f.zones[z].includes(id));
+  // Leaving a pile shows by itself, and a stack ability has no card to follow
+  const moved = ids.filter((id) => {
+    const from = zoneIn(previous, id);
+    return (
+      from &&
+      from !== zoneIn(frame, id) &&
+      !previous.cards[id]?.ability &&
+      !oldPlacements?.get(id)?.isFaceDown
+    );
+  });
+
   const badge = (id: string) => {
     if (frame.known[id] === "visible") return libraryPosition(frame, id);
     if (frame.cards[id]?.isToken && frame.zones.battlefield.includes(id)) {
@@ -133,11 +173,38 @@ export function Board({
     <TooltipProvider>
       <div
         ref={ref}
-        className="relative shrink-0"
-        style={{ height: size?.height }}
+        className="relative shrink-0 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950"
+        style={{ height: size && size.height + 2 }}
         onPointerMove={handlePointerMove}
         onPointerLeave={leaveCard}
       >
+        {size?.dividers.map((y) => (
+          <div
+            key={y}
+            aria-hidden
+            className="absolute inset-x-3 border-t border-dashed border-zinc-800"
+            style={{ top: y }}
+          />
+        ))}
+        {ZONES.map((zone) => {
+          const outline =
+            size && !frame.zones[zone].length && pileOutline(zone, size);
+          return (
+            outline && (
+              <div
+                key={zone}
+                aria-hidden
+                className={cn(CARD_OUTLINE, "border-zinc-800")}
+                style={{
+                  left: outline.x,
+                  top: outline.y,
+                  width: outline.width,
+                  height: outline.height,
+                }}
+              />
+            )
+          );
+        })}
         {ZONES.map((zone) => {
           const box = size?.zones[zone];
           if (!box) return null;
@@ -151,8 +218,8 @@ export function Board({
               key={zone}
               aria-label={`${zoneName(zone)}, ${count} cards`}
               className={cn(
-                "absolute flex items-start justify-between rounded-xl border-2 bg-zinc-950 px-2.5 py-1 text-sm transition-colors hover:border-zinc-500 sm:text-base",
-                isReceiving ? "border-hit-pink-400" : "border-zinc-800",
+                "absolute flex items-start gap-2 rounded-xl px-2.5 py-1 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100",
+                isReceiving && "text-hit-pink-300",
               )}
               style={{
                 left: box.x,
@@ -173,7 +240,7 @@ export function Board({
               <span
                 title={limit ? `Maximum hand size ${limit}` : undefined}
                 className={cn(
-                  "tabular-nums text-zinc-400",
+                  "tabular-nums text-zinc-500",
                   isSmall(zone) &&
                     "absolute bottom-1 right-2.5 text-2xl font-bold leading-none text-zinc-100",
                   limit &&
@@ -193,6 +260,10 @@ export function Board({
               )}
             </button>
           );
+        })}
+        {moved.map((id) => {
+          const from = oldPlacements?.get(id);
+          return from && <Trace key={`${at}-${id}`} {...from} />;
         })}
         {ids.map((id) => {
           const placement = placements?.get(id) ?? oldPlacements?.get(id);

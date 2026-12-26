@@ -199,7 +199,10 @@ export function measureBoard(
         ],
       ];
   let y = top;
+  /** Heights of the lines between rows */
+  const dividers: number[] = [];
   for (const row of rows) {
+    if (y) dividers.push(y - GAP / 2);
     let x = 0;
     for (const [zone, span] of row) {
       const zoneWidth = column * span + GAP * (span - 1);
@@ -216,9 +219,20 @@ export function measureBoard(
       frames.every((f) => layoutBattlefield(f, battlefield, cardWidth, s).fits),
     ) ?? SCALES[SCALES.length - 1];
 
-  return { width, height: y - GAP, cardWidth, scale, zones };
+  return { width, height: y - GAP, cardWidth, scale, zones, dividers };
 }
 export type BoardSize = ReturnType<typeof measureBoard>;
+
+/** Zones that hold one pile of cards, drawn as a place for a card */
+const PILE_ZONES: Zone[] = ["stack", "exile", "library", "graveyard"];
+
+/** The outline of a card where a zone's pile goes */
+export function pileOutline(zone: Zone, size: BoardSize): Box | undefined {
+  const box = size.zones[zone];
+  if (!box || !PILE_ZONES.includes(zone)) return;
+  const { x, y } = inside(box);
+  return { x, y, width: size.cardWidth, height: size.cardWidth * CARD_RATIO };
+}
 
 const inside = ({ x, y, width, height }: Box): Box => ({
   x: x + PADDING,

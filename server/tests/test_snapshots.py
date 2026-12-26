@@ -83,7 +83,9 @@ def test_get_combos(client, combos_calls):
     combo = r.json()["included"][0]
     # shaped like POST /api/combo: merged prerequisites, raw halves left out
     raw = RAW["included"][0]
-    assert combo["otherPrerequisites"] == f"{raw['notablePrerequisites']}\n{raw['easyPrerequisites']}"
+    assert combo["otherPrerequisites"] == "\n".join(
+        filter(None, (raw["notablePrerequisites"], raw["easyPrerequisites"]))
+    )
     assert "notablePrerequisites" not in combo and combo["description"] == raw["description"]
     assert client.get("/api/combos/" + "0" * 64).status_code == 404
     assert client.get("/api/combos/zz").status_code == 404

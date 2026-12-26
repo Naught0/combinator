@@ -15,10 +15,13 @@ export function UserDecksContainer({
     <div className="wrap grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
       {loading
         ? [...Array(pageSize).keys()].map((k) => (
-            <Skeleton
+            // Fades in late, so a quick load doesn't flash placeholders
+            <div
               key={k}
-              className="flex min-h-40 w-full flex-1 rounded-xl"
-            />
+              className="delay-300 duration-300 animate-in fade-in-0 fill-mode-both"
+            >
+              <Skeleton className="h-40 rounded-xl" />
+            </div>
           ))
         : children}
     </div>

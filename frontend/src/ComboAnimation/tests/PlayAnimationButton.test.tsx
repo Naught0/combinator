@@ -85,8 +85,13 @@ afterEach(() => {
 });
 
 describe("the button", () => {
-  test("is missing for a combo without an animation", () => {
-    setup({ ...getCombo(BLOOD_BOND).combo, id: "1-2" });
+  test("is missing for a combo the board has no zone for", () => {
+    const { combo } = getCombo(BLOOD_BOND);
+    const uses = combo.uses.map((u) => ({
+      ...u,
+      zoneLocations: ["C" as const],
+    }));
+    setup({ ...combo, uses });
     expect(screen.queryByRole("button")).toBeNull();
   });
 

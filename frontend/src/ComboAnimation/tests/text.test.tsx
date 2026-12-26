@@ -12,7 +12,7 @@ describe("prerequisites", () => {
       "You have a way to gain life",
     ]);
     expect(prerequisiteIds(frames[0], animation)).toEqual(
-      new Set(["3966", "690", "lifegain"]),
+      new Set(["3966", "690", "condition-1"]),
     );
   });
 

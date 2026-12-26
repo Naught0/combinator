@@ -1,5 +1,6 @@
 import type { Frame, Zone } from "../frames";
 import { buildFrames, ZONES } from "../frames";
+import { generateAnimation } from "../generate";
 import cardData from "./fixtures/cards.json";
 import comboData from "./fixtures/combos.json";
 
@@ -8,7 +9,7 @@ export const combos = comboData as unknown as AlmostIncluded[];
 export const cards: DeckCard[] = cardData;
 
 /** Animation files by the combo id in their name */
-export const animations = new Map(
+export const files = new Map(
   Object.entries(
     import.meta.glob<ComboAnimation>("../data/*.json", {
       eager: true,
@@ -22,7 +23,7 @@ export const animations = new Map(
 
 export function getCombo(id: string) {
   const combo = combos.find((c) => c.id === id);
-  const animation = animations.get(id);
+  const animation = combo && (files.get(id) ?? generateAnimation(combo, cards));
   if (!combo || !animation) throw new Error(`No animated combo ${id}`);
   return { combo, animation, frames: buildFrames(combo, animation, cards) };
 }

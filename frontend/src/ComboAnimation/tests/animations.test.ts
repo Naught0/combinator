@@ -1,28 +1,26 @@
 import { describe, expect, test } from "vitest";
-import { findAnimation } from "../animations";
-import { animations, combos, getCombo, titles } from "./combos";
+import { loadAnimation } from "../animations";
+import { cards, combos, files, getCombo, titles } from "./combos";
 
-describe("finding a combo's animation", () => {
+const WITH_FILE = "1368-3518-4856";
+
+describe("loading a combo's animation", () => {
   test("every animation file has a combo to test it with", () => {
-    expect([...animations.keys()].sort()).toEqual(
-      combos.map((c) => c.id).sort(),
-    );
+    const ids = combos.map((c) => c.id);
+    for (const id of files.keys()) expect(ids).toContain(id);
   });
 
   test.each(titles)("%s has one", async (_, id) => {
     const { combo, animation } = getCombo(id);
-    expect(await findAnimation(combo)?.()).toEqual(animation);
-  });
-
-  test("a combo without a file has none", () => {
-    expect(findAnimation({ ...combos[0], id: "1-2" })).toBeUndefined();
+    expect(await loadAnimation(combo, cards)).toEqual(animation);
   });
 
   test.each(["description", "otherPrerequisites", "manaNeeded"] as const)(
-    "a combo whose %s was reworded has none",
-    (field) => {
-      const combo = { ...combos[0], [field]: `${combos[0][field]} Reworded.` };
-      expect(findAnimation(combo)).toBeUndefined();
+    "a file isn't used once the combo's %s was reworded",
+    async (field) => {
+      const { combo, animation } = getCombo(WITH_FILE);
+      const reworded = { ...combo, [field]: `${combo[field]} Reworded.` };
+      expect(await loadAnimation(reworded, cards)).not.toEqual(animation);
     },
   );
 });

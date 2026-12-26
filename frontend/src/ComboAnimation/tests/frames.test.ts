@@ -90,8 +90,8 @@ describe("abilities", () => {
   test("a trigger waits on the stack until a press resolves it", () => {
     const { frames } = getCombo("690-3966");
     const [trigger] = pressed(frames, 2);
-    expect(trigger.zones.stack).toEqual(["bond-trigger"]);
-    expect(trigger.cards["bond-trigger"]).toMatchObject({
+    expect(trigger.zones.stack).toEqual(["690-trigger"]);
+    expect(trigger.cards["690-trigger"]).toMatchObject({
       name: "Sanguine Bond",
       ability: "trigger",
       source: "690",

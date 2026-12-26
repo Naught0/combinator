@@ -10,6 +10,12 @@ export const cardPreviewSizeAtom = atomWithStorage<number>(
   DEFAULT_PREVIEW_SIZE,
 );
 
+/** Off, card names only open their preview when clicked or tapped */
+export const hoverPreviewsAtom = atomWithStorage<boolean>(
+  "hoverPreviews",
+  true,
+);
+
 export function useCardPreviewSize() {
   const [cardPreviewSize, setCardPreviewSize] = useAtom(cardPreviewSizeAtom);
   return { cardPreviewSize, setCardPreviewSize };

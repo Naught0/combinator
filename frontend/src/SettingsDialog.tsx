@@ -26,6 +26,7 @@ import {
   MAX_PREVIEW_SIZE,
   MIN_PREVIEW_SIZE,
   cardPreviewSizeAtom,
+  hoverPreviewsAtom,
 } from "./settings";
 
 function Section({
@@ -82,6 +83,7 @@ export function SettingsDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [previewSize, setPreviewSize] = useAtom(cardPreviewSizeAtom);
+  const [hoverPreviews, setHoverPreviews] = useAtom(hoverPreviewsAtom);
   const [layout, setLayout] = useAtom(layoutAtom);
   const [showImages, setShowImages] = useAtom(showImagesAtom);
   const [showListImages, setShowListImages] = useAtom(showListImagesAtom);
@@ -102,6 +104,7 @@ export function SettingsDialog({
 
   const reset = () => {
     setPreviewSize(DEFAULT_PREVIEW_SIZE);
+    setHoverPreviews(true);
     setLayout(Layout.GRID);
     setShowImages(true);
     setShowListImages(false);
@@ -138,7 +141,14 @@ export function SettingsDialog({
           </button>
         </div>
 
-        <Section title="Hover previews">
+        <Section title="Card previews">
+          <ToggleRow
+            id="settingsHoverPreviews"
+            label="Preview on hover"
+            description="When off, click or tap a card name to preview it"
+            checked={hoverPreviews}
+            onChange={setHoverPreviews}
+          />
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <Label htmlFor="previewSize" className="text-base">
@@ -157,7 +167,7 @@ export function SettingsDialog({
           </div>
           <img
             src={cardNameToImageSrc("Sol Ring")}
-            alt="Hover preview at the selected size"
+            alt="Card preview at the selected size"
             className="mx-auto max-w-full rounded-2xl shadow-lg shadow-black/50"
             style={{ width: previewSize }}
           />

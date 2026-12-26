@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAtomValue } from "jotai";
 import {
   autoPlacement,
   autoUpdate,
@@ -8,7 +9,7 @@ import {
   useFloating,
 } from "@floating-ui/react-dom";
 import { cardNameToImageSrc } from "../services/scryfall";
-import { useCardPreviewSize } from "../settings";
+import { hoverPreviewsAtom, useCardPreviewSize } from "../settings";
 
 const SHOW_DELAY = 130;
 const HIDE_DELAY = 100;
@@ -36,7 +37,8 @@ function PreviewImage({
 }
 
 /** A card preview at the configured size, shown while a mouse hovers the
- * trigger, or toggled by clicking or tapping it. Spread triggerProps on the
+ * trigger (unless turned off in settings), or toggled by clicking or tapping
+ * it. Spread triggerProps on the
  * trigger and render preview anywhere. */
 export function useCardPreview({
   cardName,
@@ -47,6 +49,7 @@ export function useCardPreview({
 }) {
   const cardImage = image ?? cardNameToImageSrc(cardName);
   const container = useContext(PreviewContainerContext);
+  const hoverPreviews = useAtomValue(hoverPreviewsAtom);
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -68,7 +71,9 @@ export function useCardPreview({
   };
   // Only a real mouse hovers: touch taps go through onClick alone
   const onPointerEnter = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse") setOpenAfter(true, SHOW_DELAY);
+    if (e.pointerType !== "mouse") return;
+    // With hovering off, this still keeps a clicked-open preview from closing
+    if (hoverPreviews || open) setOpenAfter(true, SHOW_DELAY);
   };
   const onPointerLeave = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse") setOpenAfter(false, HIDE_DELAY);

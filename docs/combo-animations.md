@@ -1,28 +1,47 @@
 # Combo animations
 
-A combo with an animation file gets a "Play animation" button on its card, in
-the list and in its dialog. The button opens a board that plays the combo move
-by move. Combos without a file look the same as before.
+Every combo has a "Play animation" button on its card, in the list and in its
+dialog. The button opens a board that goes through the combo step by step, with
+the written step above the cards. Only combos with a card that starts in the
+command zone have no button, since the board has no place for it.
 
 Everything lives in `frontend/src/ComboAnimation`. The server only returns the
 combo and its cards, as it does for the rest of the site.
 
 ## How it works
 
-1. `animations.ts` looks for a file named after the combo in `data/`.
-2. `frames.ts` plays the file's actions and keeps a snapshot of the board after
-   each one: where every card is, floating mana, life, storm count and phases.
+1. `generate.ts` reads the combo's written steps and prerequisites and writes
+   its animation: a list of moves, in the format below. `wording.ts` holds the
+   words Commander Spellbook uses.
+2. `frames.ts` plays the moves and keeps a snapshot of the board after each one:
+   where every card is, floating mana, life, storm count and phases. It refuses
+   moves that aren't possible, such as casting a card from the wrong zone.
 3. `layout.ts` works out where each card goes for a snapshot. It is arithmetic
    only, so nothing on the page has to be measured while a combo plays.
 4. `Board.tsx` and `Card.tsx` draw the snapshot. Cards move with CSS transitions.
 5. `usePlayback.ts` holds the current snapshot, the speed and what each button does.
 
-The button is part of the page. The board is loaded when someone first opens an
-animation, and each combo's file only when that combo is opened.
+The button is part of the page. Everything else is loaded when someone first
+opens an animation.
+
+### In full or in part
+
+A combo plays in full if every word of its steps is understood and every move
+works on the board. Its loop is played twice, and has to end up where it began.
+
+Otherwise it goes through the steps once. Steps that can be read still tap,
+move and create cards. The others are shown as text, with the cards they name
+marked. If a later step says a card is somewhere else by then, it moves there.
+
+To teach it a new wording, add a rule to `generate.ts` and a case to
+`tests/generate.test.ts`. `writeAnimation` throws an error with the words that
+weren't understood.
 
 ## Animation files
 
-A file only holds what Commander Spellbook and Scryfall can't tell us. Names,
+A few combos leave too much out of their steps to be read in full, and have an
+animation written by hand in `data/`. It replaces the generated one, in the same
+format. A file only holds what Commander Spellbook and Scryfall can't tell us. Names,
 images, rules text, written steps, results and starting zones come from the
 combo and card data the page already has.
 
@@ -59,7 +78,7 @@ Every field and action is described in `frontend/src/types/comboAnimation.d.ts`.
 
 Files are named `<combo id>.<fingerprint>.json`. The fingerprint is a hash of the
 combo's steps, prerequisites and mana. When Commander Spellbook rewords a combo,
-the fingerprint no longer matches and the button disappears, so an animation
+the fingerprint no longer matches and the generated animation is used, so a file
 never plays next to steps it wasn't made for. Check the file against the new
 wording, then rename it.
 
@@ -75,7 +94,7 @@ console.log(`${id}.${hashList([c.description, prerequisites, c.manaNeeded])}.jso
 ' 2577-4050
 ```
 
-## Adding a combo
+## Adding a file
 
 1. Add its file to `data/`.
 2. Add the combo to `tests/fixtures/combos.json`, as `POST /api/combo` returns

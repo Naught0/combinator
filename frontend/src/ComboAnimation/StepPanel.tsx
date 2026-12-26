@@ -25,6 +25,12 @@ function List({ title, items }: ListProps) {
   );
 }
 
+/** The rules text of the ability that has just gone on the stack */
+function abilityText({ acting, zones, cards }: Frame) {
+  if (!acting.some((a) => /^(activate|trigger)$/.test(a.verb))) return;
+  return cards[zones.stack.at(-1) ?? ""]?.text;
+}
+
 /** The written step being played, with what is moving right now under it */
 export function StepPanel({
   frames,
@@ -49,12 +55,21 @@ export function StepPanel({
   );
   const isStep = frame.step >= 0 && frame.step !== RESULTS_STEP;
   const list = frame.step < 0 ? prerequisites : results;
-  const step = (heading: ReactNode, caption: string) => (
+  const hasAbilities = frames.some(abilityText);
+  const step = (heading: ReactNode, caption: string, ability?: string) => (
     <>
       <p className="font-bold leading-snug sm:text-lg">{heading}</p>
       <p className="text-xs text-zinc-400 sm:text-sm">
         <Words>{caption}</Words>
       </p>
+      {hasAbilities && (
+        <p
+          className="mt-1 line-clamp-2 min-h-[2lh] text-xs italic text-zinc-400"
+          title={ability}
+        >
+          {ability && <Words>{ability}</Words>}
+        </p>
+      )}
     </>
   );
 
@@ -86,6 +101,7 @@ export function StepPanel({
             step(
               <Words acting={frame.acting}>{steps[frame.step]}</Words>,
               frame.caption,
+              abilityText(frame),
             )
           ) : (
             <List {...list} />

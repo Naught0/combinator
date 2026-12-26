@@ -4,7 +4,7 @@ import { useAtom } from "jotai";
 import type { Frame } from "./frames";
 
 /** Milliseconds a card takes to move, at normal speed */
-export const MOVE_MS = 700;
+export const MOVE_MS = 900;
 
 /** Multiplies every duration */
 export const SPEEDS = { slow: 2, normal: 1, fast: 0.5 } as const;
@@ -18,12 +18,12 @@ function stayMs(frame: Frame, next: Frame) {
   const beat = !next.auto
     ? 1700
     : next.acting[0]?.verb === "remove"
-      ? 900
+      ? 1200
       : verb === "remove"
         ? 350
         : verb === "resolve"
-          ? 700
-          : 1200;
+          ? 900
+          : 1300;
   // A caption with no card moving stays long enough to read
   const isCaption = verb === "note" || verb === "phase" || verb === "addPhases";
   return isCaption ? Math.max(beat, 1000 + 35 * frame.caption.length) : beat;

@@ -66,8 +66,6 @@ interface Card {
   name: string;
   spoiler: boolean;
   oracleId: string;
-  /** Missing from results cached before the server passed it on */
-  typeLine?: string | null;
 }
 
 type ExileCardState = string;

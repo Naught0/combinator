@@ -1,4 +1,5 @@
-/** Turns a combo and its animation file into one snapshot of the board per move */
+/** Turns a combo and its animation into one snapshot of the board per move */
+import { START_ZONES } from "./startZones";
 
 export const ZONES = [
   "battlefield",
@@ -82,14 +83,6 @@ export class UnplayableError extends Error {}
 
 const STARTING_LIFE = 40;
 const GENERIC = "generic";
-
-const SPELLBOOK_ZONES: Record<string, AnimationZone> = {
-  H: "hand",
-  B: "battlefield",
-  G: "graveyard",
-  E: "exile",
-  L: "library",
-};
 
 /** Default zones of the verbs that move cards */
 const MOVES: Partial<
@@ -186,6 +179,19 @@ function payCosts(state: State, { pay, payLife, use = [] }: AnimationAction) {
   if (payLife) changeLife(state, "you", -payLife);
 }
 
+export function canPay(state: State, action: AnimationAction) {
+  try {
+    payCosts(
+      { ...state, mana: [...state.mana], life: { ...state.life } },
+      action,
+    );
+    return true;
+  } catch (error) {
+    if (error instanceof UnplayableError) return false;
+    throw error;
+  }
+}
+
 const costText = ({ pay, payLife }: AnimationAction) => {
   const costs = [pay !== "{0}" && pay, payLife && `${payLife} life`].filter(
     Boolean,
@@ -225,7 +231,7 @@ function moveCards(state: State, action: AnimationAction): string {
   if (card && verb === "resolve" && !action.to) {
     takeCard(state, card);
     payCosts(state, action);
-    return `The ${state.cards[card].name.replace(/^The /, "")} ability resolves${costText(action)}`;
+    return `The ${state.cards[card].name.replace(/^(The|Any) /, "")} ability resolves${costText(action)}`;
   }
   // A sacrificed card is already in the graveyard when it dies
   if (card && verb === "dies" && state.zones.graveyard.includes(card)) {
@@ -412,6 +418,7 @@ function labelFor(action: AnimationAction) {
     // A caption about a replacement effect labels its card
     const { note = "" } = action;
     if (/^Dredge \d/.test(note)) return "Dredge";
+    if (/^Target /.test(note)) return "Target";
     const word = / (doubles|replaces) /.exec(note)?.[1];
     return word && capitalize(word);
   }
@@ -421,7 +428,7 @@ function labelFor(action: AnimationAction) {
 /** "Sacrifice Food; sacrifice Food" reads as "Sacrifice Food ×2" */
 function joinCaptions(captions: string[]) {
   const counts = new Map<string, { text: string; count: number }>();
-  for (const text of captions) {
+  for (const text of captions.filter(Boolean)) {
     const entry = counts.get(text.toLowerCase());
     if (entry) entry.count++;
     else counts.set(text.toLowerCase(), { text, count: 1 });
@@ -461,10 +468,10 @@ export function startingState(
       return {
         id,
         name: card.name,
-        type: deckCard?.type || card.typeLine || undefined,
+        type: deckCard?.type || undefined,
         image: deckCard?.image,
         oracleText: deckCard?.oracle_text,
-        zone: SPELLBOOK_ZONES[zoneLocations[0]],
+        zone: START_ZONES[zoneLocations[0]],
         ...animation.cards?.[id],
       };
     }),

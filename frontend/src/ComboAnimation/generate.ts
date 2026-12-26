@@ -1,4 +1,6 @@
+import { START_ZONES } from "./startZones";
 import {
+  canPay,
   play,
   startingState,
   UnplayableError,
@@ -25,8 +27,8 @@ import {
  * misreading shows: the next move isn't possible. Loops are read twice, the
  * second time from where the first round ended.
  *
- * Every word has to be understood. A combo with one unclear phrase gets no
- * animation, since one that skips a move would be wrong from there on.
+ * Every word of a step has to be understood for it to play. If one isn't, the
+ * combo is shown without its loop, and that step only as text.
  */
 
 /** Wording the rules below don't cover */
@@ -34,14 +36,6 @@ export class UnclearError extends Error {}
 
 const unclear = (what: string): never => {
   throw new UnclearError(what);
-};
-
-const START_ZONES: Record<string, AnimationZone> = {
-  H: "hand",
-  B: "battlefield",
-  G: "graveyard",
-  E: "exile",
-  L: "library",
 };
 
 const LIBRARY_SIZE = 30;
@@ -88,6 +82,7 @@ const manaText = (units: string[]) => {
 /** Rewrites the ways of saying the same thing to the one the rules know */
 const simplify = (sentence: string) =>
   sentence
+    .replace(/\} \{/g, "}{")
     .replace(/,? due to #[\w-]+#(?=$|,| and )/g, "")
     .replace(/, which is reduced by #[\w-]+#/g, "")
     .replace(
@@ -162,16 +157,18 @@ class Writer {
     private deckCards: DeckCard[],
     /** Which of the zones a card can start in to use, by card id */
     private startZones: Record<string, string> = {},
+    /** Shows steps that can't be read or played as text, instead of giving up */
+    private isPartial = false,
   ) {
     const cards = combo.uses.map(({ card, quantity, zoneLocations }) => {
-      if (!card || (quantity ?? 1) > 1) return unclear("several of one card");
+      if (!card || (!isPartial && (quantity ?? 1) > 1))
+        return unclear("several of one card");
       const start = startZones[card.id] ?? zoneLocations[0];
       if (!(start in START_ZONES)) return unclear(`starts in zone ${start}`);
       return {
         id: String(card.id),
         name: card.name,
-        typeLine:
-          card.typeLine || deckCards.find((c) => c.name === card.name)?.type,
+        typeLine: deckCards.find((c) => c.name === card.name)?.type,
       };
     });
     this.own = new Set(cards.map((c) => c.id));
@@ -192,14 +189,16 @@ class Writer {
 
   /** Puts what the prerequisites ask for on the board */
   private setUp(read: (text: string) => string) {
-    const { combo } = this;
+    const { combo, isPartial } = this;
     const objects: AnimationObject[] = [];
     const conditions: { id: string; text: string }[] = [];
     const cards: NonNullable<ComboAnimation["cards"]> = {};
 
     (combo.requires ?? []).forEach((r, i) => {
       const zone = START_ZONES[r.zoneLocations[0]];
-      if (!r.template || !zone || (r.quantity ?? 1) > 1) {
+      const count = r.quantity ?? 1;
+      if (!r.template || !zone || (!isPartial && count > 1)) {
+        if (isPartial) return;
         return unclear("template");
       }
       objects.push({
@@ -223,7 +222,7 @@ class Writer {
     for (const line of combo.otherPrerequisites.split("\n")) {
       for (const text of splitSentences(read(line.trim()))) {
         const have = new RegExp(
-          `^You (?:control|have) (?:at least )?(${NUMBER})(?: (?:or more|additional|other|untapped))* (.+)$`,
+          `^You (?:control|have) (?:at least )?(${NUMBER}(?: (?:or more|additional|other|untapped))*) (.+)$`,
         ).exec(text);
         const sources = new RegExp(
           `^(?:You control (?:up to |at least )?(?:${NUMBER} )?)?([\\w -]+?)(?: you control)?(?: that)? can (?:collectively )?tap to produce at least (${MANA})$`,
@@ -260,10 +259,14 @@ class Writer {
 
     const text = combo.description;
     const library = { name: "Library card", zone: "library" } as const;
-    if (/\b(draw|mill|librar)/i.test(text)) {
+    const opponentMills = /(opponent|player)\b[^.]*\bmill/i.test(text);
+    if (
+      /\bdraw|your (?:entire )?library/i.test(text) ||
+      (/\bmill/i.test(text) && !opponentMills)
+    ) {
       objects.push({ id: "library", ...library, count: LIBRARY_SIZE });
     }
-    if (/(opponent|player)\b[^.]*\bmill/i.test(text)) {
+    if (opponentMills) {
       objects.push({
         id: "opponent-library",
         ...library,
@@ -271,12 +274,30 @@ class Writer {
         owner: "opponent",
       });
     }
+    // The steps rarely say so, but a card's text can: "cards exiled with it"
+    const exiled = combo.uses.filter(
+      ({ card }) => card && this.startsIn(String(card.id), "E"),
+    );
+    const exilers = combo.uses.filter(({ card }) =>
+      /\bexiled (?:card|with)\b/.test(
+        this.deckCards.find((c) => c.name === card?.name)?.oracle_text ?? "",
+      ),
+    );
+    const [exiler] = exilers;
+    for (const { card } of exiled) {
+      if (!card || !exiler?.card || exilers.length > 1 || exiler.card === card)
+        continue;
+      cards[card.id] = { under: String(exiler.card.id), ...cards[card.id] };
+    }
     if (objects.length) this.animation.objects = objects;
     if (conditions.length) this.animation.conditions = conditions;
     if (Object.keys(cards).length) this.animation.cards = cards;
     this.state = startingState(combo, this.animation, this.deckCards);
     for (const { id, text } of conditions)
       this.state.cards[id] = { name: text };
+    for (const id of this.state.zones.battlefield) {
+      if (/^Token\b/.test(this.state.cards[id].type ?? "")) this.tokens.add(id);
+    }
   }
 
   private startsIn = (id: string, zone: string) =>
@@ -300,28 +321,80 @@ class Writer {
   }
 
   private addObjects(objects: AnimationObject[], number: string, what: string) {
-    const count = toNumber(number) ?? 1;
+    const count = toNumber(number.split(" ")[0]) ?? 1;
     const inZone = /^(?:(.+) )?cards? in (?:your )?(hand|graveyard)$/.exec(
       what,
     );
-    const permanent =
-      /^([\w' -]+?)(?: tokens?)?(?: (?:with|that|on) .*)?$/.exec(what);
+    const permanent = /^([\w' -]+?)( tokens?)?(?: (?:with|that|on) .*)?$/.exec(
+      what,
+    );
     const phrase = singular((inZone ? inZone[1] : permanent?.[1]) ?? "");
-    const type = typeFor(phrase);
+    const isToken = !!permanent?.[2] || isArtifactToken(phrase);
+    const type = typeFor(phrase, isToken && !inZone);
     // Such as "You have 2 or more life". A later step fails if it was needed.
-    if (count > MOST_OBJECTS || (!inZone && !type)) return;
+    if (count > MOST_OBJECTS || (!inZone && !type) || /^number of/.test(phrase))
+      return;
     const id = `other-${objects.length + 1}`;
     objects.push({
       id,
-      name: `Any ${/another|additional|other/.test(number) ? "other " : ""}${phrase || "card"}`,
+      name: isArtifactToken(phrase)
+        ? phrase
+        : `Any ${/other|additional/.test(number) ? "other " : ""}${phrase || "card"}`,
       ...(type && { type }),
       zone: (inZone?.[2] ?? "battlefield") as AnimationZone,
       ...(count > 1 && { count }),
     });
   }
 
+  /** Every step in order, once. What can't be read only points out its cards. */
+  private writePartial() {
+    for (this.at = 0; this.at < this.steps.length; this.at++) {
+      const { text } = this.steps[this.at];
+      if (/^Repeat\b/i.test(text)) {
+        const repeat = { from: 1, times: 1, note: "The loop starts over" };
+        this.animation.steps.push({ repeat });
+        continue;
+      }
+      const before = this.save();
+      try {
+        this.animation.steps.push(this.readStep());
+      } catch (error) {
+        if (!isExpected(error)) throw error;
+        Object.assign(this, before);
+        this.animation.steps.push(this.pointOut(text));
+      }
+    }
+    return this.animation;
+  }
+
+  /** A copy of everything a step can change */
+  private save() {
+    const { state, pending, entered, died, exiledAfter, boughtBack } = this;
+    const { tokens, tokenOf, gone, mentioned, hasMadeMana, copies } = this;
+    return structuredClone({
+      ...{ state, pending, entered, died, exiledAfter, boughtBack },
+      ...{ tokens, tokenOf, gone, mentioned, hasMadeMana, copies },
+      leaving: [],
+    });
+  }
+
+  private pointOut(text: string): AnimationAction[] {
+    const ids = [
+      ...new Set([...text.matchAll(/#([\w-]+)#/g)].map((m) => m[1])),
+    ];
+    const note = "This step is only shown as text";
+    const named = ids.filter((id) => this.zoneOf(id));
+    if (!named.length) return [{ do: "note", note }];
+    return named.map((card, i) => ({
+      do: "note",
+      card,
+      ...(i ? { with: true } : { note }),
+    }));
+  }
+
   write(): ComboAnimation {
     if (!this.steps.length) unclear("no steps");
+    if (this.isPartial) return this.writePartial();
     let hasLoop = false;
     for (this.at = 0; this.at < this.steps.length; this.at++) {
       const { text, sentences } = this.steps[this.at];
@@ -354,13 +427,8 @@ class Writer {
       return;
     }
 
-    const isEndless = this.combo.produces.some((p) =>
-      /^Infinite/.test(p.feature.name),
-    );
-    const note = isEndless
-      ? "Repeats without limit"
-      : "Repeats as many times as possible";
-    this.animation.steps.push({ repeat: { from, times: 2, note } });
+    const repeat = { from, times: 2, note: "" };
+    this.animation.steps.push({ repeat });
 
     const before = this.position();
     for (this.at = from - 1; this.at < end; this.at++) {
@@ -381,10 +449,30 @@ class Writer {
     if (after.mana < before.mana || after.tokens < before.tokens) {
       unclear("loop runs out");
     }
+    repeat.note = this.limit(before, after);
+  }
+
+  /** How often a loop can repeat, from what a round of it uses up */
+  private limit(
+    before: ReturnType<Writer["position"]>,
+    after: ReturnType<Writer["position"]>,
+  ) {
+    if (after.library < before.library) {
+      return "Repeats until your library is empty";
+    }
+    if (after.life < before.life) {
+      return "Repeats as long as you have the life for it";
+    }
+    if (after.opponentLife < before.opponentLife) {
+      return "Repeats until your opponent has no life left";
+    }
+    return this.combo.produces.some((p) => /^Infinite/.test(p.feature.name))
+      ? "Repeats without limit"
+      : "Repeats as many times as possible";
   }
 
   private position() {
-    const { zones, tapped, mana } = this.state;
+    const { zones, tapped, mana, life } = this.state;
     const cards = ZONES.flatMap((zone) =>
       zones[zone]
         .filter((id) => !this.tokens.has(id) && !/library-\d/.test(id))
@@ -394,6 +482,9 @@ class Writer {
       cards: cards.sort().join(),
       mana: mana.length,
       tokens: this.tokens.size,
+      library: zones.library.length,
+      life: life.you ?? 0,
+      opponentLife: life.opponent ?? 0,
     };
   }
 
@@ -403,6 +494,10 @@ class Writer {
     if (!this.actions.length) {
       delete action.with;
       delete action.auto;
+    }
+    if (this.isPartial && action.pay && !canPay(this.state, action)) {
+      // The mana could come from a step that is only shown as text
+      delete action.pay;
     }
     play(this.state, action);
     this.actions.push(action);
@@ -476,6 +571,37 @@ class Writer {
     ];
   }
 
+  /**
+   * Puts a card where the text says it is by now, after a step that is only
+   * shown as text left it behind
+   */
+  private catchUp(card: string, zone: Zones) {
+    if (!this.isPartial || !this.own.has(card)) return;
+    if (zone === "stack" || zone.startsWith("opponent")) return;
+    const { name } = this.state.cards[card];
+    if (this.isOn(card, zone)) {
+      if (!this.state.tapped.includes(card)) return;
+      this.emit({
+        do: "untap",
+        card,
+        note: `${name} is untapped by now`,
+        auto: true,
+      });
+      return;
+    }
+    const where =
+      zone === "battlefield"
+        ? "on the battlefield"
+        : zone === "exile"
+          ? "in exile"
+          : `in your ${zone}`;
+    this.move([card], {
+      do: "move",
+      to: zone as AnimationZone,
+      note: `${name} is ${where} by now`,
+    });
+  }
+
   // Finding cards
 
   private fits = (phrase: string, id: string) =>
@@ -504,6 +630,7 @@ class Writer {
       return phrase.split(/, and |, | and /).map((item) => {
         if (item.startsWith("#")) {
           const id = item.slice(1, -1);
+          if (!usable(id)) this.catchUp(id, zone);
           return usable(id) ? id : unclear(`${item} is not in ${zone}`);
         }
         const ids = [...new Set(context.it)].filter(usable);
@@ -676,6 +803,7 @@ class Writer {
     as: string,
     effects: string | undefined,
     it: string[],
+    auto = false,
   ) {
     const pending = this.pending.get(as);
     if (!pending) return unclear("no ability to resolve");
@@ -684,7 +812,12 @@ class Writer {
     const pay = new RegExp(
       `^(?:causing you to pay|paying) (${MANA}) (?:to|and) `,
     ).exec(effects ?? "");
-    this.emit({ do: "resolve", card: as, ...(pay && { pay: pay[1] }) });
+    this.emit({
+      do: "resolve",
+      card: as,
+      ...(pay && { pay: pay[1] }),
+      ...(auto && { auto }),
+    });
     if (effects) {
       this.effects(effects.slice(pay?.[0].length ?? 0), {
         source: pending.source,
@@ -713,6 +846,12 @@ class Writer {
     let sources: string[];
     if (subject.startsWith("#")) {
       const id = subject.slice(1, -1);
+      const wanted = /from your graveyard/.test(rest)
+        ? "graveyard"
+        : /^(?:.*and )?discarding/.test(rest)
+          ? "hand"
+          : "battlefield";
+      if (!this.isOn(id, wanted) || !isReady(id)) this.catchUp(id, wanted);
       const zone = this.zoneOf(id);
       const isUsable =
         zone === "battlefield" ||
@@ -822,8 +961,9 @@ class Writer {
           ),
         );
       } else break;
+      // After a comma alone it is what the ability does: "paying {3}, untapping it"
       const next =
-        /^(?:,? and |, )(?=(?:paying|tapping|untapping|sacrificing|discarding|\{|\d+ life))/.exec(
+        /^(?:,? and |, (?=[^,]*,? and (?:paying|tapping|sacrificing|discarding)))(?=(?:paying|tapping|untapping|sacrificing|discarding|\{|\d+ life))/.exec(
           rest,
         );
       if (!next) break;
@@ -879,6 +1019,7 @@ class Writer {
     ] = match;
     const from = (zone?.replace(/^your |^the top of your /, "") ??
       "hand") as AnimationZone;
+    if (!this.isOn(card, from)) this.catchUp(card, from);
     if (from === "library" && this.state.zones.library.at(-1) !== card) {
       unclear(`#${card}# is not on top of the library`);
     }
@@ -888,7 +1029,7 @@ class Writer {
     if (special === "escape" || special === "evoke") unclear(special);
 
     let pay = mana ?? mana2;
-    if (printed && this.state.mana.length) {
+    if (printed && this.state.mana.length && !this.isPartial) {
       // What the combo needs from the start is all there to be spent, so this
       // is what the costs written out later leave of it
       if (this.hasMadeMana) unclear("mana cost isn't written out");
@@ -1039,6 +1180,7 @@ class Writer {
         ? this.zoneOf(card)
         : (/graveyard|exile|library/.exec(zone ?? "")?.[0] ?? "hand")
     ) as AnimationZone;
+    if (!this.isOn(card, from)) this.catchUp(card, from);
     if (from === "library" && this.state.zones.library.at(-1) !== card) {
       unclear(`#${card}# is not on top of the library`);
     }
@@ -1117,6 +1259,23 @@ class Writer {
     return unclear(`event: ${text}`);
   }
 
+  /** The cards an event is about. A partial animation takes its word for it. */
+  private eventIn(text: string) {
+    const actions = this.actions.length;
+    try {
+      return this.event(text);
+    } catch (error) {
+      if (!this.isPartial || !isExpected(error)) throw error;
+      if (this.actions.length > actions) throw error;
+      const ids = [...text.matchAll(/#([\w-]+)#/g)].map((m) => m[1]);
+      for (const id of ids) {
+        const zone = /\bdies?\b/.test(text) ? "graveyard" : "battlefield";
+        if (/\b(?:dies?|enters?)\b/.test(text)) this.catchUp(id, zone);
+      }
+      return ids;
+    }
+  }
+
   private trigger(text: string) {
     const match =
       /^(?:(?:When |Whenever |Once |After |(?=At the beginning))(.+?), )?(.+?) triggers?(?: (once|again|twice|\w+ times))?(?:, (.*))?$/.exec(
@@ -1124,7 +1283,7 @@ class Writer {
       );
     if (!match) return unclear(`trigger: ${text}`);
     const [, event, subject, often = "", effects] = match;
-    const happened = event ? this.event(event) : [];
+    const happened = event ? this.eventIn(event) : [];
     const isAll = /^(?:they|both|their abilities|they each|they both)$/;
     const named = isAll.test(subject)
       ? happened.map((id) => `#${id}#`).join(" and ")
@@ -1188,10 +1347,10 @@ class Writer {
           ordinal,
         ),
       );
-      for (const as of abilities.reverse()) {
-        this.resolveAbility(as, each, it);
+      abilities.reverse().forEach((as, i) => {
+        this.resolveAbility(as, each, it, i > 0);
         this.clearTokens();
-      }
+      });
       return;
     }
 
@@ -1219,6 +1378,7 @@ class Writer {
         ordinal,
       );
     }
+    if (effects) this.pointAt(effects);
   }
 
   /** Whether the next mention of a card is its ability resolving */
@@ -1260,6 +1420,10 @@ class Writer {
     }
     const pending = this.pending.get(top);
     if (pending?.source !== id) {
+      if (this.isPartial && effects && kind !== "spell") {
+        // Its trigger was in a step that is only shown as text
+        return this.effects(effects, { source: id, it: [id], who: "you" });
+      }
       return unclear(`#${id}#'s ability is not on top of the stack`);
     }
     // "It" is the card the sentence names, if it can be
@@ -1380,7 +1544,10 @@ class Writer {
       return named[0].length;
     }
     const target = /^targeting [^,]*?(?=$|,| and [a-z]+ing )/.exec(text);
-    if (target) return target[0].length;
+    if (target) {
+      this.pointAt(target[0], timing);
+      return target[0].length;
+    }
     if (
       is(`mill(?:ing)? their (?:entire )?library`) &&
       m &&
@@ -1479,6 +1646,16 @@ class Writer {
     );
   }
 
+  /** Marks the cards a text says are targeted */
+  private pointAt(text: string, timing: "with" | "auto" = "with") {
+    for (const [, card] of text.matchAll(/#([\w-]+)#/g)) {
+      if (!this.zoneOf(card)) continue;
+      const note = `Target ${this.state.cards[card].name}`;
+      const flag = timing === "with" ? { with: true } : { auto: true };
+      this.emit({ do: "note", card, note, ...flag });
+    }
+  }
+
   /** The color to choose for mana of any color: one the combo pays for next */
   private usefulColor() {
     const costs = this.ahead.flatMap(
@@ -1503,7 +1680,7 @@ class Writer {
       this.emit({ do: "counter", card, kind, add, ...flag });
       // +1/+1 and -1/-1 counters remove each other
       const other = { "+1/+1": "-1/-1", "-1/-1": "+1/+1" }[kind] ?? "";
-      const counters = this.state.counters[card];
+      const counters = this.state.counters[card] ?? {};
       const both = Math.min(counters[kind] ?? 0, counters[other] ?? 0);
       if (!both) return;
       const note = "The +1/+1 and -1/-1 counters remove each other";
@@ -1674,18 +1851,22 @@ export function writeAnimation(
       first ??= error;
     }
   }
-  throw first;
+  if (first) throw first;
+  return unclear("no zone to start in");
 }
 
-/** A combo's animation, unless its steps have something it can't read or play */
+/**
+ * A combo's animation. If any of its steps can't be read or played, it goes
+ * through the steps once and shows those as text.
+ */
 export function generateAnimation(
   combo: AlmostIncluded,
   cards: DeckCard[],
-): ComboAnimation | undefined {
+): ComboAnimation {
   try {
     return writeAnimation(combo, cards);
   } catch (error) {
-    if (isExpected(error)) return;
-    throw error;
+    if (!isExpected(error)) throw error;
+    return new Writer(combo, cards, {}, true).write();
   }
 }

@@ -1,13 +1,12 @@
 import { lazy, Suspense, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { canAnimate } from "./startZones";
 
 const AnimationDialog = lazy(() => import("./AnimationDialog"));
 
-/** Opens the combo's animation. Renders nothing if the board can't show it. */
+/** The play icon that opens the combo's animation. Renders nothing if the board can't show it. */
 export function PlayAnimationButton({
   combo,
   cards,
@@ -22,15 +21,18 @@ export function PlayAnimationButton({
 
   return (
     <>
-      <Button
-        className={cn("w-full", className)}
+      <button
+        type="button"
+        aria-label="Play animation"
+        title="Play animation"
+        className={cn(
+          "flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-base text-zinc-400 transition-colors hover:bg-zinc-700 hover:text-white",
+          className,
+        )}
         onClick={() => setOpen(true)}
-        size="sm"
-        variant="primary"
       >
         <FontAwesomeIcon icon={faPlay} />
-        Play animation
-      </Button>
+      </button>
       {open && (
         <Suspense fallback={null}>
           <AnimationDialog

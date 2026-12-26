@@ -186,25 +186,32 @@ export function ComboListItem({
         </ul>
       </td>
       <td className="px-2 py-3 align-top">
-        <PlayAnimationButton combo={combo} cards={cards} className="mb-2" />
-        <details
-          open={isOpen}
-          onToggle={(e) => setIsOpen(e.currentTarget.open)}
-        >
-          <summary className="cursor-pointer rounded border border-zinc-600 px-2 py-1 text-sm hover:border-zinc-400">
-            {steps.length} steps
-          </summary>
-          <ol className="mt-2.5 grid list-none gap-2 text-xs sm:text-sm">
-            {steps.map((s, idx) => (
-              <li key={idx} className="flex gap-1.5">
-                <span className="shrink-0 tabular-nums text-zinc-500">
-                  {idx + 1}.
-                </span>
-                <span className="min-w-0">{replaceManaSymbols(s)}</span>
-              </li>
-            ))}
-          </ol>
-        </details>
+        <div className="flex items-start gap-1">
+          <details
+            className="min-w-0 flex-1"
+            open={isOpen}
+            onToggle={(e) => setIsOpen(e.currentTarget.open)}
+          >
+            <summary className="cursor-pointer rounded border border-zinc-600 px-2 py-1 text-sm hover:border-zinc-400">
+              {steps.length} steps
+            </summary>
+            <ol className="mt-2.5 grid list-none gap-2 text-xs sm:text-sm">
+              {steps.map((s, idx) => (
+                <li key={idx} className="flex gap-1.5">
+                  <span className="shrink-0 tabular-nums text-zinc-500">
+                    {idx + 1}.
+                  </span>
+                  <span className="min-w-0">{replaceManaSymbols(s)}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+          <PlayAnimationButton
+            combo={combo}
+            cards={cards}
+            className="h-8 w-8 text-sm"
+          />
+        </div>
       </td>
       <td className="px-2 py-3 align-top">
         {/* Flowing text, a dot after each result but the last. The dot is

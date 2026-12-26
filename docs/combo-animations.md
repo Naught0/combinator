@@ -1,6 +1,6 @@
 # Combo animations
 
-Every combo has a "Play animation" button on its card, in the list and in its
+Every combo has a play button on its card, in the list and in its
 dialog. The button opens a board that goes through the combo step by step, with
 the written step above the cards. It opens on the prerequisites and ends on the
 results. Only combos with a card that starts in the

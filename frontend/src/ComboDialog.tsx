@@ -434,7 +434,7 @@ export function ComboDialog({
       <PreviewContainerContext.Provider value={dialogEl}>
         <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain sm:max-h-[calc(100dvh-3rem)] lg:max-h-[calc(100dvh-6rem)]">
           <header className="sticky top-0 z-20 flex flex-col border-b border-zinc-800 bg-zinc-900 px-4 py-3 sm:px-6 sm:py-4">
-            {/* The title shares its row with nothing but the close button, so
+            {/* The title shares its row with only the play and close buttons, so
               it keeps its size and wraps only on its own words */}
             <div className="flex items-start justify-between gap-3">
               <div
@@ -443,13 +443,20 @@ export function ComboDialog({
               >
                 {title}
               </div>
-              <button
-                aria-label="Close combo"
-                className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
-                onClick={onClose}
-              >
-                <FontAwesomeIcon icon={faXmark} />
-              </button>
+              <div className="-mr-1 flex shrink-0">
+                <PlayAnimationButton
+                  combo={combo}
+                  cards={cards}
+                  className="h-8 w-8 rounded-full text-sm hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
+                />
+                <button
+                  aria-label="Close combo"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 sm:h-9 sm:w-9"
+                  onClick={onClose}
+                >
+                  <FontAwesomeIcon icon={faXmark} />
+                </button>
+              </div>
             </div>
             {/* The link and, at the far end, the previous / next arrows: short
               enough to share a row on a phone */}
@@ -528,7 +535,6 @@ export function ComboDialog({
               <CardFan cards={cards} templates={templates} />
             </div>
             <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
-              <PlayAnimationButton combo={combo} cards={cards} />
               <ComboSteps combo={combo} />
             </div>
           </div>

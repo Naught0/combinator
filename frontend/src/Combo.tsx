@@ -153,8 +153,15 @@ export const Combo = memo(function Combo({
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <ComboTitle {...titleProps} hoverable={!showImages} />
         </div>
-        {/* Stays top-right however the title wraps */}
-        <OpenComboButton className="-mr-2 -mt-1" onClick={dialog.openDialog} />
+        {/* Stay top-right however the title wraps */}
+        <div className="-mr-2 -mt-1 flex shrink-0">
+          <PlayAnimationButton
+            combo={combo}
+            cards={cards}
+            className="sm:h-10 sm:w-10"
+          />
+          <OpenComboButton onClick={dialog.openDialog} />
+        </div>
       </div>
       <div
         className={`flex flex-col flex-wrap items-center justify-start gap-3 md:flex-col md:items-start`}
@@ -171,7 +178,6 @@ export const Combo = memo(function Combo({
           </div>
         </div>
 
-        <PlayAnimationButton combo={combo} cards={cards} />
         <button.Button
           className="inline-flex w-full items-center border border-zinc-500"
           aria-expanded={expanded}

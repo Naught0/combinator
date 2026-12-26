@@ -87,7 +87,7 @@ export function fits(
     const word = singular(raw).toLowerCase();
     if (word === "token") return isToken;
     if (word === "nontoken") return !isToken;
-    if (word === "permanent") return true;
+    if (word === "permanent" || word === "with") return true;
     const not = /^non-?(.+)$/.exec(word);
     return not ? !typeWords.includes(not[1]) : typeWords.includes(word);
   });

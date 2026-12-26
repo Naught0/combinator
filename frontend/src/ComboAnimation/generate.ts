@@ -105,6 +105,13 @@ const simplify = (sentence: string) =>
     )
     .replace(/, (?:with the copy|the copy|again) targeting /g, ", targeting ")
     .replace(/, choosing not to [^,]*/g, "")
+    .replace(/ due to you not having [^,]*$/, "")
+    .replace(/ without a [\w+/-]+ counter on it(?=$|,)/g, "")
+    .replace(/(#[\w-]+#) (adds) /g, "$1 triggers, adding ")
+    .replace(
+      /^(#[\w-]+# enters(?: the battlefield)?), (causing you to win)/,
+      "When $1, it triggers, $2",
+    )
     .replace(
       /^(#[\w-]+# (?:dies|enters)(?: the battlefield)?), triggering (?:itself|its ability)/,
       "When $1, it triggers",
@@ -119,7 +126,9 @@ const simplify = (sentence: string) =>
     );
 
 const isMana = (text: string) =>
-  new RegExp(`^adding (?:at least )?${MANA}$`).test(text);
+  new RegExp(
+    `^adding (?:(?:at least )?${MANA}|${NUMBER} mana of any (?:one )?color)$`,
+  ).test(text);
 
 class Writer {
   private state!: State;
@@ -133,13 +142,17 @@ class Writer {
   private entered = new Set<string>();
   private died = new Set<string>();
   private exiledAfter = new Set<string>();
+  private boughtBack = new Set<string>();
   /** Tokens on the battlefield, and those that left it */
   private tokens = new Set<string>();
+  private tokenOf = new Map<string, string>();
   private leaving: string[] = [];
   private gone: string[] = [];
   /** Objects that aren't the combo's cards, the last one mentioned first */
   private mentioned: string[] = [];
   private hasMadeMana = false;
+  /** What was on the stack when each step began */
+  private stackAt: string[][] = [];
   /** Copies of spells, and the card each one copies */
   private copies = new Map<string, string>();
   private animation: ComboAnimation = { steps: [] };
@@ -204,6 +217,7 @@ class Writer {
       if (card && /^tapped|\bis tapped/i.test(battlefieldCardState ?? "")) {
         cards[card.id] = { ...cards[card.id], tapped: true };
       }
+      if (card) this.addCounters(cards, String(card.id), battlefieldCardState);
     }
 
     for (const line of combo.otherPrerequisites.split("\n")) {
@@ -231,6 +245,9 @@ class Writer {
         if (/^You have a way to |^You are able to /.test(text)) {
           conditions.push({ id: `condition-${conditions.length + 1}`, text });
         }
+        const [, id, state] =
+          /^#(\w+)# (?:has|enters with|with) (.*)$/.exec(text) ?? [];
+        if (id && this.own.has(id)) this.addCounters(cards, id, state);
         const under =
           /^#(\w+)# is (?:exiled|imprinted) (?:by|with|on|under) #(\w+)#/.exec(
             text,
@@ -268,6 +285,19 @@ class Writer {
         String(u.card?.id) === id &&
         (this.startZones[id] ?? u.zoneLocations[0]) === zone,
     );
+
+  private addCounters(
+    cards: NonNullable<ComboAnimation["cards"]>,
+    id: string,
+    state = "",
+  ) {
+    const [, number, kind] =
+      new RegExp(
+        `^(?:with )?(?:at least )?(${NUMBER}) (?:or more )?([\\w+/-]+) counters? on it`,
+      ).exec(state) ?? [];
+    const count = number && toNumber(number);
+    if (count) cards[id] = { ...cards[id], counters: { [kind]: count } };
+  }
 
   private addObjects(objects: AnimationObject[], number: string, what: string) {
     const count = toNumber(number) ?? 1;
@@ -531,16 +561,28 @@ class Writer {
 
   private sentence = 0;
 
-  /** What the text says after the current sentence */
+  /** What the text says after the current sentence, up to a round later */
   private get ahead() {
+    const after = this.steps.slice(this.at + 1);
+    const end = after.findIndex((s) => /^Repeat\b/.test(s.text));
+    const from = +(/from step (\d+)/.exec(after[end]?.text ?? "")?.[1] ?? 1);
+    const again =
+      end < 0
+        ? []
+        : [
+            ...after.slice(0, end + 1),
+            ...this.steps.slice(from - 1, this.at + 1),
+            ...after.slice(end + 1),
+          ];
     return [
       ...this.steps[this.at].sentences.slice(this.sentence + 1),
-      ...this.steps.slice(this.at + 1).flatMap((s) => s.sentences),
+      ...(end < 0 ? after : again).flatMap((s) => s.sentences),
     ];
   }
 
   private readStep(): AnimationAction[] {
     this.actions = [];
+    this.stackAt[this.at] ??= [...this.state.zones.stack];
     const { sentences } = this.steps[this.at];
     sentences.forEach((sentence, i) => {
       this.sentence = i;
@@ -563,7 +605,7 @@ class Writer {
     if (/^Cast /.test(text)) return this.cast(text);
     if (/^Play /.test(text)) return this.playLand(text);
     if (/^Resolve /.test(text)) return this.resolve(text);
-    if (/ triggers?(?: again| once)?(?:,|$)/.test(text)) {
+    if (/ triggers?(?: again| once| twice| \w+ times)?(?:,|$)/.test(text)) {
       return this.trigger(text);
     }
     if (/^(?:Declare|Attack with) /.test(text)) return this.attack(text);
@@ -654,14 +696,16 @@ class Writer {
 
   private activate(text: string) {
     const match = new RegExp(
-      `^Activate (${ITEM}|(?:the |that )?(?:${NUMBER} )?[\\w' -]+?)(?: using #([\\w-]+)#)?(?:'s? (?:(\\w+) )?(?:activated )?ability)?(?: by (.*))?$`,
+      `^Activate (${ITEM}|(?:(?:the|that|all|any|up to) )?(?:${NUMBER} )?[\\w' -]+?)(?: using #([\\w-]+)#)?(?:'s? (?:(\\w+) )?(?:activated )?ability)?(?: by (.*))?$`,
     ).exec(text);
     if (!match) return unclear(`activation: ${text}`);
     const [, subject, using, ordinal, rest = ""] = match;
     if (ordinal && toIndex(ordinal, 1) < 0) unclear(`ability: ${ordinal}`);
 
     const context: Context = { it: [], who: "you" };
-    const added = new RegExp(`(?:^|, |and )adding (${MANA})$`).exec(rest)?.[1];
+    const added = new RegExp(
+      `(?:^|, |and )adding (?:at least )?(${MANA})$`,
+    ).exec(rest)?.[1];
     const units = manaUnits(added);
     const willTap = /^tapping/.test(rest);
     const isReady = (id: string) => !willTap || !this.state.tapped.includes(id);
@@ -691,7 +735,10 @@ class Writer {
 
     if (sources.length > 1) {
       // Several Treasures and the like, each making a part of the mana
-      const cost = /^(tapping(?: and sacrificing)?) them, adding /.exec(rest);
+      const cost =
+        /^(tapping(?: and sacrificing)?) them, adding (?:at least )?/.exec(
+          rest,
+        );
       if (!cost || units.length !== sources.length) {
         return unclear(`activation: ${text}`);
       }
@@ -813,12 +860,13 @@ class Writer {
 
   private cast(text: string) {
     const match = new RegExp(
-      `^Cast #([\\w-]+)#(?: (?:from (your graveyard|exile|your hand|the top of your library)))?(?: (?:for|using) its (\\w+) (?:cost|ability))?(?: (?:by paying (?:(its mana cost)|(${MANA})|(\\d+) life|(${MANA}) and (\\d+) life)|(without paying its mana cost)))?(?:, (.*))?$`,
+      `^Cast #([\\w-]+)#(?: with (?:kicker|(buyback)))?(?: (?:from (your graveyard|exile|your hand|the top of your library)))?(?: (?:for|using) its (\\w+) (?:cost|ability))?(?: (?:by paying (?:(its mana cost)|(${MANA})|(\\d+) life|(${MANA}) and (\\d+) life)|(without paying its mana cost)))?(?:, (.*))?$`,
     ).exec(text);
     if (!match) return unclear(`spell: ${text}`);
     const [
       ,
       card,
+      buyback,
       zone,
       special,
       printed,
@@ -867,6 +915,7 @@ class Writer {
       ...(payLife && { payLife: +payLife }),
     });
     this.died.delete(card);
+    if (buyback) this.boughtBack.add(card);
     const isPermanent = this.isPermanent(card);
     if (from === "graveyard" && !isPermanent) {
       if (special !== "flashback") unclear("instant from graveyard");
@@ -899,14 +948,26 @@ class Writer {
       ? "battlefield"
       : this.exiledAfter.has(card)
         ? "exile"
-        : "graveyard";
+        : this.boughtBack.has(card)
+          ? "hand"
+          : "graveyard";
     this.exiledAfter.delete(card);
+    this.boughtBack.delete(card);
     this.emit({ do: "resolve", card, to });
     if (to === "battlefield") this.entered.add(card);
   }
 
   /** Resolves the spells the text takes for granted before the next sentence */
-  private resolveSpells(next = "") {
+  private resolveSpells(following = "") {
+    let next = following;
+    const loop = /^Repeat(?: from step (\d+))?/.exec(following);
+    if (loop) {
+      // A spell the loop started with stays for the next round
+      const from = +(loop[1] ?? 1) - 1;
+      next = this.steps[from]?.sentences[0] ?? "";
+      if (this.stackAt[from]?.includes(this.state.zones.stack.at(-1) ?? ""))
+        return;
+    }
     if (/^(?:Holding priority|In response|With .* on the stack)/.test(next)) {
       return;
     }
@@ -941,7 +1002,7 @@ class Writer {
 
   private attack(text: string) {
     const match = new RegExp(
-      `^(?:Declare (${THING}) as (?:an )?attackers?|Attack with (${THING}))$`,
+      `^(?:Declare (${ITEMS}|[\\w' /-]+?) as (?:an )?attackers?|Attack with (${THING}))$`,
     ).exec(text);
     if (!match) return unclear(`attack: ${text}`);
     const ids = this.find(match[1] ?? match[2], "battlefield", {
@@ -1019,8 +1080,16 @@ class Writer {
       if (only && this.state.zones.stack.at(-1) === only) {
         this.resolveSpell(only);
       }
-      return this.find(m[1], "battlefield", context, (id) =>
+      const ids = this.find(m[1], "battlefield", context, (id) =>
         this.entered.has(id),
+      );
+      // The text can call a token by the name of the card it copies
+      const recent = [...this.entered];
+      return ids.map(
+        (id) =>
+          recent.findLast(
+            (other) => other === id || this.tokenOf.get(other) === id,
+          ) ?? id,
       );
     }
     m =
@@ -1050,11 +1119,11 @@ class Writer {
 
   private trigger(text: string) {
     const match =
-      /^(?:(?:When |Whenever |Once |After |(?=At the beginning))(.+?), )?(.+?) triggers?(?: (?:once|again))?(?:, (.*))?$/.exec(
+      /^(?:(?:When |Whenever |Once |After |(?=At the beginning))(.+?), )?(.+?) triggers?(?: (once|again|twice|\w+ times))?(?:, (.*))?$/.exec(
         text,
       );
     if (!match) return unclear(`trigger: ${text}`);
-    const [, event, subject, effects] = match;
+    const [, event, subject, often = "", effects] = match;
     const happened = event ? this.event(event) : [];
     const isAll = /^(?:they|both|their abilities|they each|they both)$/;
     const named = isAll.test(subject)
@@ -1093,16 +1162,40 @@ class Writer {
         unclear("effect stated before it resolves");
       }
       const it = [...happened, source];
-      const as = this.addAbility(
-        "trigger",
-        source,
-        it,
-        { do: "trigger", card: source, auto: true },
-        ordinal,
+      const times =
+        often === "twice" ? 2 : (toNumber(often.split(" ")[0]) ?? 1);
+      if (times < 1 || times > MOST_OBJECTS) unclear(`triggers ${often}`);
+      // The numbers in the text are for all of the triggers together
+      const each =
+        times === 1
+          ? effects
+          : effects.replace(new RegExp(`\\b${NUMBER}\\b`, "g"), (word) => {
+              const n = (toNumber(word) ?? 0) / times;
+              return Number.isInteger(n) && n
+                ? `${n}`
+                : unclear(`${word} for ${times} triggers`);
+            });
+      const abilities = Array.from({ length: times }, (_, i) =>
+        this.addAbility(
+          "trigger",
+          source,
+          it,
+          {
+            do: "trigger",
+            card: source,
+            ...(i ? { with: true } : { auto: true }),
+          },
+          ordinal,
+        ),
       );
-      return this.resolveAbility(as, effects, it);
+      for (const as of abilities.reverse()) {
+        this.resolveAbility(as, each, it);
+        this.clearTokens();
+      }
+      return;
     }
 
+    if (often && !/^(once|again)$/.test(often)) unclear(`triggers ${often}`);
     // The first to resolve goes on the stack last
     const waiting = triggers
       .filter((t) => t.resolves >= 0)
@@ -1196,9 +1289,7 @@ class Writer {
       if (!length) return unclear(`effect: ${rest}`);
       this.clearTokens();
       rest = rest.slice(length);
-      const next = /^(?:, and then |, then |, and | and then | and |, )/.exec(
-        rest,
-      );
+      const next = /^(?:,? and (?:then |thus )?|, then |, )/.exec(rest);
       if (rest && !next) return unclear(`effect ends in: ${rest}`);
       rest = rest.slice(next?.[0].length);
     }
@@ -1219,16 +1310,26 @@ class Writer {
       this.hasMadeMana = true;
       return m[0].length;
     }
+    if (is(`add(?:ing)? (${NUMBER}) mana of any (?:one )?color`) && m) {
+      const add = this.usefulColor().repeat(toNumber(m[1]) ?? 0);
+      this.emit({ do: "mana", card: source, add, ...flag });
+      this.hasMadeMana = true;
+      return m[0].length;
+    }
     if (is(`untap(?:ping)? (${THING})`) && m) {
       const ids = this.find(m[1], "battlefield", context);
       const tapped = ids.filter((id) => this.state.tapped.includes(id));
-      if (!tapped.length) return unclear("nothing to untap");
+      if (!tapped.length) {
+        const { name } = this.state.cards[ids[0]];
+        const note = `${ids.length > 1 ? "Everything" : name} is already untapped`;
+        this.emit({ do: "note", card: ids[0], note, ...flag });
+      }
       tapped.forEach((card, i) =>
         this.emit({ do: "untap", card, ...(i ? { with: true } : flag) }),
       );
       return m[0].length;
     }
-    if (is(`(gain|lose|losing|gaining) (\\d+) life`) && m) {
+    if (is(`(gain|lose|losing|gaining)(?: you)? (\\d+) life`) && m) {
       const by = +m[2] * (/^gain/.test(m[1]) ? 1 : -1);
       this.emit({ do: "life", card: source, who, by, ...flag });
       return m[0].length;
@@ -1269,6 +1370,14 @@ class Writer {
         ...flag,
       });
       return m[0].length;
+    }
+    const named = /^naming (?:#([\w-]+)#|[^,]+?)(?=$|,| and )/.exec(text);
+    if (named) {
+      const name = named[1]
+        ? this.state.cards[named[1]].name
+        : named[0].slice(7);
+      this.emit({ do: "note", card: source, note: `Names ${name}`, ...flag });
+      return named[0].length;
     }
     const target = /^targeting [^,]*?(?=$|,| and [a-z]+ing )/.exec(text);
     if (target) return target[0].length;
@@ -1370,6 +1479,17 @@ class Writer {
     );
   }
 
+  /** The color to choose for mana of any color: one the combo pays for next */
+  private usefulColor() {
+    const costs = this.ahead.flatMap(
+      (s) => new RegExp(`paying (${MANA})`).exec(s)?.[1] ?? [],
+    );
+    const color = /\{[WUBRG]\}/.exec(costs.join(""))?.[0];
+    return (
+      color ?? `{${/[WUBRG]/.exec(this.combo.identity ?? "")?.[0] ?? "W"}}`
+    );
+  }
+
   private putCounters(
     ids: string[],
     number: string,
@@ -1466,6 +1586,7 @@ class Writer {
         of,
         ...(copy[1] && { tapped: true }),
       });
+      this.tokenOf.set(this.mentioned[0], of);
       return copy[0].length;
     }
 
@@ -1473,8 +1594,24 @@ class Writer {
     if (!verb) return;
     let length = verb[0].length;
     const token = new RegExp(
-      `^(${NUMBER}) (tapped )?(?:tapped and attacking )?((?:[\\w'/-]+ ){1,8}?)tokens?(?: with (?:[a-z]+(?: and )?){1,2})?(?=$|,| and )`,
+      `^(${NUMBER}) (tapped )?(?:tapped and attacking )?((?:[\\w'/-]+ ){1,8}?)(?:tokens?|(?=and ${NUMBER} (?:[\\w'/-]+ ){1,8}?tokens?))(?: with (?:[a-z]+(?: and )?){1,2})?(?=$|,| ?and )`,
     );
+    const plain = new RegExp(`^(${NUMBER}) tokens?(?=$|,| and )`).exec(
+      text.slice(length),
+    );
+    if (plain) {
+      const count = toNumber(plain[1]) ?? 0;
+      if (!count || count > MOST_OBJECTS) return unclear(plain[0]);
+      for (let i = 0; i < count; i++) {
+        const more = i ? { auto: undefined, with: true } : {};
+        this.createToken(this.freeId("token"), {
+          name: "Token",
+          type: "Token",
+          ...more,
+        });
+      }
+      return length + plain[0].length;
+    }
     for (let isFirst = true; ; isFirst = false) {
       const m = token.exec(text.slice(length));
       if (!m) return isFirst ? undefined : length - this.lastJoin;
@@ -1500,7 +1637,7 @@ class Writer {
         });
       }
       length += m[0].length;
-      const join = /^(?:, and |, | and )/.exec(text.slice(length));
+      const join = /^(?:, and |, | and |and )/.exec(text.slice(length));
       if (!join) return length;
       this.lastJoin = join[0].length;
       length += this.lastJoin;

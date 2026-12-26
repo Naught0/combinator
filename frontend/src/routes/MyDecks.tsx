@@ -157,7 +157,8 @@ function SavedDeckList() {
 
   return (
     <div className="flex w-full max-w-screen-2xl flex-col gap-3 sm:gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Same width as the filters below, so the button lines up with their edge */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 md:max-w-screen-md">
         <div className="flex flex-col gap-1">
           <h1 className="font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
             My Decks

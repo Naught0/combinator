@@ -13,6 +13,7 @@ import {
   faEyeSlash,
   faMagnifyingGlass,
   faXmark,
+  faLineChart,
 } from "@fortawesome/free-solid-svg-icons";
 import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
@@ -174,7 +175,17 @@ export function ComboTabs({
       to: getTabLink("search"),
     },
     ...(showEdhrec
-      ? [{ value: "edhrec", label: "EDHREC", to: getTabLink("edhrec") }]
+      ? [
+          {
+            value: "edhrec",
+            label: (
+              <>
+                EDHREC <FontAwesomeIcon icon={faLineChart} />
+              </>
+            ),
+            to: getTabLink("edhrec"),
+          },
+        ]
       : []),
   ];
 

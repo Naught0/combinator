@@ -68,7 +68,8 @@ export function SegmentedControl<T extends string>({
           <Link
             key={item.value}
             to={item.to}
-            replace
+            // Each tab gets a history entry; clicking the open one adds none
+            replace={active}
             role="tab"
             aria-selected={active}
             className={cn(itemClass, "no-underline hover:no-underline")}

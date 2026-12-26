@@ -207,7 +207,7 @@ export function ComboTabs({
       <div className="flex flex-col gap-3">
         <div
           ref={tabBarRef}
-          className="flex scroll-mt-4 flex-wrap items-center gap-3"
+          className="flex scroll-mt-16 flex-wrap items-center gap-3"
         >
           <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
           {recounting && (

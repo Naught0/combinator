@@ -1,10 +1,18 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Frame } from "./frames";
 import { Words } from "./words";
 
-function List({ title, items }: { title: string; items: string[] }) {
+/** The step of the frame after the combo, which shows its results */
+export const RESULTS_STEP = Infinity;
+
+interface ListProps {
+  title: string;
+  items: string[];
+}
+
+function List({ title, items }: ListProps) {
   return (
-    <>
+    <div className="max-h-32 overflow-y-auto">
       <p className="font-bold leading-snug sm:text-lg">{title}</p>
       <ul className="list gap-x-8 text-sm sm:columns-2">
         {items.map((item, i) => (
@@ -13,7 +21,7 @@ function List({ title, items }: { title: string; items: string[] }) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -22,35 +30,37 @@ export function StepPanel({
   frames,
   frame,
   steps,
-  list,
-  children,
+  prerequisites,
+  results,
 }: {
   frames: Frame[];
   frame: Frame;
   /** The combo's written steps */
   steps: string[];
-  /** Prerequisites or results, shown in place of the step */
-  list?: { title: string; items: string[] };
-  children?: ReactNode;
+  /** Shown before the first step */
+  prerequisites: ListProps;
+  /** Shown after the last step */
+  results: ListProps;
 }) {
   const longestCaption = frames.reduce(
     (longest, { caption }) =>
       caption.length > longest.length ? caption : longest,
     "",
   );
-  const text = steps[frame.step] ?? "Starting position";
+  const isStep = frame.step >= 0 && frame.step !== RESULTS_STEP;
+  const list = frame.step < 0 ? prerequisites : results;
   const step = (heading: ReactNode, caption: string) => (
     <>
       <p className="font-bold leading-snug sm:text-lg">{heading}</p>
-      <p className="text-xs text-zinc-600 sm:text-sm">
+      <p className="text-xs text-zinc-400 sm:text-sm">
         <Words>{caption}</Words>
       </p>
     </>
   );
 
   return (
-    <div className="flex min-h-[98px] shrink-0 items-center gap-3 rounded-xl bg-zinc-100 p-3 text-zinc-900 sm:gap-4">
-      {frame.step >= 0 && (
+    <div className="flex min-h-[98px] shrink-0 items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-800 p-3 text-zinc-100 sm:gap-4">
+      {isStep && (
         <div className="shrink-0 rounded-lg bg-hit-pink-400 px-2.5 py-1.5 text-center text-xs font-bold text-hit-pink-950">
           Step
           <strong className="block text-3xl leading-none">
@@ -66,20 +76,22 @@ export function StepPanel({
             {step(<Words>{s}</Words>, longestCaption)}
           </div>
         ))}
+        {[prerequisites, results].map((l) => (
+          <div key={l.title} aria-hidden className="invisible">
+            <List {...l} />
+          </div>
+        ))}
         <div className="self-center" aria-live="polite">
-          {list ? (
-            <List {...list} />
-          ) : (
+          {isStep ? (
             step(
-              <Words acting={frame.acting}>{text}</Words>,
-              frame.step < 0
-                ? "Press Play, or Step to go one move at a time."
-                : frame.caption,
+              <Words acting={frame.acting}>{steps[frame.step]}</Words>,
+              frame.caption,
             )
+          ) : (
+            <List {...list} />
           )}
         </div>
       </div>
-      {children}
     </div>
   );
 }

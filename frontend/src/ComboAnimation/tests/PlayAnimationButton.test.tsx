@@ -49,6 +49,9 @@ async function open(deck = cards) {
 
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getAllByRole("button", { name })[0]);
+/** Whether a text is in view, not only holding its place in the panel */
+const shown = (text: string) =>
+  screen.queryAllByText(text).some((el) => !el.closest("[aria-hidden]"));
 const stepTo = (move: string) => {
   for (let i = 0; i < 100 && !screen.queryByText(move); i++) press("Step");
   expect(screen.getByText(move)).toBeTruthy();
@@ -125,35 +128,34 @@ describe("the button", () => {
 describe("the pop-up", () => {
   test("steps through the combo and back", async () => {
     await open();
-    expect(screen.getByText("0 of 10")).toBeTruthy();
+    expect(screen.getByText("0 of 11")).toBeTruthy();
     press("Step");
-    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(screen.getByText("1 of 11")).toBeTruthy();
     expect(screen.getByText("You gain 1 life")).toBeTruthy();
     press("Step");
     expect(screen.getByRole("button", { name: /^Stack, 1/ })).toBeTruthy();
     press("Back");
-    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(screen.getByText("1 of 11")).toBeTruthy();
     press("Restart");
-    expect(screen.getByText("0 of 10")).toBeTruthy();
+    expect(screen.getByText("0 of 11")).toBeTruthy();
   });
 
-  test("shows prerequisites only at the start", async () => {
+  test("opens on the prerequisites, and plays on from there", async () => {
     await open();
-    press("Show Prerequisites");
-    expect(
-      screen.getByText("Exquisite Blood + Sanguine Bond on the battlefield"),
-    ).toBeTruthy();
+    const text = "Exquisite Blood + Sanguine Bond on the battlefield";
+    expect(shown(text)).toBe(true);
     press("Step");
-    expect(screen.queryByRole("button", { name: /Prerequisites/ })).toBeNull();
+    expect(shown(text)).toBe(false);
   });
 
-  test("shows results only in the last written step", async () => {
+  test("ends on the results, after the last step", async () => {
     await open();
-    stepTo("3 of 10");
-    expect(screen.queryByRole("button", { name: /Results/ })).toBeNull();
-    stepTo("10 of 10");
-    press("Show Results");
-    expect(screen.getByText("Infinite lifegain triggers")).toBeTruthy();
+    stepTo("10 of 11");
+    expect(shown("Infinite lifegain triggers")).toBe(false);
+    stepTo("11 of 11");
+    expect(shown("Infinite lifegain triggers")).toBe(true);
+    press("Back");
+    expect(shown("Infinite lifegain triggers")).toBe(false);
   });
 
   test("lists a zone's cards when it is clicked", async () => {

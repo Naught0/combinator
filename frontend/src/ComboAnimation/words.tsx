@@ -43,7 +43,10 @@ export function Words({
   );
   return children.split(pattern).map((part, i) =>
     i % 2 ? (
-      <mark key={i} className="rounded bg-hit-pink-200 px-0.5 text-inherit">
+      <mark
+        key={i}
+        className="rounded bg-hit-pink-400 px-0.5 text-hit-pink-950"
+      >
         {part}
       </mark>
     ) : (

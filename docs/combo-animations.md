@@ -2,7 +2,8 @@
 
 Every combo has a "Play animation" button on its card, in the list and in its
 dialog. The button opens a board that goes through the combo step by step, with
-the written step above the cards. Only combos with a card that starts in the
+the written step above the cards. It opens on the prerequisites and ends on the
+results. Only combos with a card that starts in the
 command zone have no button, since the board has no place for it.
 
 Everything lives in `frontend/src/ComboAnimation`. The server only returns the

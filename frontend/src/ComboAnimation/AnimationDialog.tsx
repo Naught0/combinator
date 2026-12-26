@@ -16,16 +16,33 @@ import { getCardData } from "@/services";
 import { cardNameToImageSrc } from "@/services/scryfall";
 import { loadAnimation } from "./animations";
 import { Board } from "./Board";
-import { buildFrames, type Zone } from "./frames";
+import { buildFrames, type Frame, type Zone } from "./frames";
 import { Modal } from "./Modal";
 import { Phases } from "./Phases";
 import { prerequisiteIds, prerequisiteTexts } from "./prerequisites";
-import { StepPanel } from "./StepPanel";
+import { RESULTS_STEP, StepPanel } from "./StepPanel";
 import { Totals } from "./Totals";
 import { SPEEDS, usePlayback, type Speed } from "./usePlayback";
 import { ZoneDialog } from "./ZoneDialog";
 
 const NOTHING = new Set<string>();
+
+/** Ends on the finished board, with the combo's results in place of a step */
+function withResults(frames: Frame[], combo: AlmostIncluded): Frame[] {
+  const last = frames[frames.length - 1];
+  if (!combo.produces.length) return frames;
+  const results = {
+    ...last,
+    step: RESULTS_STEP,
+    round: 0,
+    move: last.move + 1,
+    auto: false,
+    acting: [],
+    caption: "",
+    newPhases: 0,
+  };
+  return [...frames, results];
+}
 
 function Player({
   combo,
@@ -37,38 +54,26 @@ function Player({
   cards: DeckCard[];
 }) {
   const frames = useMemo(
-    () => buildFrames(combo, animation, cards),
+    () => withResults(buildFrames(combo, animation, cards), combo),
     [combo, animation, cards],
   );
   const [zone, setZone] = useState<Zone>();
-  // The move a list was opened on. Any other move closes it.
-  const [listAt, setListAt] = useState<number>();
   const playback = usePlayback(frames);
   const { at, frame, pace } = playback;
 
   const steps = combo.description.split("\n").filter((s) => s.trim());
-  const lastStep = animation.steps.findLastIndex((s) => !("repeat" in s));
   const isStart = at === 0;
-  const isEnd = frame.step >= lastStep;
-  const isListOpen = listAt === at;
-  const list = isStart
-    ? { title: "Prerequisites", items: prerequisiteTexts(frame, combo) }
-    : { title: "Results", items: combo.produces.map((p) => p.feature.name) };
-  const highlighted =
-    isStart && isListOpen ? prerequisiteIds(frame, animation) : NOTHING;
-  const listButton = (isStart || isEnd) && list.items.length > 0 && (
-    <Button
-      size="sm"
-      variant="default"
-      aria-pressed={isListOpen}
-      onClick={() => {
-        playback.pause();
-        setListAt(isListOpen ? undefined : at);
-      }}
-    >
-      {isListOpen ? "Hide" : "Show"} {list.title}
-    </Button>
-  );
+  const lists = {
+    prerequisites: {
+      title: "Prerequisites",
+      items: prerequisiteTexts(frames[0], combo),
+    },
+    results: {
+      title: "Results",
+      items: combo.produces.map((p) => p.feature.name),
+    },
+  };
+  const highlighted = isStart ? prerequisiteIds(frame, animation) : NOTHING;
   const previous = frames[Math.max(0, at - 1)];
 
   return (
@@ -113,25 +118,11 @@ function Player({
             label: value,
           }))}
         />
-        {/* On a phone it would squeeze the step's text */}
-        <div className="ml-auto sm:hidden">{listButton}</div>
-        <span
-          className={cn(
-            "ml-auto text-sm tabular-nums text-zinc-400",
-            listButton && "max-sm:hidden",
-          )}
-        >
+        <span className="ml-auto text-sm tabular-nums text-zinc-400">
           {frame.move} of {frames[frames.length - 1].move}
         </span>
       </div>
-      <StepPanel
-        frames={frames}
-        frame={frame}
-        steps={steps}
-        list={isListOpen ? list : undefined}
-      >
-        <div className="hidden shrink-0 sm:block">{listButton}</div>
-      </StepPanel>
+      <StepPanel frames={frames} frame={frame} steps={steps} {...lists} />
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
         <Phases frame={frame} />
         <Totals

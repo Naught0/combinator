@@ -16,6 +16,8 @@ vi.mock("@/services", () => ({ getCardData: vi.fn() }));
 
 const BLOOD_BOND = "690-3966";
 const TITLE = "Exquisite Blood + Sanguine Bond";
+/** One for each frame after the start, and one for the results */
+const PRESSES = getCombo(BLOOD_BOND).frames.length;
 const popUp = () => screen.queryByRole("dialog", { name: TITLE });
 const onOuterClose = vi.fn();
 const onOuterKeyDown = vi.fn();
@@ -43,17 +45,19 @@ function setup(combo: AlmostIncluded, deck = cards) {
 async function open(deck = cards) {
   setup(getCombo(BLOOD_BOND).combo, deck);
   fireEvent.click(screen.getByRole("button", { name: "Play animation" }));
-  await screen.findByRole("button", { name: "Play" });
+  await screen.findByRole("button", { name: "Start" });
   return screen.getByRole("dialog", { name: TITLE });
 }
 
+const next = () =>
+  fireEvent.click(screen.getByRole("button", { name: /^(Start|Next)$/ }));
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getAllByRole("button", { name })[0]);
 /** Whether a text is in view, not only holding its place in the panel */
 const shown = (text: string) =>
   screen.queryAllByText(text).some((el) => !el.closest("[aria-hidden]"));
 const stepTo = (move: string) => {
-  for (let i = 0; i < 100 && !screen.queryByText(move); i++) press("Step");
+  for (let i = 0; i < 100 && !screen.queryByText(move); i++) next();
   expect(screen.getByText(move)).toBeTruthy();
 };
 
@@ -128,31 +132,34 @@ describe("the button", () => {
 describe("the pop-up", () => {
   test("steps through the combo and back", async () => {
     await open();
-    expect(screen.getByText("0 of 11")).toBeTruthy();
-    press("Step");
-    expect(screen.getByText("1 of 11")).toBeTruthy();
+    expect(screen.getByText(`0 of ${PRESSES}`)).toBeTruthy();
+    next();
+    expect(screen.getByText(`1 of ${PRESSES}`)).toBeTruthy();
     expect(screen.getByText("You gain 1 life")).toBeTruthy();
-    press("Step");
+    next();
     expect(screen.getByRole("button", { name: /^Stack, 1/ })).toBeTruthy();
     press("Back");
-    expect(screen.getByText("1 of 11")).toBeTruthy();
+    expect(screen.getByText(`1 of ${PRESSES}`)).toBeTruthy();
     press("Restart");
-    expect(screen.getByText("0 of 11")).toBeTruthy();
+    expect(screen.getByText(`0 of ${PRESSES}`)).toBeTruthy();
   });
 
-  test("opens on the prerequisites, and plays on from there", async () => {
+  test("opens on the prerequisites and results", async () => {
     await open();
-    const text = "Exquisite Blood + Sanguine Bond on the battlefield";
-    expect(shown(text)).toBe(true);
-    press("Step");
-    expect(shown(text)).toBe(false);
+    const texts = [
+      "Exquisite Blood + Sanguine Bond on the battlefield",
+      "Infinite lifegain triggers",
+    ];
+    expect(texts.map(shown)).toEqual([true, true]);
+    next();
+    expect(texts.map(shown)).toEqual([false, false]);
   });
 
   test("ends on the results, after the last step", async () => {
     await open();
-    stepTo("10 of 11");
+    stepTo(`${PRESSES - 1} of ${PRESSES}`);
     expect(shown("Infinite lifegain triggers")).toBe(false);
-    stepTo("11 of 11");
+    stepTo(`${PRESSES} of ${PRESSES}`);
     expect(shown("Infinite lifegain triggers")).toBe(true);
     press("Back");
     expect(shown("Infinite lifegain triggers")).toBe(false);

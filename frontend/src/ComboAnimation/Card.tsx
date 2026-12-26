@@ -154,8 +154,6 @@ export function Card({
   note,
   isLeaving,
   isHighlighted,
-  pace,
-  onReading,
 }: {
   id: string;
   card: BoardCard;
@@ -168,8 +166,6 @@ export function Card({
   note?: string;
   isLeaving: boolean;
   isHighlighted: boolean;
-  pace: number;
-  onReading: (isReading: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -185,7 +181,7 @@ export function Card({
     if (!origin || isCalm()) return;
     ref.current?.animate(
       [{ transform: position(origin) }, { transform: position(placement) }],
-      { duration: MOVE_MS * pace, easing: "ease-in-out" },
+      { duration: MOVE_MS, easing: "ease-in-out" },
     );
     // Only when the card first appears
   }, []);
@@ -194,7 +190,7 @@ export function Card({
     const motion = verb && MOTIONS[verb];
     if (!motion || isCalm()) return;
     face.current?.animate(motion, {
-      duration: 800 * pace,
+      duration: 800,
       easing: "ease-in-out",
     });
     // Once per frame, whatever else changes
@@ -215,7 +211,7 @@ export function Card({
         height: placement.height,
         transform: position(placement),
         zIndex: placement.order + (isInFront ? 1000 : 0),
-        transitionDuration: `${MOVE_MS * pace}ms`,
+        transitionDuration: `${MOVE_MS}ms`,
       }}
     >
       <div
@@ -225,7 +221,7 @@ export function Card({
           isTucked && "opacity-70",
           isMini && "[clip-path:inset(0_0_46%_0)]",
           isHighlighted &&
-            "shadow-[0_0_0_4px_theme(colors.yellow.300),0_0_20px_6px_theme(colors.yellow.300)]",
+            "shadow-[0_0_0_3px_theme(colors.yellow.300),0_0_6px_4px_theme(colors.yellow.300/50%)]",
           // A caption about a card that has no label of its own
           !labels.length &&
             acting.some((a) => a.verb === "note") &&
@@ -272,7 +268,7 @@ export function Card({
 
   if (!card.ability) return tile;
   return (
-    <Tooltip delayDuration={150} onOpenChange={onReading}>
+    <Tooltip delayDuration={150}>
       {tile}
       <TooltipContent side="left" className="z-[3000] max-w-xs">
         <strong>

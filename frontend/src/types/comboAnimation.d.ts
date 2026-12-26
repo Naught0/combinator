@@ -47,7 +47,7 @@ interface AnimationAction {
   except?: string[];
   /** Plays together with the action before it */
   with?: boolean;
-  /** Plays after the action before it without another press */
+  /** Follows from the action before it, such as an ability resolving */
   auto?: boolean;
   /** Plays only in this round of a loop */
   round?: number;

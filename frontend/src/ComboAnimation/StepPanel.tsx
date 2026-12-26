@@ -12,15 +12,28 @@ interface ListProps {
 
 function List({ title, items }: ListProps) {
   return (
-    <div className="max-h-32 overflow-y-auto">
-      <p className="font-bold leading-snug sm:text-lg">{title}</p>
-      <ul className="list gap-x-8 text-sm sm:columns-2">
+    <div className="min-w-0">
+      <p className="mb-1 font-bold leading-snug sm:text-lg">{title}</p>
+      <ul className="list text-sm">
         {items.map((item, i) => (
-          <li key={i} className="break-inside-avoid">
+          <li key={i}>
             <Words>{item}</Words>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** What the combo needs and what it does, side by side or stacked on phones */
+function Overview({ lists }: { lists: ListProps[] }) {
+  return (
+    <div className="grid max-h-44 gap-x-8 gap-y-3 overflow-y-auto sm:grid-cols-2">
+      {lists
+        .filter(({ items }) => items.length > 0)
+        .map((list) => (
+          <List key={list.title} {...list} />
+        ))}
     </div>
   );
 }
@@ -43,9 +56,9 @@ export function StepPanel({
   frame: Frame;
   /** The combo's written steps */
   steps: string[];
-  /** Shown before the first step */
+  /** Shown with the results before the first step */
   prerequisites: ListProps;
-  /** Shown after the last step */
+  /** Shown again after the last step */
   results: ListProps;
 }) {
   const longestCaption = frames.reduce(
@@ -54,7 +67,7 @@ export function StepPanel({
     "",
   );
   const isStep = frame.step >= 0 && frame.step !== RESULTS_STEP;
-  const list = frame.step < 0 ? prerequisites : results;
+  const overview = [prerequisites, results];
   const hasAbilities = frames.some(abilityText);
   const step = (heading: ReactNode, caption: string, ability?: string) => (
     <>
@@ -91,11 +104,9 @@ export function StepPanel({
             {step(<Words>{s}</Words>, longestCaption)}
           </div>
         ))}
-        {[prerequisites, results].map((l) => (
-          <div key={l.title} aria-hidden className="invisible">
-            <List {...l} />
-          </div>
-        ))}
+        <div aria-hidden className="invisible">
+          <Overview lists={overview} />
+        </div>
         <div className="self-center" aria-live="polite">
           {isStep ? (
             step(
@@ -104,7 +115,7 @@ export function StepPanel({
               abilityText(frame),
             )
           ) : (
-            <List {...list} />
+            <Overview lists={frame.step < 0 ? overview : [results]} />
           )}
         </div>
       </div>

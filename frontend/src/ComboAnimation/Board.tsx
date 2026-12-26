@@ -66,18 +66,16 @@ function Trace({ x, y, width, height, isTapped }: Placement) {
 export function Board({
   frames,
   at,
-  pace,
   handLimit,
   highlighted,
-  onReading,
   onOpenZone,
 }: {
   frames: Frame[];
   at: number;
-  pace: number;
+
   handLimit?: number;
   highlighted: Set<string>;
-  onReading: (isReading: boolean) => void;
+
   onOpenZone: (zone: Zone) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -111,14 +109,10 @@ export function Board({
     [frames, room],
   );
 
-  const showPreview = (next?: Preview) => {
-    setPreview(next);
-    onReading(!!next);
-  };
   const leaveCard = () => {
     clearTimeout(pointer.current.timer);
     pointer.current.card = "";
-    if (preview) showPreview();
+    setPreview(undefined);
   };
   const handlePointerMove = (e: React.PointerEvent) => {
     // Only when the mouse moves, not when a card slides under it
@@ -133,7 +127,7 @@ export function Board({
     if (!card || !image) return;
     pointer.current.card = id;
     pointer.current.timer = window.setTimeout(
-      () => showPreview({ image, rect: card.getBoundingClientRect() }),
+      () => setPreview({ image, rect: card.getBoundingClientRect() }),
       PREVIEW_DELAY_MS,
     );
   };
@@ -289,8 +283,6 @@ export function Board({
               note={badge(id)}
               isLeaving={!placements?.has(id)}
               isHighlighted={highlighted.has(id)}
-              pace={pace}
-              onReading={onReading}
             />
           );
         })}

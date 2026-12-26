@@ -2,14 +2,12 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBackwardStep,
-  faForwardStep,
-  faPause,
-  faPlay,
+  faChevronLeft,
+  faChevronRight,
   faRotateLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+
 import { Loading } from "@/Loading";
 import { cn } from "@/lib/utils";
 import { getCardData } from "@/services";
@@ -22,20 +20,28 @@ import { Phases } from "./Phases";
 import { prerequisiteIds, prerequisiteTexts } from "./prerequisites";
 import { RESULTS_STEP, StepPanel } from "./StepPanel";
 import { Totals } from "./Totals";
-import { SPEEDS, usePlayback, type Speed } from "./usePlayback";
+import { usePlayback } from "./usePlayback";
 import { ZoneDialog } from "./ZoneDialog";
 
 const NOTHING = new Set<string>();
 
-/** Ends on the finished board, with the combo's results in place of a step */
-function withResults(frames: Frame[], combo: AlmostIncluded): Frame[] {
-  const last = frames[frames.length - 1];
+/**
+ * The frames worth a press. A token that ceases to exist goes along with the
+ * next one. The finished board comes last, with the combo's results in place
+ * of a step.
+ */
+function toPresses(all: Frame[], combo: AlmostIncluded): Frame[] {
+  const last = all[all.length - 1];
+  const frames = all.filter(
+    (f) =>
+      f === last || !f.auto || f.acting.some(({ verb }) => verb !== "remove"),
+  );
   if (!combo.produces.length) return frames;
   const results = {
     ...last,
     step: RESULTS_STEP,
     round: 0,
-    move: last.move + 1,
+
     auto: false,
     acting: [],
     caption: "",
@@ -54,15 +60,15 @@ function Player({
   cards: DeckCard[];
 }) {
   const frames = useMemo(
-    () => withResults(buildFrames(combo, animation, cards), combo),
+    () => toPresses(buildFrames(combo, animation, cards), combo),
     [combo, animation, cards],
   );
   const [zone, setZone] = useState<Zone>();
   const playback = usePlayback(frames);
-  const { at, frame, pace } = playback;
+  const { at, frame, isStart } = playback;
 
   const steps = combo.description.split("\n").filter((s) => s.trim());
-  const isStart = at === 0;
+
   const lists = {
     prerequisites: {
       title: "Prerequisites",
@@ -79,47 +85,31 @@ function Player({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="primary"
-          className="w-24"
-          onClick={playback.isPlaying ? playback.pause : playback.play}
-        >
-          <FontAwesomeIcon icon={playback.isPlaying ? faPause : faPlay} />
-          {playback.isPlaying ? "Pause" : "Play"}
-        </Button>
         <Button size="sm" disabled={isStart} onClick={playback.back}>
-          <FontAwesomeIcon icon={faBackwardStep} />
+          <FontAwesomeIcon icon={faChevronLeft} />
           Back
         </Button>
         <Button
           size="sm"
-          disabled={at === frames.length - 1}
-          onClick={playback.step}
+          variant="primary"
+          className="w-24"
+          disabled={playback.isEnd}
+          onClick={playback.next}
         >
-          Step
-          <FontAwesomeIcon icon={faForwardStep} />
+          {isStart ? "Start" : "Next"}
+          <FontAwesomeIcon icon={faChevronRight} />
         </Button>
         <Button
           size="sm"
           aria-label="Restart"
+          title="Restart"
           disabled={isStart}
           onClick={playback.restart}
         >
           <FontAwesomeIcon icon={faRotateLeft} />
         </Button>
-        <SegmentedControl<Speed>
-          size="sm"
-          className="w-fit capitalize"
-          value={playback.speed}
-          onChange={playback.setSpeed}
-          items={(Object.keys(SPEEDS) as Speed[]).map((value) => ({
-            value,
-            label: value,
-          }))}
-        />
         <span className="ml-auto text-sm tabular-nums text-zinc-400">
-          {frame.move} of {frames[frames.length - 1].move}
+          {at} of {frames.length - 1}
         </span>
       </div>
       <StepPanel frames={frames} frame={frame} steps={steps} {...lists} />
@@ -159,14 +149,9 @@ function Player({
         <Board
           frames={frames}
           at={at}
-          pace={pace}
           handLimit={animation.handLimit}
           highlighted={highlighted}
-          onReading={playback.setIsReading}
-          onOpenZone={(z) => {
-            playback.pause();
-            setZone(z);
-          }}
+          onOpenZone={setZone}
         />
       </div>
       {zone && (

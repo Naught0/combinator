@@ -2,8 +2,8 @@
 
 Every combo has a play button on its card, in the list and in its
 dialog. The button opens a board that goes through the combo step by step, with
-the written step above the cards. It opens on the prerequisites and ends on the
-results. Only combos with a card that starts in the
+the written step above the cards. It opens on the prerequisites and results, and
+ends on the results. Each press of Next makes one change; nothing plays by itself. Only combos with a card that starts in the
 command zone have no button, since the board has no place for it.
 
 Everything lives in `frontend/src/ComboAnimation`. The server only returns the
@@ -21,7 +21,7 @@ combo and its cards, as it does for the rest of the site.
    only, so nothing on the page has to be measured while a combo plays.
 4. `Board.tsx` and `Card.tsx` draw the snapshot on one playmat. Cards move with
    CSS transitions, and a dashed outline marks where each one came from.
-5. `usePlayback.ts` holds the current snapshot, the speed and what each button does.
+5. `usePlayback.ts` holds the current snapshot and what each button does.
 
 The button is part of the page. Everything else is loaded when someone first
 opens an animation.
@@ -73,8 +73,9 @@ combo and card data the page already has.
 - `steps` has one entry per written step, in the same order.
 - `card` is a Commander Spellbook card id, or the id of something the file adds,
   such as a token or an ability on the stack.
-- `with` plays an action together with the one before it. `auto` plays it right
-  after, without another press.
+- `with` plays an action together with the one before it. `auto` marks one
+  that follows from the action before it. It still takes its own press, except
+  for a token that ceases to exist, which goes along with the next one.
 - Loops play two rounds.
 
 Every field and action is described in `frontend/src/types/comboAnimation.d.ts`.

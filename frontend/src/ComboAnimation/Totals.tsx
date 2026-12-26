@@ -45,20 +45,24 @@ export function Totals({
     const key = JSON.stringify([mana.from, mana.only]);
     sources.set(key, [...(sources.get(key) ?? []), mana]);
   }
-  const highlight = (id: string) =>
-    highlighted.has(id) && "rounded ring-4 ring-yellow-300";
+  // The ring is drawn inside, as the edge of the scrolling area would cut it off
+  const box = (id?: string) =>
+    cn(
+      "rounded-lg px-2 py-1",
+      id && highlighted.has(id) && "ring-2 ring-inset ring-yellow-300",
+    );
 
   return (
     <div
       className={cn(
-        "flex min-h-7 shrink-0 flex-wrap items-center gap-x-6 gap-y-1 text-sm text-zinc-300",
+        "flex min-h-9 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-300",
         // Room for a second row, so the board stays put as mana comes and goes
-        usesMana && (usesStorm || players.length > 0) && "max-sm:min-h-14",
+        usesMana && (usesStorm || players.length > 0) && "max-sm:min-h-[76px]",
       )}
     >
       {usesMana && (
         <div
-          className={cn("flex flex-wrap gap-x-4 gap-y-1", highlight("mana"))}
+          className={cn("flex flex-wrap items-baseline gap-x-2", box("mana"))}
         >
           <span>
             Floating mana{" "}
@@ -79,14 +83,17 @@ export function Totals({
         </div>
       )}
       {usesStorm && (
-        <span title="Spells cast this turn. Copies are not cast, so they do not count.">
+        <span
+          className={box()}
+          title="Spells cast this turn. Copies are not cast, so they do not count."
+        >
           Storm count{" "}
           <strong className="text-base text-zinc-50">{frame.storm}</strong>
           <Change by={frame.storm - previous.storm} />
         </span>
       )}
       {players.length > 0 && (
-        <div className="flex gap-6 sm:ml-auto">
+        <div className="flex gap-2 sm:ml-auto">
           {players.map((who) => {
             const life = frame.life[who] ?? 0;
             const by = life - (previous.life[who] ?? life);
@@ -94,9 +101,9 @@ export function Totals({
               <span
                 key={who}
                 className={cn(
+                  box(`life:${who}`),
                   by > 0 && "text-green-400",
                   by < 0 && "text-red-400",
-                  highlight(`life:${who}`),
                 )}
               >
                 <span className="capitalize">{who}</span>{" "}

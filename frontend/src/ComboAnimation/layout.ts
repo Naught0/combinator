@@ -339,7 +339,11 @@ export function layoutFrame(frame: Frame, size: BoardSize) {
             width: SMALL_CARD_WIDTH,
             height: SMALL_CARD_WIDTH * CARD_RATIO,
           },
-          { isMini: true, isFaceDown: isHidden },
+          {
+            isMini: true,
+            isFaceDown: isHidden,
+            isCovered: isHidden && i < last,
+          },
         ),
       );
       continue;

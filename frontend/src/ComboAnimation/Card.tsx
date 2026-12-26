@@ -235,7 +235,7 @@ export function Card({
         {card.ability ? (
           <AbilityTile card={card} />
         ) : (
-          <CardFace card={card} isFaceDown={isFaceDown} />
+          <CardFace card={card} isFaceDown={isFaceDown} isCovered={isCovered} />
         )}
       </div>
       {counters && <Counters counters={counters} cardWidth={placement.width} />}

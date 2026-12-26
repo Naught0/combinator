@@ -6,9 +6,12 @@ import { Words } from "./words";
 export function CardFace({
   card,
   isFaceDown,
+  isCovered,
 }: {
   card: BoardCard;
   isFaceDown?: boolean;
+  /** Deep in a pile, where a shadow costs time to draw and can't be seen */
+  isCovered?: boolean;
 }) {
   const className =
     "aspect-[5/7] w-full overflow-hidden rounded-[5.5%/4%] shadow-md shadow-black/50";
@@ -18,6 +21,7 @@ export function CardFace({
         className={cn(
           className,
           "border-2 border-matisse-700 bg-matisse-900 p-1",
+          isCovered && "shadow-none",
         )}
       >
         <div className="h-full rounded-[50%] border-2 border-matisse-600" />

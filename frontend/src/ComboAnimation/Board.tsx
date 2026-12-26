@@ -217,8 +217,10 @@ export function Board({
             <button
               key={zone}
               aria-label={`${zoneName(zone)}, ${count} cards`}
+              // Only the label changes on hover: a tint would repaint every card
+              // in the zone
               className={cn(
-                "absolute flex items-start gap-2 rounded-xl px-2.5 py-1 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100",
+                "absolute flex items-start gap-2 rounded-xl px-2.5 py-1 text-sm text-zinc-400 hover:text-zinc-100",
                 isReceiving && "text-hit-pink-300",
               )}
               style={{

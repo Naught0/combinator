@@ -49,7 +49,7 @@ export interface Acting {
   label?: string;
 }
 
-interface State {
+export interface State {
   cards: Record<string, BoardCard>;
   /** Card ids by zone, top card last */
   zones: Record<Zone, string[]>;
@@ -76,6 +76,9 @@ export interface Frame extends State {
   caption: string;
   newPhases: number;
 }
+
+/** A move the board doesn't allow, such as casting a card from the wrong zone */
+export class UnplayableError extends Error {}
 
 const STARTING_LIFE = 40;
 const GENERIC = "generic";
@@ -144,7 +147,7 @@ const makeMana = (
 
 const findZone = (state: State, id: string) => {
   const zone = ZONES.find((z) => state.zones[z].includes(id));
-  if (!zone) throw new Error(`Card "${id}" is not on the board`);
+  if (!zone) throw new UnplayableError(`Card "${id}" is not on the board`);
   return zone;
 };
 
@@ -170,7 +173,7 @@ function payCosts(state: State, { pay, payLife, use = [] }: AnimationAction) {
       usable.find((m) => m.symbol === GENERIC) ??
       usable.find((m) => m.symbol === "C") ??
       usable[0];
-    if (!spent) throw new Error(`Cannot pay ${pay}`);
+    if (!spent) throw new UnplayableError(`Cannot pay ${pay}`);
     state.mana.splice(state.mana.indexOf(spent), 1);
   };
   const cost = parseSymbols(pay);
@@ -188,6 +191,13 @@ const costText = ({ pay, payLife }: AnimationAction) => {
     Boolean,
   );
   return costs.length ? `, paying ${costs.join(" and ")}` : "";
+};
+
+const tapCard = (state: State, id: string) => {
+  if (findZone(state, id) !== "battlefield" || state.tapped.includes(id)) {
+    throw new UnplayableError(`Card "${id}" cannot be tapped`);
+  }
+  state.tapped.push(id);
 };
 
 /** An ability without an id is a mana ability, which doesn't use the stack */
@@ -214,7 +224,8 @@ function moveCards(state: State, action: AnimationAction): string {
 
   if (card && verb === "resolve" && !action.to) {
     takeCard(state, card);
-    return `The ${state.cards[card].name.replace(/^The /, "")} ability resolves`;
+    payCosts(state, action);
+    return `The ${state.cards[card].name.replace(/^The /, "")} ability resolves${costText(action)}`;
   }
   // A sacrificed card is already in the graveyard when it dies
   if (card && verb === "dies" && state.zones.graveyard.includes(card)) {
@@ -226,13 +237,19 @@ function moveCards(state: State, action: AnimationAction): string {
     ? zoneOf(action.from, who)
     : (home ?? findZone(state, card ?? ""));
   const target = action.to ?? defaults.to;
-  if (!target) throw new Error(`"${verb}" needs a zone to move to`);
+  if (!target) throw new UnplayableError(`"${verb}" needs a zone to move to`);
   const to = zoneOf(target, who);
 
+  if (card && !state.zones[from].includes(card)) {
+    throw new UnplayableError(`Card "${card}" is not in ${from}`);
+  }
   let moving = card ? [card] : [];
   if (!card) {
     const pool = state.zones[from].filter((c) => !action.except?.includes(c));
     const count = action.count === "all" ? pool.length : (action.count ?? 1);
+    if (action.count !== "all" && pool.length < count) {
+      throw new UnplayableError(`Cannot ${verb} ${count} from ${from}`);
+    }
     moving = pool.slice(pool.length - count);
   }
 
@@ -286,7 +303,7 @@ function perform(state: State, action: AnimationAction): string {
       const to = action.to ?? "battlefield";
       state.cards[card] = {
         name: action.name ?? original?.name ?? card,
-        type: original?.type ?? "Token",
+        type: action.type ?? original?.type ?? "Token",
         image: original?.image,
         isToken: !!original && to === "battlefield",
         under: action.under,
@@ -315,7 +332,7 @@ function perform(state: State, action: AnimationAction): string {
     }
     case "activate":
       payCosts(state, action);
-      if (action.tap) state.tapped.push(card);
+      if (action.tap) tapCard(state, card);
       stackAbility(state, action);
       return `Activate ${name}${costText(action)}`;
     case "trigger": {
@@ -325,7 +342,7 @@ function perform(state: State, action: AnimationAction): string {
       return `Storm: ${n} spell${n === 1 ? " was" : "s were"} cast before it, so it makes ${n} ${n === 1 ? "copy" : "copies"}`;
     }
     case "tap":
-      state.tapped.push(card);
+      tapCard(state, card);
       return `Tap ${name}`;
     case "untap":
       payCosts(state, action);
@@ -346,6 +363,7 @@ function perform(state: State, action: AnimationAction): string {
       const { kind = "", add = 1 } = action;
       const counters = (state.counters[card] ??= {});
       counters[kind] = (counters[kind] ?? 0) + +add;
+      if (!counters[kind]) delete counters[kind];
       return `Put ${+add === 1 ? "a" : add} ${kind} counter${+add === 1 ? "" : "s"} on ${name}`;
     }
     case "phase":
@@ -365,6 +383,15 @@ function perform(state: State, action: AnimationAction): string {
     default:
       return moveCards(state, action);
   }
+}
+
+/** Plays one action, and drops the counters of cards that left */
+export function play(state: State, action: AnimationAction): string {
+  const happened = perform(state, action);
+  for (const id of Object.keys(state.counters)) {
+    if (!state.zones.battlefield.includes(id)) delete state.counters[id];
+  }
+  return happened;
 }
 
 const LABELS: Partial<Record<AnimationVerb, string>> = {
@@ -404,7 +431,7 @@ function joinCaptions(captions: string[]) {
     .join("; ");
 }
 
-function startingState(
+export function startingState(
   combo: AlmostIncluded,
   animation: ComboAnimation,
   deckCards: DeckCard[],
@@ -434,7 +461,7 @@ function startingState(
       return {
         id,
         name: card.name,
-        type: deckCard?.type,
+        type: deckCard?.type || card.typeLine || undefined,
         image: deckCard?.image,
         oracleText: deckCard?.oracle_text,
         zone: SPELLBOOK_ZONES[zoneLocations[0]],
@@ -507,11 +534,8 @@ export function buildFrames(
 
       const before = frames[frames.length - 1];
       const caption = action.note && !action.storm ? action.note : "";
-      const happened = perform(state, action);
-      const { battlefield, library } = state.zones;
-      for (const id of Object.keys(state.counters)) {
-        if (!battlefield.includes(id)) delete state.counters[id];
-      }
+      const happened = play(state, action);
+      const { library } = state.zones;
       for (const id of Object.keys(state.known)) {
         if (!library.includes(id)) delete state.known[id];
       }

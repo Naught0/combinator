@@ -64,6 +64,8 @@ interface AnimationAction {
   who?: Player;
   by?: number;
   name?: string;
+  /** Type line of a new object */
+  type?: string;
   names?: string[];
   kind?: string;
   under?: string;

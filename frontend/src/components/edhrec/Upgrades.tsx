@@ -16,6 +16,7 @@ import { cardKey, scryfallImage } from "@/util/commander";
 import { Label } from "../ui/label";
 import { SegmentedControl } from "../ui/segmented-control";
 import { Switch } from "../ui/switch";
+import { ComboPreview } from "./ComboPreview";
 import { Panel } from "./Panel";
 import { SaltBadge } from "./SaltBadge";
 
@@ -34,9 +35,12 @@ interface Upgrade {
 
 function UpgradeTile({
   card,
+  cards,
   compared,
 }: {
   card: Upgrade;
+  /** The deck's cards */
+  cards: DeckCard[];
   /** We know what other decks with this commander play */
   compared: boolean;
 }) {
@@ -77,11 +81,13 @@ function UpgradeTile({
           </p>
         )}
         {(combos.length > 0 || salt != null) && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {combos.length > 0 && (
-              <span className="inline-flex items-center rounded-full bg-matisse-600 px-2 py-0.5 text-xs font-semibold text-zinc-50">
-                +{combos.length} {combos.length === 1 ? "combo" : "combos"}
-              </span>
+              <ComboPreview
+                cardName={card.name}
+                combos={combos}
+                cards={cards}
+              />
             )}
             {salt != null && <SaltBadge salt={salt} />}
           </div>
@@ -210,6 +216,7 @@ export function Upgrades({
             <UpgradeTile
               key={card.name}
               card={card}
+              cards={cards}
               compared={!!commanderUrl}
             />
           ))}

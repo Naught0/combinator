@@ -9,9 +9,9 @@ const MAX_SALT = 4;
 
 const verdict = (count: number) =>
   count === 0
-    ? "Sweet as pie"
+    ? "Sodium-free"
     : count < 4
-      ? "A light seasoning"
+      ? "Lightly seasoned"
       : count < 9
         ? "Properly salty"
         : "The Dead Sea";

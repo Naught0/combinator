@@ -181,7 +181,7 @@ export function Search() {
             <Suspense fallback={<Loading size="lg" />}>
               <TabContainer>
                 {deckData.meta && <DeckInfo meta={deckData.meta} />}
-                <ComboTabs deckData={deckData} />
+                <ComboTabs centered deckData={deckData} />
               </TabContainer>
             </Suspense>
           </div>

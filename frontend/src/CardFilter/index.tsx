@@ -5,6 +5,7 @@ import { SegmentedControl } from "../components/ui/segmented-control";
 import { useDebounce } from "use-debounce";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAlignLeft, faImage } from "@fortawesome/free-solid-svg-icons";
+import { cn } from "@/lib/utils";
 import { determineCardSuperType } from "@/util/mtg";
 import { GameChangerBadge } from "@/components/GameChangerBadge";
 import { Switch } from "@/components/ui/switch";
@@ -25,12 +26,14 @@ export const CardFilter = ({
   viewMode,
   setViewMode,
   searchInput,
+  centered = false,
 }: {
   filter: string;
   deckData: DeckData;
   viewMode: ViewMode;
   setViewMode: (viewMode: ViewMode) => void;
   searchInput: ReactNode;
+  centered?: boolean;
 }) => {
   const [debouncedFilter] = useDebounce(filter, 300);
   const [typeFilter, setTypeFilter] = useState("all");
@@ -88,7 +91,12 @@ export const CardFilter = ({
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end gap-4">
+        <div
+          className={cn(
+            "flex flex-wrap items-end gap-4",
+            centered && "justify-center",
+          )}
+        >
           <div className="flex flex-col gap-1">
             <p className="text-xs font-bold uppercase text-zinc-300">
               view cards as

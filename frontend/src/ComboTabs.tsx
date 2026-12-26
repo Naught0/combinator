@@ -28,8 +28,16 @@ import {
 } from "./components/ui/tooltip";
 import { useMemo, useState } from "react";
 import { hashList } from "./util/hash";
+import { cn } from "@/lib/utils";
 
-export function ComboTabs({ deckData }: { deckData: DeckData }) {
+export function ComboTabs({
+  deckData,
+  centered = false,
+}: {
+  deckData: DeckData;
+  /** Center the tabs and controls, for pages without a left-aligned deck header */
+  centered?: boolean;
+}) {
   const [searchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "combos";
 
@@ -131,7 +139,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   ];
 
   const searchInput = (
-    <div className="relative w-full max-w-md">
+    <div className={cn("relative w-full max-w-md", centered && "mx-auto")}>
       <FontAwesomeIcon
         icon={faMagnifyingGlass}
         className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
@@ -157,9 +165,19 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
   return (
     <DeckFormatContext.Provider value={format}>
       <div className="flex flex-col gap-3">
-        <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
+        <SegmentedControl
+          stackOnMobile
+          className={cn(centered && "mx-auto")}
+          items={tabs}
+          value={activeTab}
+        />
         {(activeTab === "combos" || activeTab === "add-1") && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-x-3 gap-y-2",
+              centered && "justify-center",
+            )}
+          >
             {activeTab === "add-1" && format && (
               <TooltipProvider>
                 <Tooltip>
@@ -219,6 +237,7 @@ export function ComboTabs({ deckData }: { deckData: DeckData }) {
               deckData={deckData}
               filter={filter}
               searchInput={searchInput}
+              centered={centered}
             />
           )}
         </div>

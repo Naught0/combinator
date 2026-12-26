@@ -21,7 +21,7 @@ const makeCombo = (
 ) =>
   ({
     id: "test",
-    uses: Object.entries(uses).map(([name, { type, zones = "B" }], i) => ({
+    uses: Object.entries(uses).map(([name, { zones = "B" }], i) => ({
       card: { id: i + 1, name },
       quantity: 1,
       zoneLocations: [...zones],

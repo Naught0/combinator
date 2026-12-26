@@ -1,6 +1,5 @@
 import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Button } from "./components/ui/button";
 
 export function Error({
   code = 404,

@@ -1,14 +1,10 @@
 import {
   faChevronRight,
-  faLink,
   faRotate,
-  faShare,
   faUpRightFromSquare,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Hyperlink } from "./Hyperlink";
-import { toast } from "sonner";
-import { Button } from "./components/ui/button";
 import { Badge } from "./components/ui/badge";
 import { formats } from "./util/moxfield";
 import { isCommanderFormat } from "./DeckFormat";
@@ -49,18 +45,9 @@ export const DeckInfo = ({
   const gameChangers = isCommanderFormat(meta.format)
     ? (cards ?? []).filter((c) => c.game_changer)
     : [];
-  const doShareUrl = () => {
-    navigator.clipboard.writeText(window.location.href);
-    toast.success("Copied link to clipboard", {
-      richColors: true,
-      dismissible: true,
-      closeButton: true,
-    });
-  };
-
   return (
     <div className="flex flex-col">
-      <div className="flex flex-grow flex-col gap-1 items-start">
+      <div className="flex flex-grow flex-col items-start gap-1">
         <div className="flex flex-wrap items-center gap-x-2">
           <h1 className="font-serif text-3xl font-black md:text-4xl">
             {meta.name}
@@ -75,7 +62,7 @@ export const DeckInfo = ({
                     aria-label="Refresh deck"
                     disabled={refreshing || refreshBlocked || updating}
                     onClick={onRefresh}
-                    className="inline-flex size-8 md:size-10 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent text-2xl"
+                    className="inline-flex size-8 items-center justify-center rounded-full text-2xl text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent md:size-10"
                   >
                     <FontAwesomeIcon
                       icon={faRotate}
@@ -176,7 +163,7 @@ export const DeckInfo = ({
                 {gameChangers.length}
               </span>
             </summary>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 pl-4 mt-1 ml-4 pr-3 border-l-2 border-l-zinc-500">
+            <div className="mb-2 ml-4 mt-1 flex flex-wrap gap-x-4 gap-y-1 border-l-2 border-l-zinc-500 pl-4 pr-3">
               {gameChangers.map((c) => (
                 <HoverableCard key={c.id} cardName={c.name} image={c.image} />
               ))}

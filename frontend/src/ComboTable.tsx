@@ -8,7 +8,7 @@ import { templateLabel } from "./templates";
 import { useShowListImages } from "./hooks/useListControls";
 import { ComboTitle } from "./Combo";
 import { useComboPieces } from "./hooks/useComboPieces";
-import { ComboDialog, ComboNavProvider, MaximizeIcon } from "./ComboDialog";
+import { ComboDialog, ComboNavProvider } from "./ComboDialog";
 import { useComboDialog } from "./hooks/useComboDialog";
 import { FindableCardName } from "./CardImage";
 import { PlayAnimationButton } from "./ComboAnimation";

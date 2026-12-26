@@ -104,7 +104,7 @@ interface ComboAnimation {
   /** Starting details of the combo's own cards */
   cards?: Record<
     string,
-    Pick<AnimationObject, "tapped" | "counters" | "under">
+    Partial<Pick<AnimationObject, "zone" | "tapped" | "counters" | "under">>
   >;
   /** Prerequisites too vague for a card, shown as labels */
   conditions?: { id: string; text: string }[];

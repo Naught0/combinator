@@ -46,6 +46,7 @@
     "start": "vite",
     "docker:start": "vite --host 0.0.0.0",
     "build": "NODE_ENV=production tsc && vite build",
+    "test": "vitest run",
     "fix": "npx prettier --write 'src/**/*.ts*'"
   },
   "eslintConfig": {
@@ -67,8 +68,9 @@
     "trailingComma": "all"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^5.14.1",
-    "@testing-library/react": "^12.0.0",
+    "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^13.2.1",
     "@types/eslint": "^8.56.1",
     "@types/jest": "^27.0.1",
@@ -86,9 +88,11 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-compiler": "19.0.0-beta-df7b47d-20241124",
     "globals": "^15.12.0",
+    "jsdom": "^31.3.0",
     "postcss": "^8.4.33",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
   }
 }

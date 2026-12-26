@@ -11,6 +11,7 @@ import { useComboPieces } from "./hooks/useComboPieces";
 import { ComboDialog, ComboNavProvider, MaximizeIcon } from "./ComboDialog";
 import { useComboDialog } from "./hooks/useComboDialog";
 import { FindableCardName } from "./CardImage";
+import { PlayAnimationButton } from "./ComboAnimation";
 
 export function ComboTable({
   combos,
@@ -185,6 +186,7 @@ export function ComboListItem({
         </ul>
       </td>
       <td className="px-2 py-3 align-top">
+        <PlayAnimationButton combo={combo} cards={cards} className="mb-2" />
         <details
           open={isOpen}
           onToggle={(e) => setIsOpen(e.currentTarget.open)}

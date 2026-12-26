@@ -96,13 +96,13 @@ class IncludedOrAlmostIncludedOrAlmostIncludedByAddingColor(BaseModel):
     manaNeeded: str | None
     variantCount: int | None
     manaValueNeeded: int | None
-    notablePrerequisites: str = Field(exclude=True)
-    easyPrerequisites: str = Field(exclude=True)
+    notablePrerequisites: str | None = Field(exclude=True)
+    easyPrerequisites: str | None = Field(exclude=True)
 
     @computed_field
     @property
     def otherPrerequisites(self) -> str:
-        return f"{self.notablePrerequisites}\n{self.easyPrerequisites}"
+        return f"{self.notablePrerequisites or ''}\n{self.easyPrerequisites or ''}"
 
 
 class Results(BaseModel):

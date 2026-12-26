@@ -14,6 +14,7 @@ import { filledTemplates, templateLabel } from "./templates";
 import { useComboPieces } from "./hooks/useComboPieces";
 import { ComboDialog, ComboSteps, OpenComboButton } from "./ComboDialog";
 import { useComboDialog } from "./hooks/useComboDialog";
+import { PlayAnimationButton } from "./ComboAnimation";
 
 interface props {
   combo: AlmostIncluded;
@@ -170,6 +171,7 @@ export const Combo = memo(function Combo({
           </div>
         </div>
 
+        <PlayAnimationButton combo={combo} cards={cards} />
         <button.Button
           className="inline-flex w-full items-center border border-zinc-500"
           aria-expanded={expanded}

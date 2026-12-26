@@ -1,0 +1,268 @@
+[
+  {
+    "id": "20129459-a386-41eb-899d-1aede3427300",
+    "name": "Aggravated Assault",
+    "image": "/cards/20129459-a386-41eb-899d-1aede3427300.webp",
+    "oracle_text": "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery.",
+    "type": "Enchantment"
+  },
+  {
+    "id": "6b8cf2a0-b045-4d91-9d91-c602d40c6237",
+    "name": "Basalt Monolith",
+    "image": "/cards/6b8cf2a0-b045-4d91-9d91-c602d40c6237.webp",
+    "oracle_text": "This artifact doesn't untap during your untap step.\n{T}: Add {C}{C}{C}.\n{3}: Untap this artifact.",
+    "type": "Artifact"
+  },
+  {
+    "id": "310f141c-7f37-4729-aed6-dd9c09db448d",
+    "name": "Blood Artist",
+    "image": "/cards/310f141c-7f37-4729-aed6-dd9c09db448d.webp",
+    "oracle_text": "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.",
+    "type": "Creature — Vampire"
+  },
+  {
+    "id": "d5ea905b-4bb6-48d0-9082-c472703db550",
+    "name": "Bloodchief Ascension",
+    "image": "/cards/d5ea905b-4bb6-48d0-9082-c472703db550.webp",
+    "oracle_text": "At the beginning of each end step, if an opponent lost 2 or more life this turn, you may put a quest counter on this enchantment. (Damage causes loss of life.)\nWhenever a card is put into an opponent's graveyard from anywhere, if this enchantment has three or more quest counters on it, you may have that player lose 2 life. If you do, you gain 2 life.",
+    "type": "Enchantment"
+  },
+  {
+    "id": "464c0150-3dbc-403b-9ada-fef25ab1f29d",
+    "name": "Brain Freeze",
+    "image": "/cards/464c0150-3dbc-403b-9ada-fef25ab1f29d.webp",
+    "oracle_text": "Target player mills three cards.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)",
+    "type": "Instant"
+  },
+  {
+    "id": "274b999f-f193-48fd-9a4a-0fdaf535e6c3",
+    "name": "Bruvac the Grandiloquent",
+    "image": "/cards/274b999f-f193-48fd-9a4a-0fdaf535e6c3.webp",
+    "oracle_text": "If an opponent would mill one or more cards, they mill twice that many cards instead. (To mill a card, a player puts the top card of their library into their graveyard.)",
+    "type": "Legendary Creature — Human Advisor"
+  },
+  {
+    "id": "c7c7bffa-442d-4ba5-b778-ad394c192f27",
+    "name": "Candelabra of Tawnos",
+    "image": "/cards/c7c7bffa-442d-4ba5-b778-ad394c192f27.webp",
+    "oracle_text": "{X}, {T}: Untap X target lands.",
+    "type": "Artifact"
+  },
+  {
+    "id": "f15b3b76-d38a-48db-bb44-3296183c8641",
+    "name": "Chatterfang, Squirrel General",
+    "image": "/cards/f15b3b76-d38a-48db-bb44-3296183c8641.webp",
+    "oracle_text": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)\nIf one or more tokens would be created under your control, those tokens plus that many 1/1 green Squirrel creature tokens are created instead.\n{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",
+    "type": "Legendary Creature — Squirrel Warrior"
+  },
+  {
+    "id": "cdc4048a-73ec-4ec1-a179-2b36c397bf1a",
+    "name": "Dakmor Salvage",
+    "image": "/cards/cdc4048a-73ec-4ec1-a179-2b36c397bf1a.webp",
+    "oracle_text": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.)",
+    "type": "Land"
+  },
+  {
+    "id": "9a1412db-45ad-46ea-8f12-a85d203113d8",
+    "name": "Demonic Consultation",
+    "image": "/cards/9a1412db-45ad-46ea-8f12-a85d203113d8.webp",
+    "oracle_text": "Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way.",
+    "type": "Instant"
+  },
+  {
+    "id": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+    "name": "Devoted Druid",
+    "image": "/cards/cb814e16-acf7-41d5-a357-1323dcc369f3.webp",
+    "oracle_text": "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature.",
+    "type": "Creature — Elf Druid"
+  },
+  {
+    "id": "da46904c-8fb8-44c2-b2ab-775a1cc12ec3",
+    "name": "Dramatic Reversal",
+    "image": "/cards/da46904c-8fb8-44c2-b2ab-775a1cc12ec3.webp",
+    "oracle_text": "Untap all nonland permanents you control.",
+    "type": "Instant"
+  },
+  {
+    "id": "8eb7c0a5-6190-40de-b473-2d1daa3bbe28",
+    "name": "Dualcaster Mage",
+    "image": "/cards/8eb7c0a5-6190-40de-b473-2d1daa3bbe28.webp",
+    "oracle_text": "Flash\nWhen this creature enters, copy target instant or sorcery spell. You may choose new targets for the copy.",
+    "type": "Creature — Human Wizard"
+  },
+  {
+    "id": "8f933fae-6c0c-42d7-a817-14760d8285cd",
+    "name": "Exquisite Blood",
+    "image": "/cards/8f933fae-6c0c-42d7-a817-14760d8285cd.webp",
+    "oracle_text": "Whenever an opponent loses life, you gain that much life.",
+    "type": "Enchantment"
+  },
+  {
+    "id": "18f22960-87ec-43cd-82ea-ec5cabf49ad3",
+    "name": "Foundry Inspector",
+    "image": "/cards/18f22960-87ec-43cd-82ea-ec5cabf49ad3.webp",
+    "oracle_text": "Artifact spells you cast cost {1} less to cast.",
+    "type": "Artifact Creature — Construct"
+  },
+  {
+    "id": "7c427c3d-ecd8-45ef-bebd-8f10f4a311db",
+    "name": "Gaea's Cradle",
+    "image": "/cards/7c427c3d-ecd8-45ef-bebd-8f10f4a311db.webp",
+    "oracle_text": "{T}: Add {G} for each creature you control.",
+    "type": "Legendary Land"
+  },
+  {
+    "id": "09ff28b1-b6c9-48e6-b12e-2f0e644f709f",
+    "name": "Gravecrawler",
+    "image": "/cards/09ff28b1-b6c9-48e6-b12e-2f0e644f709f.webp",
+    "oracle_text": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie.",
+    "type": "Creature — Zombie"
+  },
+  {
+    "id": "e8180024-1979-4677-9a0d-e08d4b7c825a",
+    "name": "Hazel's Brewmaster",
+    "image": "/cards/e8180024-1979-4677-9a0d-e08d4b7c825a.webp",
+    "oracle_text": "Menace\nWhenever this creature enters or attacks, exile up to one target card from a graveyard and create a Food token.\nFoods you control have all activated abilities of all creature cards exiled with this creature.",
+    "type": "Creature — Squirrel Warlock"
+  },
+  {
+    "id": "ddd649f4-dbaf-48ec-8ff7-95581257772d",
+    "name": "Isochron Scepter",
+    "image": "/cards/ddd649f4-dbaf-48ec-8ff7-95581257772d.webp",
+    "oracle_text": "Imprint — When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+    "type": "Artifact"
+  },
+  {
+    "id": "8d11aa49-d4cd-48b1-aa0f-8548fa733416",
+    "name": "Kinnan, Bonder Prodigy",
+    "image": "/cards/8d11aa49-d4cd-48b1-aa0f-8548fa733416.webp",
+    "oracle_text": "Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.\n{5}{G}{U}: Look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+    "type": "Legendary Creature — Human Druid"
+  },
+  {
+    "id": "ee6099b0-fb1f-42f1-b862-7708c6e36d05",
+    "name": "Lion's Eye Diamond",
+    "image": "/cards/ee6099b0-fb1f-42f1-b862-7708c6e36d05.webp",
+    "oracle_text": "Discard your hand, Sacrifice this artifact: Add three mana of any one color. Activate only as an instant.",
+    "type": "Artifact"
+  },
+  {
+    "id": "e0f0f290-c83f-4d97-9f5d-786c7136b0d1",
+    "name": "Maddening Cacophony",
+    "image": "/cards/e0f0f290-c83f-4d97-9f5d-786c7136b0d1.webp",
+    "oracle_text": "Kicker {3}{U}\nEach opponent mills eight cards. If this spell was kicked, instead each opponent mills half their library, rounded up.",
+    "type": "Sorcery"
+  },
+  {
+    "id": "c73c1d91-0163-49c6-832a-b9327e7a2c9b",
+    "name": "Mindcrank",
+    "image": "/cards/c73c1d91-0163-49c6-832a-b9327e7a2c9b.webp",
+    "oracle_text": "Whenever an opponent loses life, that player mills that many cards. (Damage causes loss of life.)",
+    "type": "Artifact"
+  },
+  {
+    "id": "994bc16d-fdc6-475c-96df-beeb4d5aa03e",
+    "name": "Mystic Forge",
+    "image": "/cards/994bc16d-fdc6-475c-96df-beeb4d5aa03e.webp",
+    "oracle_text": "You may look at the top card of your library any time.\nYou may cast artifact spells and colorless spells from the top of your library.\n{T}, Pay 1 life: Exile the top card of your library.",
+    "type": "Artifact"
+  },
+  {
+    "id": "b0d3fd57-1420-4dd1-8410-9d659655287f",
+    "name": "Neheb, the Eternal",
+    "image": "/cards/b0d3fd57-1420-4dd1-8410-9d659655287f.webp",
+    "oracle_text": "Afflict 3 (Whenever this creature becomes blocked, defending player loses 3 life.)\nAt the beginning of each of your postcombat main phases, add {R} for each 1 life your opponents have lost this turn.",
+    "type": "Legendary Creature — Zombie Minotaur Warrior"
+  },
+  {
+    "id": "6cfb03e5-aca6-4fe2-a3f1-93e1f0cbf9e1",
+    "name": "Nuka-Cola Vending Machine",
+    "image": "/cards/6cfb03e5-aca6-4fe2-a3f1-93e1f0cbf9e1.webp",
+    "oracle_text": "{1}, {T}: Create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nWhenever you sacrifice a Food, create a tapped Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "type": "Artifact"
+  },
+  {
+    "id": "188da0ad-8524-4fb2-915e-1876dc9df89f",
+    "name": "Peregrin Took",
+    "image": "/cards/188da0ad-8524-4fb2-915e-1876dc9df89f.webp",
+    "oracle_text": "If one or more tokens would be created under your control, those tokens plus an additional Food token are created instead. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\nSacrifice three Foods: Draw a card.",
+    "type": "Legendary Creature — Halfling Citizen"
+  },
+  {
+    "id": "8d02b297-97c4-4379-9862-0a462400f66f",
+    "name": "Phyrexian Altar",
+    "image": "/cards/8d02b297-97c4-4379-9862-0a462400f66f.webp",
+    "oracle_text": "Sacrifice a creature: Add one mana of any color.",
+    "type": "Artifact"
+  },
+  {
+    "id": "a784481f-eccb-4112-bb38-04a659319660",
+    "name": "Pitiless Plunderer",
+    "image": "/cards/a784481f-eccb-4112-bb38-04a659319660.webp",
+    "oracle_text": "Whenever another creature you control dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "type": "Creature — Human Pirate"
+  },
+  {
+    "id": "9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5",
+    "name": "Reassembling Skeleton",
+    "image": "/cards/9dbc3530-b278-4c8d-b2cc-a09dfac9d5e5.webp",
+    "oracle_text": "{1}{B}: Return this card from your graveyard to the battlefield tapped.",
+    "type": "Creature — Skeleton Warrior"
+  },
+  {
+    "id": "73089a39-a2f6-4aa2-a058-e6551475153d",
+    "name": "Sanguine Bond",
+    "image": "/cards/73089a39-a2f6-4aa2-a058-e6551475153d.webp",
+    "oracle_text": "Whenever you gain life, target opponent loses that much life.",
+    "type": "Enchantment"
+  },
+  {
+    "id": "13575cf9-65c1-4861-b21e-eb2155e07766",
+    "name": "Sensei's Divining Top",
+    "image": "/cards/13575cf9-65c1-4861-b21e-eb2155e07766.webp",
+    "oracle_text": "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library.",
+    "type": "Artifact"
+  },
+  {
+    "id": "1de1b591-a73f-4974-b507-8c63e07a0868",
+    "name": "Thassa's Oracle",
+    "image": "/cards/1de1b591-a73f-4974-b507-8c63e07a0868.webp",
+    "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)",
+    "type": "Creature — Merfolk Wizard"
+  },
+  {
+    "id": "a5e54d2b-aad8-4ddd-af4b-13668913762b",
+    "name": "The Gitrog Monster",
+    "image": "/cards/a5e54d2b-aad8-4ddd-af4b-13668913762b.webp",
+    "oracle_text": "Deathtouch\nAt the beginning of your upkeep, sacrifice The Gitrog Monster unless you sacrifice a land.\nYou may play an additional land on each of your turns.\nWhenever one or more land cards are put into your graveyard from anywhere, draw a card.",
+    "type": "Legendary Creature — Frog Horror"
+  },
+  {
+    "id": "fbfef028-b10c-4ade-9503-d9af5b0c211b",
+    "name": "Toph, the First Metalbender",
+    "image": "/cards/fbfef028-b10c-4ade-9503-d9af5b0c211b.webp",
+    "oracle_text": "Nontoken artifacts you control are lands in addition to their other types. (They don't gain the ability to {T} for mana.)\nAt the beginning of your end step, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
+    "type": "Legendary Creature — Human Warrior Ally"
+  },
+  {
+    "id": "83cf1169-5853-4332-b897-7b17d72d76ab",
+    "name": "Twinflame",
+    "image": "/cards/83cf1169-5853-4332-b897-7b17d72d76ab.webp",
+    "oracle_text": "Strive — This spell costs {2}{R} more to cast for each target beyond the first.\nChoose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step.",
+    "type": "Sorcery"
+  },
+  {
+    "id": "27e0948b-9916-473b-8d8c-a51bdfbc7457",
+    "name": "Underworld Breach",
+    "image": "/cards/27e0948b-9916-473b-8d8c-a51bdfbc7457.webp",
+    "oracle_text": "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard. (You may cast cards from your graveyard for their escape cost.)\nAt the beginning of the end step, sacrifice this enchantment.",
+    "type": "Enchantment"
+  },
+  {
+    "id": "ace86e56-efde-4eb7-8815-71456a4c3abe",
+    "name": "Warren Soultrader",
+    "image": "/cards/ace86e56-efde-4eb7-8815-71456a4c3abe.webp",
+    "oracle_text": "Pay 1 life, Sacrifice another creature: Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+    "type": "Creature — Zombie Goblin Wizard"
+  }
+]

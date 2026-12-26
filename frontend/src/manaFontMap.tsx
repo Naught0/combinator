@@ -28,10 +28,16 @@ const COLOR_NAMES: Record<string, string> = {
   b: "black",
   r: "red",
   g: "green",
+  p: "Phyrexian",
+};
+const OTHER_NAMES: Record<string, string> = {
+  "{t}": "tap",
+  "{q}": "untap",
 };
 /** Spoken form of a mana symbol: "{C}" → "colorless mana",
  * "{2/W}" → "2 or white mana" */
 const manaSymbolText = (symbol: string) =>
+  OTHER_NAMES[symbol.toLowerCase()] ??
   symbol
     .replace(/[{}]/g, "")
     .toLowerCase()
@@ -68,23 +74,28 @@ export const manaFontMap = getPairs(symbols)
     {},
   );
 
-for (const s of symbols) {
+const phyrexian = ["w", "u", "b", "r", "g"].map((c) => [`${c}/p`, `${c}p`]);
+for (const [s, icon] of [
+  ...symbols.map((s) => [s, s]),
+  ...phyrexian,
+  ["x", "x"],
+  ["t", "tap"],
+  ["q", "untap"],
+]) {
   manaFontMap[`{${s}}`] = (key: string) => (
-    <ManaIcon className={`${iconClassName}${s}`} symbol={`{${s}}`} key={key} />
+    <ManaIcon
+      className={`${iconClassName}${icon}`}
+      symbol={`{${s}}`}
+      key={key}
+    />
   );
 }
 
 export const replaceManaSymbols = (s: string) => {
-  return s
-    .replaceAll("}{", "} {")
-    .split(" ")
-    .map((word, idx) => {
-      const toCompare = word.toLowerCase().replaceAll(/[.,:]/g, "");
-      if (word && Object.hasOwn(manaFontMap, toCompare)) {
-        return manaFontMap[toCompare](`${toCompare}-${idx}`);
-      }
-      return ` ${word} `;
-    });
+  return s.split(/(\{[^{}]+\})/).map((part, idx) => {
+    const symbol = part.toLowerCase();
+    return manaFontMap[symbol]?.(`${symbol}-${idx}`) ?? part;
+  });
 };
 
 /** Plain-text form for labels, where icons can't go: mana symbols spelled out */

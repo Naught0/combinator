@@ -27,6 +27,7 @@ import {
   createOpenComboStore,
   type ComboNav,
 } from "./hooks/useComboDialog";
+import { PlayAnimationButton } from "./ComboAnimation";
 
 // Split on sentence boundaries only, so "1.5" or "St. Elmo" stay intact
 const splitSentences = (text?: string | null) =>
@@ -527,6 +528,7 @@ export function ComboDialog({
               <CardFan cards={cards} templates={templates} />
             </div>
             <div className="flex flex-col gap-6 text-[13px] leading-relaxed sm:text-sm lg:text-[15px]">
+              <PlayAnimationButton combo={combo} cards={cards} />
               <ComboSteps combo={combo} />
             </div>
           </div>

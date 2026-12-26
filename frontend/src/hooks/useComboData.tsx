@@ -163,7 +163,7 @@ export const useFilteredCombos = ({
     if (!f) return legalCombos;
     return legalCombos.filter((c) => {
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
-        s.toLowerCase().includes(f),
+        s?.toLowerCase().includes(f),
       );
       const inCards = c.uses.some((u) =>
         u.card?.name.toLowerCase().includes(f),

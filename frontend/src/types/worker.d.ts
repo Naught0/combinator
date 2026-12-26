@@ -22,7 +22,7 @@ interface AlmostIncluded {
   requires: Require[];
   legalities: { [key: string]: boolean };
   popularity: number | null;
-  description: string;
+  description: string | null;
   manaNeeded: string;
   manaValueNeeded: number;
   otherPrerequisites: string;

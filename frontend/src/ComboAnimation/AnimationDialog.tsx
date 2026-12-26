@@ -14,6 +14,7 @@ import { Loading } from "@/Loading";
 import { cn } from "@/lib/utils";
 import { getCardData } from "@/services";
 import { cardNameToImageSrc } from "@/services/scryfall";
+import { loadAnimation } from "./animations";
 import { Board } from "./Board";
 import { buildFrames, type Zone } from "./frames";
 import { Modal } from "./Modal";
@@ -191,12 +192,10 @@ function Player({
 export default function AnimationDialog({
   combo,
   cards,
-  load,
   onClose,
 }: {
   combo: AlmostIncluded;
   cards: DeckCard[];
-  load: () => Promise<ComboAnimation>;
   onClose: () => void;
 }) {
   const names = combo.uses.flatMap((u) => u.card?.name ?? []);
@@ -205,10 +204,6 @@ export default function AnimationDialog({
     (name) => !cards.some((c) => c.name === name && c.type),
   );
 
-  const { data: animation, isError } = useQuery({
-    queryKey: ["combo-animation", combo.id],
-    queryFn: load,
-  });
   // Cards the deck lacks, on the Add 1 tab
   const { data: missingCards, isLoading } = useQuery({
     queryKey: ["animation-cards", missing],
@@ -231,6 +226,11 @@ export default function AnimationDialog({
     ],
     [cards, missingCards, combo.id],
   );
+  const { data: animation, isError } = useQuery({
+    queryKey: ["combo-animation", combo.id, missing],
+    queryFn: () => loadAnimation(combo, allCards),
+    enabled: !isLoading,
+  });
 
   return (
     <Modal
@@ -240,7 +240,7 @@ export default function AnimationDialog({
     >
       {isError ? (
         <p>The animation could not be loaded.</p>
-      ) : !animation || isLoading ? (
+      ) : !animation ? (
         <Loading size="lg" message="Loading animation" />
       ) : (
         <Player combo={combo} animation={animation} cards={allCards} />

@@ -3,11 +3,11 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { findAnimation } from "./animations";
+import { canAnimate } from "./startZones";
 
 const AnimationDialog = lazy(() => import("./AnimationDialog"));
 
-/** Opens the combo's animation. Renders nothing for combos without one. */
+/** Opens the combo's animation. Renders nothing if the board can't show it. */
 export function PlayAnimationButton({
   combo,
   cards,
@@ -18,8 +18,7 @@ export function PlayAnimationButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const load = findAnimation(combo);
-  if (!load) return null;
+  if (!canAnimate(combo)) return null;
 
   return (
     <>
@@ -37,7 +36,6 @@ export function PlayAnimationButton({
           <AnimationDialog
             combo={combo}
             cards={cards}
-            load={load}
             onClose={() => setOpen(false)}
           />
         </Suspense>

@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import eslint from "vite-plugin-eslint";
-import { env } from "process";
 
 export default defineConfig({
   base: "/",
@@ -10,9 +9,11 @@ export default defineConfig({
     open: false,
     port: 3000,
     allowedHosts: [
-      "stage.mtgcombinator.com",
       "localhost",
-      ...(env.ALLOWED_HOSTS?.split(",") ?? []),
+      ...(process.env.ALLOWED_HOSTS?.split(",") ?? [
+        "dev.mtgcombinator.com",
+        "stage.mtgcombinator.com",
+      ]),
     ],
   },
   resolve: {

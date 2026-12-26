@@ -19,7 +19,8 @@ combo and its cards, as it does for the rest of the site.
    moves that aren't possible, such as casting a card from the wrong zone.
 3. `layout.ts` works out where each card goes for a snapshot. It is arithmetic
    only, so nothing on the page has to be measured while a combo plays.
-4. `Board.tsx` and `Card.tsx` draw the snapshot. Cards move with CSS transitions.
+4. `Board.tsx` and `Card.tsx` draw the snapshot on one playmat. Cards move with
+   CSS transitions, and a dashed outline marks where each one came from.
 5. `usePlayback.ts` holds the current snapshot, the speed and what each button does.
 
 The button is part of the page. Everything else is loaded when someone first
@@ -31,8 +32,11 @@ A combo plays in full if every word of its steps is understood and every move
 works on the board. Its loop is played twice, and has to end up where it began.
 
 Otherwise it goes through the steps once. Steps that can be read still tap,
-move and create cards. The others are shown as text, with the cards they name
-marked. If a later step says a card is somewhere else by then, it moves there.
+move and create cards. In the others, keywords such as "sacrificing", "exiling"
+and "returning" still move the cards they name, unless the sentence says it might
+not happen ("if", "instead"). The other cards they name are marked. If a later
+step says a card is somewhere else by then, it moves there. If a step sacrifices
+"a creature" and there is none, the combo starts with one.
 
 To teach it a new wording, add a rule to `generate.ts` and a case to
 `tests/generate.test.ts`. `writeAnimation` throws an error with the words that

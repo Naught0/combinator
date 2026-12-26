@@ -120,6 +120,13 @@ const simplify = (sentence: string) =>
       "When $1, $2 triggers",
     );
 
+/** Words that say outright what happens to a card */
+const KEYWORDS = new RegExp(
+  `(?<subject>#[\\w-]+#) (?<happens>dies?|enters?|triggers?)\\b|` +
+    `\\b(?<verb>sacrific(?:e|ing)|discard(?:ing)?|exil(?:e|ing)|blink(?:ing)?|untap(?:ping)?|tap(?:ping)?|return(?:ing)?|put(?:ting)?|cast(?:ing)?|play|activate|resolve(?: the| an?| each| all| both)?) (?<object>${ITEMS}|your hand|${THING})(?=(?<rest>[^,]*))`,
+  "gi",
+);
+
 const isMana = (text: string) =>
   new RegExp(
     `^adding (?:(?:at least )?${MANA}|${NUMBER} mana of any (?:one )?color)$`,
@@ -361,7 +368,9 @@ class Writer {
       } catch (error) {
         if (!isExpected(error)) throw error;
         Object.assign(this, before);
-        this.animation.steps.push(this.pointOut(text));
+        // Reading can put back an earlier animation, so it comes before the push
+        const actions = this.readKeywords(text);
+        this.animation.steps.push(actions);
       }
     }
     return this.animation;
@@ -371,26 +380,179 @@ class Writer {
   private save() {
     const { state, pending, entered, died, exiledAfter, boughtBack } = this;
     const { tokens, tokenOf, gone, mentioned, hasMadeMana, copies } = this;
+    const { animation } = this;
     return structuredClone({
       ...{ state, pending, entered, died, exiledAfter, boughtBack },
       ...{ tokens, tokenOf, gone, mentioned, hasMadeMana, copies },
+      animation,
       leaving: [],
     });
   }
 
-  private pointOut(text: string): AnimationAction[] {
-    const ids = [
-      ...new Set([...text.matchAll(/#([\w-]+)#/g)].map((m) => m[1])),
-    ];
-    const note = "This step is only shown as text";
-    const named = ids.filter((id) => this.zoneOf(id));
-    if (!named.length) return [{ do: "note", note }];
-    return named.map((card, i) => ({
-      do: "note",
-      card,
-      ...(i ? { with: true } : { note }),
-    }));
+  /**
+   * Plays the moves a step names outright, such as "sacrificing Gravecrawler",
+   * when the sentence around them can't be read. The other cards it names are
+   * marked.
+   */
+  private readKeywords(text: string): AnimationAction[] {
+    this.actions = [];
+    for (const sentence of splitSentences(text)) {
+      // What might not happen, or happens in place of something else
+      if (/\b(?:if|unless|instead|cannot|can't|not|would)\b/i.test(sentence)) {
+        continue;
+      }
+      let last = "";
+      for (const match of sentence.matchAll(KEYWORDS)) {
+        const before = this.save();
+        const count = this.actions.length;
+        const named = sentence.slice(0, match.index).match(/#[\w-]+#/g);
+        last = named?.at(-1) ?? last;
+        try {
+          this.keyword(match.groups ?? {}, last, sentence);
+          this.clearTokens();
+        } catch (error) {
+          if (!isExpected(error)) throw error;
+          Object.assign(this, before);
+          this.actions.length = count;
+        }
+      }
+    }
+    const acting = new Set(this.actions.map((a) => a.card));
+    const ids = new Set([...text.matchAll(/#([\w-]+)#/g)].map((m) => m[1]));
+    for (const card of ids) {
+      if (acting.has(card) || !this.zoneOf(card)) continue;
+      this.actions.push({
+        do: "note",
+        card,
+        ...(this.actions.length && { with: true }),
+      });
+    }
+    return this.actions.length ? this.actions : [{ do: "note" }];
   }
+
+  private keyword(
+    {
+      subject,
+      happens,
+      verb = "",
+      object = "",
+      rest = "",
+    }: Partial<Record<string, string>>,
+    last: string,
+    sentence: string,
+  ) {
+    const context: Context = {
+      it: last ? [last.slice(1, -1)] : [],
+      who: "you",
+    };
+    if (subject && happens) {
+      const [id] = this.namedIn(subject);
+      if (/^dies?$/.test(happens)) {
+        if (this.isOn(id, "battlefield")) this.move([id], { do: "dies" });
+        else this.emit({ do: "dies", card: id });
+      } else if (/^enters?$/.test(happens)) {
+        if (this.state.zones.stack.at(-1) === id) this.resolveSpell(id);
+        else this.catchUp(id, "battlefield");
+      } else this.emit({ do: "trigger", card: id, auto: true });
+      return;
+    }
+
+    const names = /^(?:it|itself)$/.test(object) ? last : object;
+    const ids = this.namedIn(names);
+    const word = verb.toLowerCase();
+    const from =
+      /^ from (?:your |the )?(?:top of your )?(hand|graveyard|exile|library|battlefield)/.exec(
+        rest,
+      )?.[1] as AnimationZone | undefined;
+    if (/^sacrific/.test(word)) {
+      const found = ids.length
+        ? names.replace(/ (?:and|or) (?!#).*/, "")
+        : object;
+      const cards = this.find(found, "battlefield", context);
+      return this.move(cards, { do: "sacrifice" });
+    }
+    if (/^discard/.test(word)) {
+      if (/^your hand$/.test(object)) {
+        if (!this.state.zones.hand.length) return;
+        return this.emit({ do: "discard", count: "all", auto: true });
+      }
+      return this.move(
+        this.find(ids.length ? names : object, "hand", context),
+        { do: "discard" },
+      );
+    }
+    if (!ids.length) return;
+    if (/^exil/.test(word)) {
+      const there = ids.filter((id) => !this.isOn(id, "exile"));
+      return this.move(there, { do: "exile" });
+    }
+    if (/^blink/.test(word)) {
+      const cards = this.find(names, "battlefield", context);
+      this.move(cards, { do: "exile" });
+      return this.move(cards, {
+        do: "return",
+        from: "exile",
+        to: "battlefield",
+      });
+    }
+    if (/^untap/.test(word)) {
+      for (const card of ids.filter((id) => this.state.tapped.includes(id))) {
+        this.emit({ do: "untap", card, auto: true });
+      }
+      return;
+    }
+    if (/^tap/.test(word)) {
+      for (const card of ids) this.emit({ do: "tap", card, auto: true });
+      return;
+    }
+    if (/^(?:return|put)/.test(word)) {
+      const to =
+        /(?:^| )(?:to|onto|on|into) (?:the |your |its owner's |their owner's )?(?:(?:top|bottom) of (?:your |its owner's )?)?(battlefield|hand|library|graveyard)\b/.exec(
+          rest,
+        )?.[1];
+      if (!to) return;
+      if (from)
+        for (const id of ids) if (!this.isOn(id, from)) this.catchUp(id, from);
+      const moving = ids.filter((id) => !this.isOn(id, to as Zones));
+      const action = to === "library" ? "move" : "return";
+      return this.move(moving, {
+        do: action,
+        ...(moving[0] && { from: this.boardZone(moving[0]) }),
+        to: to as AnimationZone,
+        ...(/bottom of/.test(rest) && { position: "bottom" as const }),
+      });
+    }
+    if (/^cast|^play/.test(word)) {
+      const [card] = ids;
+      const start = from ?? "hand";
+      if (!this.isOn(card, start)) this.catchUp(card, start);
+      if (/^play/.test(word)) {
+        const note = `Play ${this.state.cards[card].name}`;
+        return this.move([card], { do: "move", to: "battlefield", note });
+      }
+      this.emit({ do: "cast", card, from: start, auto: true });
+      if (/buyback/.test(sentence)) this.boughtBack.add(card);
+      return this.resolveSpell(card);
+    }
+    if (/^activate/.test(word)) {
+      this.emit({ do: "activate", card: ids[0], auto: true });
+      return;
+    }
+    // Resolve
+    const top = this.state.zones.stack.findLast(
+      (id) => this.pending.get(id)?.source === ids[0],
+    );
+    if (top) {
+      this.pending.delete(top);
+      this.emit({ do: "resolve", card: top, auto: true });
+    } else if (this.isOn(ids[0], "stack")) this.resolveSpell(ids[0]);
+  }
+
+  private namedIn = (text: string) =>
+    [...text.matchAll(/#([\w-]+)#/g)].map((m) => m[1]);
+
+  /** The zone a card of yours is in, the way actions name it */
+  private boardZone = (id: string) => this.zoneOf(id) as AnimationZone;
 
   write(): ComboAnimation {
     if (!this.steps.length) unclear("no steps");
@@ -604,6 +766,42 @@ class Writer {
 
   // Finding cards
 
+  /**
+   * Cards a partial animation turns out to need, such as "a creature" to
+   * sacrifice. They are added to what the combo starts with.
+   */
+  private standIns(noun: string, count: number, zone: Zones) {
+    const type = typeFor(noun);
+    const isKnown =
+      zone === "hand" ? !noun || type : zone === "battlefield" && type;
+    if (!this.isPartial || !isKnown || count > MOST_OBJECTS) return;
+    if (/token/.test(noun) || type?.startsWith("Artifact —")) return;
+    // Not "permanent cast in step 2", which is a card the text spoke of before
+    if (
+      noun &&
+      !/(?:creature|artifact|enchantment|land|permanent|planeswalker|instant|sorcery|spell|card)s?$/i.test(
+        noun,
+      )
+    )
+      return;
+    // It would have been in the hand when that was discarded
+    const played = [...this.animation.steps.flat(), ...this.actions];
+    if (
+      zone === "hand" &&
+      played.some((a) => "do" in a && a.do === "discard" && !a.card)
+    )
+      return;
+    const objects = (this.animation.objects ??= []);
+    return Array.from({ length: count }, () => {
+      const id = `other-${objects.length + 1}`;
+      const name = `Any ${noun ? singular(noun) : "card"}`;
+      objects.push({ id, name, type, zone: zone as AnimationZone });
+      this.state.cards[id] = { name, type };
+      this.state.zones[zone].push(id);
+      return id;
+    });
+  }
+
   private fits = (phrase: string, id: string) =>
     fits(phrase, {
       ...this.state.cards[id],
@@ -615,10 +813,11 @@ class Writer {
     phrase: string,
     zone: Zones,
     context: Context,
-    canUse: (id: string) => boolean = () => true,
+    canUse?: (id: string) => boolean,
     plural?: number,
   ): string[] {
-    const usable = (id: string) => this.isOn(id, zone) && canUse(id);
+    const canBe = canUse ?? (() => true);
+    const usable = (id: string) => this.isOn(id, zone) && canBe(id);
     if (/^(them|themselves)$/.test(phrase)) {
       const ids = context.it.filter((id) => id !== context.source);
       const all = ids.length > 1 ? ids : context.it;
@@ -654,7 +853,7 @@ class Writer {
       return unclear(`"${phrase}"`);
     }
     const inZone = this.state.zones[zone].filter(
-      (id) => canUse(id) && (!noun || this.fits(noun, id)),
+      (id) => canBe(id) && (!noun || this.fits(noun, id)),
     );
     if (/^(all|each|up to)$/.test(definite)) {
       const ids =
@@ -679,7 +878,12 @@ class Writer {
       ...pool,
     ];
     const ids = [...new Set(ordered)].slice(0, count);
-    if (ids.length < count) return unclear(`no "${phrase}" in ${zone}`);
+    const lacking = count - ids.length;
+    if (lacking > 0) {
+      const extra = canUse ? undefined : this.standIns(noun, lacking, zone);
+      if (!extra) return unclear(`no "${phrase}" in ${zone}`);
+      ids.push(...extra);
+    }
     this.mention(ids);
     return ids;
   }

@@ -229,7 +229,6 @@ describe("a combo that can't be played in full", () => {
     expect(rest).toEqual([]);
     expect(shown.acting).toEqual([{ card: "1", verb: "note" }]);
     expect(shown.zones).toEqual(frames[1].zones);
-    expect(shown.caption).toBe("This step is only shown as text");
   });
 
   test("plays the steps it can", () => {
@@ -245,9 +244,49 @@ describe("a combo that can't be played in full", () => {
     expect(zoneOf(last(cast), "1")).toBe("battlefield");
   });
 
+  test("moves the cards that keywords in an unread step name", () => {
+    const board = partial({ ...ALTAR, ...BEAR }, [
+      "Activate Altar by sacrificing Bear, doing something clever.",
+      "Do something clever, returning Bear from your graveyard to your hand.",
+      "Cleverly, exiling Bear.",
+    ]);
+    const zones = [0, 1, 2].map((step) =>
+      zoneOf(last(board.filter((f) => f.step === step)), "2"),
+    );
+    expect(zones).toEqual(["graveyard", "hand", "exile"]);
+    expect(captions(board)).toContain("Return Bear to hand");
+  });
+
+  test("doesn't play what a step says might not happen", () => {
+    const board = partial({ ...ALTAR, ...BEAR }, [
+      "If you want something clever, activate Altar by sacrificing Bear.",
+    ]);
+    expect(zoneOf(last(board), "2")).toBe("battlefield");
+  });
+
+  test("keeps every step when a keyword in one can't be played", () => {
+    const board = partial({ ...ALTAR, ...BEAR }, [
+      "Do something clever, sacrificing a Goblin token, exiling Bear.",
+      "Cleverly, returning Bear from exile to your hand.",
+    ]);
+    const zones = [0, 1].map((step) =>
+      zoneOf(last(board.filter((f) => f.step === step)), "2"),
+    );
+    expect(zones).toEqual(["exile", "hand"]);
+  });
+
+  test("starts with the creature a step sacrifices", () => {
+    const board = partial(ALTAR, [
+      "Activate Altar by sacrificing a creature, doing something clever.",
+    ]);
+    const [id] = board[0].zones.battlefield.filter((c) => c !== "1");
+    expect(board[0].cards[id].name).toBe("Any creature");
+    expect(zoneOf(last(board), id)).toBe("graveyard");
+  });
+
   test("catches up with where the text says a card is", () => {
     const board = partial({ ...ALTAR, Bear: { ...BEAR.Bear, zones: "H" } }, [
-      "Put Bear onto the battlefield somehow.",
+      "Get Bear into play somehow.",
       "Activate Altar by sacrificing Bear.",
     ]);
     expect(captions(board).join()).toContain(
@@ -258,8 +297,8 @@ describe("a combo that can't be played in full", () => {
 
   test("leaves the board alone if a step fails halfway", () => {
     const board = partial({ ...ALTAR, ...BEAR }, [
-      "Activate Altar by sacrificing Bear, doing something clever.",
+      "Altar triggers, creating a Treasure token, doing something clever.",
     ]);
-    expect(zoneOf(last(board), "2")).toBe("battlefield");
+    expect(last(board).zones.battlefield).toEqual(["1", "2"]);
   });
 });

@@ -18,6 +18,7 @@ import { Combos } from "./Combos";
 import { GroupedCombos } from "./GroupedCombos";
 import { ListControls } from "./ListControls";
 import { showIllegalAtom } from "./hooks/useListControls";
+import { useRevealOnTabChange } from "./hooks/useRevealOnTabChange";
 import { useAtom } from "jotai";
 import {
   DeckFormatContext,
@@ -60,6 +61,7 @@ export function ComboTabs({
     requestedTab === "edhrec" && !showEdhrec && !checkingEdhrec
       ? "combos"
       : requestedTab;
+  const tabBarRef = useRevealOnTabChange(activeTab);
 
   const getTabLink = (tab: string) => {
     const params = new URLSearchParams(searchParams);
@@ -203,7 +205,10 @@ export function ComboTabs({
   return (
     <DeckFormatContext.Provider value={format}>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div
+          ref={tabBarRef}
+          className="flex scroll-mt-4 flex-wrap items-center gap-3"
+        >
           <SegmentedControl stackOnMobile items={tabs} value={activeTab} />
           {recounting && (
             <span role="status" className="text-sm text-zinc-400">

@@ -1,0 +1,187 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { getCardData } from "@/services";
+import { PlayAnimationButton } from "..";
+import { cards, getCombo } from "./combos";
+
+vi.mock("@/services", () => ({ getCardData: vi.fn() }));
+
+const BLOOD_BOND = "690-3966";
+const TITLE = "Exquisite Blood + Sanguine Bond";
+const popUp = () => screen.queryByRole("dialog", { name: TITLE });
+const onOuterClose = vi.fn();
+const onOuterKeyDown = vi.fn();
+
+function setup(combo: AlmostIncluded, deck = cards) {
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      {/* Stands for the combo dialog, which can also hold the button */}
+      <dialog
+        open
+        aria-label="Combo"
+        onClose={onOuterClose}
+        onKeyDown={onOuterKeyDown}
+      >
+        <PlayAnimationButton combo={combo} cards={deck} />
+      </dialog>
+    </QueryClientProvider>,
+  );
+}
+
+async function open(deck = cards) {
+  setup(getCombo(BLOOD_BOND).combo, deck);
+  fireEvent.click(screen.getByRole("button", { name: "Play animation" }));
+  await screen.findByRole("button", { name: "Play" });
+  return screen.getByRole("dialog", { name: TITLE });
+}
+
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getAllByRole("button", { name })[0]);
+const stepTo = (move: string) => {
+  for (let i = 0; i < 100 && !screen.queryByText(move); i++) press("Step");
+  expect(screen.getByText(move)).toBeTruthy();
+};
+
+beforeEach(() => {
+  // What jsdom leaves out
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  Element.prototype.animate = vi.fn();
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private onResize: () => void) {}
+      observe() {
+        this.onResize();
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1118);
+  vi.mocked(getCardData).mockResolvedValue({ cards: [] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+describe("the button", () => {
+  test("is missing for a combo without an animation", () => {
+    setup({ ...getCombo(BLOOD_BOND).combo, id: "1-2" });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  test("opens the pop-up with the deck's own card images", async () => {
+    const dialog = await open();
+    expect(within(dialog).getByRole("heading", { name: TITLE })).toBeTruthy();
+    const image = within(dialog).getByRole("img", { name: "Sanguine Bond" });
+    expect(image.getAttribute("src")).toBe(
+      cards.find((c) => c.name === "Sanguine Bond")?.image,
+    );
+    expect(getCardData).not.toHaveBeenCalled();
+  });
+
+  test("looks up only the cards the deck lacks", async () => {
+    vi.mocked(getCardData).mockResolvedValue({
+      cards: cards
+        .filter((c) => c.name === "Sanguine Bond")
+        .map((c) => ({ ...c, image: "/found.webp" })),
+    });
+    // The combo dialog passes a missing card on with no type or text
+    const deck = cards.map((c) =>
+      c.name === "Sanguine Bond" ? { ...c, type: "", oracle_text: "" } : c,
+    );
+    const dialog = await open(deck);
+    expect(getCardData).toHaveBeenCalledExactlyOnceWith(["Sanguine Bond"]);
+    const image = within(dialog).getByRole("img", { name: "Sanguine Bond" });
+    expect(image.getAttribute("src")).toBe("/found.webp");
+  });
+});
+
+describe("the pop-up", () => {
+  test("steps through the combo and back", async () => {
+    await open();
+    expect(screen.getByText("0 of 10")).toBeTruthy();
+    press("Step");
+    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(screen.getByText("You gain 1 life")).toBeTruthy();
+    press("Step");
+    expect(screen.getByRole("button", { name: /^Stack, 1/ })).toBeTruthy();
+    press("Back");
+    expect(screen.getByText("1 of 10")).toBeTruthy();
+    press("Restart");
+    expect(screen.getByText("0 of 10")).toBeTruthy();
+  });
+
+  test("shows prerequisites only at the start", async () => {
+    await open();
+    press("Show Prerequisites");
+    expect(
+      screen.getByText("Exquisite Blood + Sanguine Bond on the battlefield"),
+    ).toBeTruthy();
+    press("Step");
+    expect(screen.queryByRole("button", { name: /Prerequisites/ })).toBeNull();
+  });
+
+  test("shows results only in the last written step", async () => {
+    await open();
+    stepTo("3 of 10");
+    expect(screen.queryByRole("button", { name: /Results/ })).toBeNull();
+    stepTo("10 of 10");
+    press("Show Results");
+    expect(screen.getByText("Infinite lifegain triggers")).toBeTruthy();
+  });
+
+  test("lists a zone's cards when it is clicked", async () => {
+    await open();
+    press(/^Battlefield/);
+    expect(
+      screen.getByRole("dialog", { name: "Battlefield (2)" }),
+    ).toBeTruthy();
+  });
+
+  test("closes without closing or steering the dialog around it", async () => {
+    const dialog = await open();
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    expect(onOuterKeyDown).not.toHaveBeenCalled();
+    fireEvent(dialog, new Event("close"));
+    await waitFor(() => expect(popUp()).toBeNull());
+    expect(onOuterClose).not.toHaveBeenCalled();
+  });
+
+  test("closing a zone leaves the pop-up open", async () => {
+    await open();
+    press(/^Battlefield/);
+    const zone = screen.getByRole("dialog", { name: "Battlefield (2)" });
+    fireEvent(zone, new Event("close"));
+    expect(screen.queryByRole("dialog", { name: /Battlefield/ })).toBeNull();
+    expect(popUp()).toBeTruthy();
+  });
+
+  test("closes on a click outside, not inside", async () => {
+    const dialog = await open();
+    fireEvent.click(within(dialog).getByRole("heading"));
+    expect(popUp()).toBeTruthy();
+    fireEvent.click(dialog);
+    expect(popUp()).toBeNull();
+  });
+});

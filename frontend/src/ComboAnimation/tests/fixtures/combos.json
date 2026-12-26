@@ -1,0 +1,841 @@
+[
+  {
+    "id": "129-4131",
+    "uses": [
+      {
+        "card": {
+          "id": 129,
+          "name": "Kinnan, Bonder Prodigy"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4131,
+          "name": "Basalt Monolith"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 11,
+          "name": "Infinite colorless mana"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Basalt Monolith's first ability by tapping it, adding {4}.\nActivate Basalt Monolith's last ability by paying {3}, untapping it.\nRepeat.",
+    "otherPrerequisites": "\n"
+  },
+  {
+    "id": "1368-3518-4856",
+    "uses": [
+      {
+        "card": {
+          "id": 1368,
+          "name": "Underworld Breach"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 3518,
+          "name": "Lion's Eye Diamond"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4856,
+          "name": "Brain Freeze"
+        },
+        "zoneLocations": ["G"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 10,
+          "name": "Infinite self-mill"
+        }
+      },
+      {
+        "feature": {
+          "id": 139,
+          "name": "Near-infinite colored mana"
+        }
+      },
+      {
+        "feature": {
+          "id": 110,
+          "name": "Near-infinite magecraft triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 125,
+          "name": "Near-infinite mill"
+        }
+      },
+      {
+        "feature": {
+          "id": 68,
+          "name": "Near-infinite storm count"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Lion's Eye Diamond by discarding your hand and sacrificing it, adding {U}{U}{U}.\nCast Lion's Eye Diamond from your graveyard for its escape cost by exiling three cards besides Brain Freeze from your graveyard.\nCast Brain Freeze from your graveyard for its escape cost targeting yourself by paying {1}{U} and exiling three cards from your graveyard.\nBrain Freeze's storm ability triggers, creating at least one copy of Brain Freeze targeting yourself, and any remaining copies targeting an opponent.\nResolve each Brain Freeze, causing yourself to mill six cards and, if applicable, an opponent to mill three cards for each Brain Freeze remaining.\nRepeat.",
+    "otherPrerequisites": "You have at least six other cards in hand and/or graveyard.\n"
+  },
+  {
+    "id": "147-1235",
+    "uses": [
+      {
+        "card": {
+          "id": 147,
+          "name": "Dualcaster Mage"
+        },
+        "zoneLocations": ["H"]
+      },
+      {
+        "card": {
+          "id": 1235,
+          "name": "Twinflame"
+        },
+        "zoneLocations": ["H"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 3,
+          "name": "Infinite creature LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 4,
+          "name": "Infinite creature ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 39,
+          "name": "Infinite creature tokens with haste"
+        }
+      },
+      {
+        "feature": {
+          "id": 77,
+          "name": "Infinite magecraft triggers"
+        }
+      }
+    ],
+    "manaNeeded": "{2}{R}{R}{R}",
+    "description": "Cast Twinflame by paying its mana cost, targeting a creature you control.\nHolding priority, cast Dualcaster Mage by paying {1}{R}{R}.\nWhen Dualcaster Mage enters the battlefield, it triggers, copying Twinflame, targeting Dualcaster Mage.\nResolve the copy of Twinflame, creating a token copy of Dualcaster Mage.\nRepeat from step 3.",
+    "otherPrerequisites": "You control at least one creature.\nYou have enough mana to cast Twinflame\n"
+  },
+  {
+    "id": "1575-4321",
+    "uses": [
+      {
+        "card": {
+          "id": 4321,
+          "name": "Peregrin Took"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 1575,
+          "name": "Nuka-Cola Vending Machine"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 24,
+          "name": "Infinite card draw"
+        }
+      },
+      {
+        "feature": {
+          "id": 61,
+          "name": "Infinite draw triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 574,
+          "name": "Near-infinite tapped Treasure tokens"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Peregrin Took by sacrificing three Foods.\nNuka-Cola Vending Machine triggers three times, creating three tapped Treasure and three tapped Food tokens.\nResolve the Peregrin Took ability, causing you to draw a card.\nRepeat.",
+    "otherPrerequisites": "You control at least three Foods.\n"
+  },
+  {
+    "id": "1580-2842-4871-5670",
+    "uses": [
+      {
+        "card": {
+          "id": 5670,
+          "name": "Warren Soultrader"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4871,
+          "name": "Pitiless Plunderer"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 1580,
+          "name": "Reassembling Skeleton"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 2842,
+          "name": "Blood Artist"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 2408,
+          "name": "Infinite artifact ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 2409,
+          "name": "Infinite artifact LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 2419,
+          "name": "Infinite artifact sacrifice triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 4,
+          "name": "Infinite creature ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 3,
+          "name": "Infinite creature LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 6,
+          "name": "Infinite creature sacrifice triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 7,
+          "name": "Infinite death triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 26,
+          "name": "Infinite lifeloss"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Warren Soultrader by paying 1 life and sacrificing Reassembling Skeleton.\nWhen Reassembling Skeleton dies, Blood Artist and Pitiless Plunderer trigger.\nResolve the Blood Artist trigger, causing you to gain 1 life and target opponent to lose 1 life.\nResolve the Pitiless Plunderer trigger, creating a Treasure token.\nResolve the Warren Soultrader ability, creating a Treasure token.\nActivate the Treasures by tapping and sacrificing them, adding {1}{B}.\nActivate Reassembling Skeleton by paying {1}{B}, returning it from your graveyard to the battlefield.\nRepeat.",
+    "otherPrerequisites": "\nYour life total is 2 or higher."
+  },
+  {
+    "id": "250-779",
+    "uses": [
+      {
+        "card": {
+          "id": 250,
+          "name": "The Gitrog Monster"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 779,
+          "name": "Dakmor Salvage"
+        },
+        "zoneLocations": ["H"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 10,
+          "name": "Infinite self-mill"
+        }
+      },
+      {
+        "feature": {
+          "id": 72,
+          "name": "Near-infinite self-discard triggers"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Proceed to your cleanup step, and discard Dakmor Salvage and any other card(s) as needed down to your maximum hand size.\nThe Gitrog Monster triggers, causing you to mill two cards and return Dakmor Salvage from your graveyard to your hand.\nRepeat, as you will still be over your maximum hand size and will be required to discard again.",
+    "otherPrerequisites": "You have a number of cards in hand that is above your maximum hand size.\n"
+  },
+  {
+    "id": "2577-4050",
+    "uses": [
+      {
+        "card": {
+          "id": 2577,
+          "name": "Gravecrawler"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4050,
+          "name": "Phyrexian Altar"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 7,
+          "name": "Infinite death triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 4,
+          "name": "Infinite creature ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 3,
+          "name": "Infinite creature LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 6,
+          "name": "Infinite creature sacrifice triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 17,
+          "name": "Infinite storm count"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Phyrexian Altar by sacrificing Gravecrawler, adding {B}.\nCast Gravecrawler from your graveyard by paying {B}.\nRepeat.",
+    "otherPrerequisites": "You control an additional Zombie.\n"
+  },
+  {
+    "id": "3000-4871",
+    "uses": [
+      {
+        "card": {
+          "id": 3000,
+          "name": "Chatterfang, Squirrel General"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4871,
+          "name": "Pitiless Plunderer"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 2408,
+          "name": "Infinite artifact ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 2409,
+          "name": "Infinite artifact LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 2419,
+          "name": "Infinite artifact sacrifice triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 587,
+          "name": "Infinite artifact tokens"
+        }
+      },
+      {
+        "feature": {
+          "id": 5,
+          "name": "Infinite colored mana"
+        }
+      },
+      {
+        "feature": {
+          "id": 7,
+          "name": "Infinite death triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 4,
+          "name": "Infinite creature ETB"
+        }
+      },
+      {
+        "feature": {
+          "id": 3,
+          "name": "Infinite creature LTB"
+        }
+      },
+      {
+        "feature": {
+          "id": 6,
+          "name": "Infinite creature sacrifice triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 91,
+          "name": "Infinite Treasure tokens"
+        }
+      },
+      {
+        "feature": {
+          "id": 1492,
+          "name": "Reduce the toughness of creatures opponents control to 0"
+        }
+      }
+    ],
+    "manaNeeded": "{B}",
+    "description": "Activate Chatterfang by paying {B} and sacrificing another Squirrel.\nWhen the Squirrel dies, Pitiless Plunderer triggers, creating a 1/1 Squirrel creature token and a Treasure token.\nActivate a Treasure token by tapping and sacrificing it, adding {B}.\nRepeat.\nResolve all Chatterfang abilities, causing any number of target creatures to get +1/-1 until end of turn any number of times.",
+    "otherPrerequisites": "You control an additional Squirrel.\n"
+  },
+  {
+    "id": "3750-4945",
+    "uses": [
+      {
+        "card": {
+          "id": 4945,
+          "name": "Neheb, the Eternal"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 3750,
+          "name": "Aggravated Assault"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 19,
+          "name": "Infinite combat phases"
+        }
+      },
+      {
+        "feature": {
+          "id": 20,
+          "name": "Infinite red mana"
+        }
+      },
+      {
+        "feature": {
+          "id": 65,
+          "name": "Infinite mana creatures you control can produce"
+        }
+      },
+      {
+        "feature": {
+          "id": 57,
+          "name": "Infinite untap of creatures you control"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "At the beginning of your postcombat main phase, Neheb adds at least {R}{R}{R}{R}{R}.\nActivate Aggravated Assault by paying {3}{R}{R}: untap all creatures you control, and create an additional combat phase and postcombat main phase.\nRepeat.",
+    "otherPrerequisites": "Your opponents have lost at least five life this turn.\n"
+  },
+  {
+    "id": "4762-5856",
+    "uses": [
+      {
+        "card": {
+          "id": 5856,
+          "name": "Hazel's Brewmaster"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 4762,
+          "name": "Devoted Druid"
+        },
+        "zoneLocations": ["E"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 35,
+          "name": "Infinite green mana"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate a Food using Devoted Druid's first ability by tapping it, adding {G}.\nActivate a Food using Devoted Druid's second ability by putting a -1/-1 counter on it, untapping it.\nRepeat.",
+    "otherPrerequisites": "You control at least one Food.\n"
+  },
+  {
+    "id": "478-2404-6871",
+    "uses": [
+      {
+        "card": {
+          "id": 6871,
+          "name": "Toph, the First Metalbender"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 478,
+          "name": "Candelabra of Tawnos"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 2404,
+          "name": "Gaea's Cradle"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 28,
+          "name": "Infinite mana lands you control can produce"
+        }
+      },
+      {
+        "feature": {
+          "id": 35,
+          "name": "Infinite green mana"
+        }
+      },
+      {
+        "feature": {
+          "id": 2502,
+          "name": "Infinite untap of nontoken artifacts you control"
+        }
+      },
+      {
+        "feature": {
+          "id": 2503,
+          "name": "Infinite mana nontoken artifacts you control can produce"
+        }
+      },
+      {
+        "feature": {
+          "id": 173,
+          "name": "Infinite untap of lands you control"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Gaea's Cradle by tapping it, adding {G} for each creature you control.\nActivate Candelabra of Tawnos by paying {2} and tapping it, untapping Gaea's Cradle and Candelabra of Tawnos as it is a land due to Toph.\nRepeat.",
+    "otherPrerequisites": "You control at least three creatures.\n"
+  },
+  {
+    "id": "4821-5261",
+    "uses": [
+      {
+        "card": {
+          "id": 4821,
+          "name": "Dramatic Reversal"
+        },
+        "zoneLocations": ["E"]
+      },
+      {
+        "card": {
+          "id": 5261,
+          "name": "Isochron Scepter"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 77,
+          "name": "Infinite magecraft triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 92,
+          "name": "Infinite mana nonland permanents you control can produce"
+        }
+      },
+      {
+        "feature": {
+          "id": 17,
+          "name": "Infinite storm count"
+        }
+      },
+      {
+        "feature": {
+          "id": 93,
+          "name": "Infinite untap of nonland permanents you control"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate all mana-producing nonland permanents you control by tapping them, adding at least {3}.\nActivate Isochron Scepter by paying {2} and tapping it, casting a copy of Dramatic Reversal without paying it's mana cost.\nResolve Dramatic Reversal, untapping all nonland permanents you control.\nRepeat.",
+    "otherPrerequisites": "Nonland permanents you control can tap to produce at least {3}.\n"
+  },
+  {
+    "id": "690-3966",
+    "uses": [
+      {
+        "card": {
+          "id": 3966,
+          "name": "Exquisite Blood"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 690,
+          "name": "Sanguine Bond"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 14,
+          "name": "Infinite lifegain triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 26,
+          "name": "Infinite lifeloss"
+        }
+      },
+      {
+        "feature": {
+          "id": 15,
+          "name": "Infinite lifegain"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Gain life.\nSanguine Bond triggers, causing an opponent to lose 1 life.\nExquisite Blood triggers, causing you to gain 1 life.\nRepeat from step 2.",
+    "otherPrerequisites": "You have a way to gain life.\n"
+  },
+  {
+    "id": "742-1295",
+    "uses": [
+      {
+        "card": {
+          "id": 742,
+          "name": "Demonic Consultation"
+        },
+        "zoneLocations": ["H"]
+      },
+      {
+        "card": {
+          "id": 1295,
+          "name": "Thassa's Oracle"
+        },
+        "zoneLocations": ["H"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 88,
+          "name": "Exile your library"
+        }
+      },
+      {
+        "feature": {
+          "id": 2,
+          "name": "Win the game"
+        }
+      }
+    ],
+    "manaNeeded": "{U}{U}{B}",
+    "description": "Cast Demonic Consultation by paying {B}, naming Thassa's Oracle and thus exiling your library due to you not having a card named Thassa's Oracle in your library.\nCast Thassa's Oracle by paying {U}{U}.\nThassa's Oracle enters the battlefield, causing you to win the game.",
+    "otherPrerequisites": "\n"
+  },
+  {
+    "id": "777-985-5078",
+    "uses": [
+      {
+        "card": {
+          "id": 5078,
+          "name": "Sensei's Divining Top"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 777,
+          "name": "Foundry Inspector"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 985,
+          "name": "Mystic Forge"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 24,
+          "name": "Infinite card draw"
+        }
+      },
+      {
+        "feature": {
+          "id": 68,
+          "name": "Near-infinite storm count"
+        }
+      },
+      {
+        "feature": {
+          "id": 61,
+          "name": "Infinite draw triggers"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Activate Sensei's Divining Top by tapping it, causing you to draw a card and put Sensei's Divining Top on top of your library.\nCast Sensei's Divining Top from the top of your library by paying {0}.\nRepeat",
+    "otherPrerequisites": "\n"
+  },
+  {
+    "id": "936-1290",
+    "uses": [
+      {
+        "card": {
+          "id": 1290,
+          "name": "Bloodchief Ascension"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 936,
+          "name": "Mindcrank"
+        },
+        "zoneLocations": ["B"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 9,
+          "name": "Infinite mill"
+        }
+      },
+      {
+        "feature": {
+          "id": 46,
+          "name": "Near-infinite lifegain"
+        }
+      },
+      {
+        "feature": {
+          "id": 59,
+          "name": "Near-infinite lifegain triggers"
+        }
+      },
+      {
+        "feature": {
+          "id": 49,
+          "name": "Near-infinite lifeloss"
+        }
+      }
+    ],
+    "manaNeeded": "",
+    "description": "Cause one or more opponents to lose life.\nMindcrank triggers once for each life loss event, causing that player to mill cards equal to the amount of life lost.\nBloodchief Ascension triggers once for each card milled, causing that player to lose 2 life and you to gain 2 life for each trigger.\nRepeat from step 2.",
+    "otherPrerequisites": "Three or more quest counters on Bloodchief Ascension.\nYou have a way to make an opponent lose life.\n"
+  },
+  {
+    "id": "95-5080",
+    "uses": [
+      {
+        "card": {
+          "id": 95,
+          "name": "Bruvac the Grandiloquent"
+        },
+        "zoneLocations": ["B"]
+      },
+      {
+        "card": {
+          "id": 5080,
+          "name": "Maddening Cacophony"
+        },
+        "zoneLocations": ["H"]
+      }
+    ],
+    "produces": [
+      {
+        "feature": {
+          "id": 9,
+          "name": "Infinite mill"
+        }
+      }
+    ],
+    "manaNeeded": "{4}{U}{U}",
+    "description": "Cast Maddening Cacophony with kicker by paying {4}{U}{U}, causing each opponent to mill their library due to Bruvac.",
+    "otherPrerequisites": "\n"
+  }
+]

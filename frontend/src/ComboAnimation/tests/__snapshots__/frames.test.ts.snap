@@ -1,0 +1,378 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Bloodchief Ascension + Mindcrank > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2, opponent library 30",
+  "1. Opponent loses 1 life | −1 life | battlefield 2, opponent library 30",
+  "2. Mindcrank triggers | Trigger | battlefield 2, stack 1, opponent library 30",
+  "3. The Mindcrank ability resolves | Resolve | battlefield 2, opponent library 30",
+  "    3. Opponent mills 1 card | Mill | battlefield 2, opponent library 29, opponent graveyard 1",
+  "4. Bloodchief Ascension triggers | Trigger | battlefield 2, stack 1, opponent library 29, opponent graveyard 1",
+  "5. The Bloodchief Ascension ability resolves | Resolve | battlefield 2, opponent library 29, opponent graveyard 1",
+  "    5. Opponent loses 2 life; you gain 2 life | −2 life, +2 life | battlefield 2, opponent library 29, opponent graveyard 1",
+  "6. Each pass mills more cards, until your opponent has no life or no library left |  | battlefield 2, opponent library 29, opponent graveyard 1",
+  "7. Mindcrank triggers | Trigger | battlefield 2, stack 1, opponent library 29, opponent graveyard 1",
+  "8. The Mindcrank ability resolves | Resolve | battlefield 2, opponent library 29, opponent graveyard 1",
+  "    8. Opponent mills 2 cards | Mill | battlefield 2, opponent library 27, opponent graveyard 3",
+  "9. Bloodchief Ascension triggers ×2 | Trigger, Trigger | battlefield 2, stack 2, opponent library 27, opponent graveyard 3",
+  "10. The Bloodchief Ascension ability resolves | Resolve | battlefield 2, stack 1, opponent library 27, opponent graveyard 3",
+  "    10. Opponent loses 2 life; you gain 2 life | −2 life, +2 life | battlefield 2, stack 1, opponent library 27, opponent graveyard 3",
+  "    10. The Bloodchief Ascension ability resolves | Resolve | battlefield 2, opponent library 27, opponent graveyard 3",
+  "    10. Opponent loses 2 life; you gain 2 life | −2 life, +2 life | battlefield 2, opponent library 27, opponent graveyard 3",
+]
+`;
+
+exports[`Bruvac the Grandiloquent + Maddening Cacophony > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 1, hand 1, opponent library 30",
+  "1. Cast Maddening Cacophony, paying {4}{U}{U} | Cast | battlefield 1, stack 1, opponent library 30",
+  "2. Bruvac doubles the mill: half the library, 15 cards, becomes all 30 | Doubles | battlefield 1, stack 1, opponent library 30",
+  "    2. Opponent mills 30 cards | Mill | battlefield 1, stack 1, opponent graveyard 30",
+  "    2. Maddening Cacophony resolves and goes to the graveyard | Resolve | battlefield 1, graveyard 1, opponent graveyard 30",
+]
+`;
+
+exports[`Chatterfang, Squirrel General + Pitiless Plunderer > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 3",
+  "1. Activate Chatterfang, Squirrel General, paying {B}; sacrifice Any other Squirrel | Activate, Sacrifice | battlefield 2, stack 1, graveyard 1",
+  "2. Any other Squirrel dies | Dies | battlefield 2, stack 1, graveyard 1",
+  "    2. Pitiless Plunderer triggers | Trigger | battlefield 2, stack 2, graveyard 1",
+  "3. The Pitiless Plunderer ability resolves | Resolve | battlefield 2, stack 1, graveyard 1",
+  "    3. Chatterfang replaces the Treasure with a Treasure and a Squirrel | Replaces | battlefield 2, stack 1, graveyard 1",
+  "    3. Create Treasure; create Squirrel | Create, Create | battlefield 4, stack 1, graveyard 1",
+  "4. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 3, stack 1, graveyard 2",
+  "    4. Treasure leaves |  | battlefield 3, stack 1, graveyard 1",
+  "5. Repeats without limit |  | battlefield 3, stack 1, graveyard 1",
+  "6. Activate Chatterfang, Squirrel General, paying {B}; sacrifice Squirrel | Activate, Sacrifice | battlefield 2, stack 2, graveyard 2",
+  "7. Squirrel dies | Dies | battlefield 2, stack 2, graveyard 2",
+  "    7. Squirrel leaves |  | battlefield 2, stack 2, graveyard 1",
+  "    7. Pitiless Plunderer triggers | Trigger | battlefield 2, stack 3, graveyard 1",
+  "8. The Pitiless Plunderer ability resolves | Resolve | battlefield 2, stack 2, graveyard 1",
+  "    8. Chatterfang replaces the Treasure with a Treasure and a Squirrel | Replaces | battlefield 2, stack 2, graveyard 1",
+  "    8. Create Treasure; create Squirrel | Create, Create | battlefield 4, stack 2, graveyard 1",
+  "9. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 3, stack 2, graveyard 2",
+  "    9. Treasure leaves |  | battlefield 3, stack 2, graveyard 1",
+  "10. The Chatterfang, Squirrel General ability resolves | Resolve | battlefield 3, stack 1, graveyard 1",
+  "    10. Target creature gets +1/-1 until end of turn |  | battlefield 3, stack 1, graveyard 1",
+  "    10. The Chatterfang, Squirrel General ability resolves | Resolve | battlefield 3, graveyard 1",
+  "    10. Target creature gets +1/-1 until end of turn |  | battlefield 3, graveyard 1",
+]
+`;
+
+exports[`Demonic Consultation + Thassa's Oracle > plays the same moves as before 1`] = `
+[
+  "0. Start |  | hand 2, library 30",
+  "1. Cast Demonic Consultation, paying {B} | Cast | stack 1, hand 1, library 30",
+  "2. Names Thassa's Oracle |  | stack 1, hand 1, library 30",
+  "    2. Exile 30 cards from the library | Exile | stack 1, exile 30, hand 1",
+  "    2. Demonic Consultation resolves and goes to the graveyard | Resolve | exile 30, hand 1, graveyard 1",
+  "3. Cast Thassa's Oracle, paying {U}{U} | Cast | stack 1, exile 30, graveyard 1",
+  "4. Thassa's Oracle resolves and enters the battlefield | Resolve | battlefield 1, exile 30, graveyard 1",
+  "    4. Thassa's Oracle triggers | Trigger | battlefield 1, stack 1, exile 30, graveyard 1",
+  "5. The Thassa's Oracle ability resolves | Resolve | battlefield 1, exile 30, graveyard 1",
+  "    5. You win the game |  | battlefield 1, exile 30, graveyard 1",
+]
+`;
+
+exports[`Dramatic Reversal + Isochron Scepter > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 4, exile 1",
+  "1. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "    1. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "    1. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "2. Activate Isochron Scepter, paying {2} | Activate | battlefield 4, stack 1, exile 1",
+  "3. The Isochron Scepter ability resolves | Resolve | battlefield 4, exile 1",
+  "    3. Copy Dramatic Reversal | Create | battlefield 4, exile 2",
+  "    3. Cast Dramatic Reversal from exile | Cast | battlefield 4, stack 1, exile 1",
+  "4. Untap Nonland permanent ×3; untap Isochron Scepter | Untap, Untap, Untap, Untap | battlefield 4, stack 1, exile 1",
+  "    4. Dramatic Reversal resolves and goes to the graveyard | Resolve | battlefield 4, exile 1, graveyard 1",
+  "    4. Dramatic Reversal leaves |  | battlefield 4, exile 1",
+  "5. Repeats without limit |  | battlefield 4, exile 1",
+  "6. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "    6. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "    6. Activate Nonland permanent; add {C} | Activate, Add mana | battlefield 4, exile 1",
+  "7. Activate Isochron Scepter, paying {2} | Activate | battlefield 4, stack 1, exile 1",
+  "8. The Isochron Scepter ability resolves | Resolve | battlefield 4, exile 1",
+  "    8. Copy Dramatic Reversal | Create | battlefield 4, exile 2",
+  "    8. Cast Dramatic Reversal from exile | Cast | battlefield 4, stack 1, exile 1",
+  "9. Untap Nonland permanent ×3; untap Isochron Scepter | Untap, Untap, Untap, Untap | battlefield 4, stack 1, exile 1",
+  "    9. Dramatic Reversal resolves and goes to the graveyard | Resolve | battlefield 4, exile 1, graveyard 1",
+  "    9. Dramatic Reversal leaves |  | battlefield 4, exile 1",
+]
+`;
+
+exports[`Dualcaster Mage + Twinflame > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 1, hand 2",
+  "1. Cast Twinflame, paying {1}{R} | Cast | battlefield 1, stack 1, hand 1",
+  "2. Cast Dualcaster Mage, paying {1}{R}{R} | Cast | battlefield 1, stack 2",
+  "3. Dualcaster Mage resolves and enters the battlefield | Resolve | battlefield 2, stack 1",
+  "    3. Dualcaster Mage triggers | Trigger | battlefield 2, stack 2",
+  "4. The Dualcaster Mage ability resolves | Resolve | battlefield 2, stack 1",
+  "    4. This copy targets Dualcaster Mage | Create | battlefield 2, stack 2",
+  "5. This token has haste | Create | battlefield 3, stack 2",
+  "    5. Twinflame resolves and goes to the graveyard | Resolve | battlefield 3, stack 1, graveyard 1",
+  "    5. Twinflame leaves |  | battlefield 3, stack 1",
+  "6. Repeats without limit |  | battlefield 3, stack 1",
+  "7. Dualcaster Mage triggers | Trigger | battlefield 3, stack 2",
+  "8. The Dualcaster Mage ability resolves | Resolve | battlefield 3, stack 1",
+  "    8. This copy targets Dualcaster Mage | Create | battlefield 3, stack 2",
+  "9. This token has haste | Create | battlefield 4, stack 2",
+  "    9. Twinflame resolves and goes to the graveyard | Resolve | battlefield 4, stack 1, graveyard 1",
+  "    9. Twinflame leaves |  | battlefield 4, stack 1",
+]
+`;
+
+exports[`Exquisite Blood + Sanguine Bond > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2",
+  "1. You gain 1 life | +1 life | battlefield 2",
+  "2. Sanguine Bond triggers | Trigger | battlefield 2, stack 1",
+  "3. The Sanguine Bond ability resolves | Resolve | battlefield 2",
+  "    3. Opponent loses 1 life | −1 life | battlefield 2",
+  "4. Exquisite Blood triggers | Trigger | battlefield 2, stack 1",
+  "5. The Exquisite Blood ability resolves | Resolve | battlefield 2",
+  "    5. You gain 1 life | +1 life | battlefield 2",
+  "6. Repeats until your opponent has no life left |  | battlefield 2",
+  "7. Sanguine Bond triggers | Trigger | battlefield 2, stack 1",
+  "8. The Sanguine Bond ability resolves | Resolve | battlefield 2",
+  "    8. Opponent loses 1 life | −1 life | battlefield 2",
+  "9. Exquisite Blood triggers | Trigger | battlefield 2, stack 1",
+  "10. The Exquisite Blood ability resolves | Resolve | battlefield 2",
+  "    10. You gain 1 life | +1 life | battlefield 2",
+]
+`;
+
+exports[`Gravecrawler + Phyrexian Altar > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 3",
+  "1. Activate Phyrexian Altar; sacrifice Gravecrawler; add {B} | Activate, Sacrifice, Add mana | battlefield 2, graveyard 1",
+  "2. Cast Gravecrawler from the graveyard, paying {B} | Cast | battlefield 2, stack 1",
+  "3. Gravecrawler resolves and enters the battlefield | Resolve | battlefield 3",
+  "4. Repeats without limit |  | battlefield 3",
+  "5. Activate Phyrexian Altar; sacrifice Gravecrawler; add {B} | Activate, Sacrifice, Add mana | battlefield 2, graveyard 1",
+  "6. Cast Gravecrawler from the graveyard, paying {B} | Cast | battlefield 2, stack 1",
+  "7. Gravecrawler resolves and enters the battlefield | Resolve | battlefield 3",
+]
+`;
+
+exports[`Hazel's Brewmaster + Devoted Druid > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2, exile 1",
+  "1. Activate Food; add {G} | Activate, Add mana | battlefield 2, exile 1",
+  "2. Activate Food; put a -1/-1 counter on Food | Activate, Counter | battlefield 2, stack 1, exile 1",
+  "3. The Food ability resolves | Resolve | battlefield 2, exile 1",
+  "    3. Untap Food | Untap | battlefield 2, exile 1",
+  "4. Repeats without limit |  | battlefield 2, exile 1",
+  "5. Activate Food; add {G} | Activate, Add mana | battlefield 2, exile 1",
+  "6. Activate Food; put a -1/-1 counter on Food | Activate, Counter | battlefield 2, stack 1, exile 1",
+  "7. The Food ability resolves | Resolve | battlefield 2, exile 1",
+  "    7. Untap Food | Untap | battlefield 2, exile 1",
+]
+`;
+
+exports[`Kinnan, Bonder Prodigy + Basalt Monolith > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2",
+  "1. Activate Basalt Monolith; add {C}{C}{C} | Activate, Add mana | battlefield 2",
+  "    1. Kinnan, Bonder Prodigy triggers | Trigger | battlefield 2",
+  "    1. Add {C} | Add mana | battlefield 2",
+  "2. Activate Basalt Monolith, paying {3} | Activate | battlefield 2, stack 1",
+  "3. The Basalt Monolith ability resolves | Resolve | battlefield 2",
+  "    3. Untap Basalt Monolith | Untap | battlefield 2",
+  "4. Repeats without limit |  | battlefield 2",
+  "5. Activate Basalt Monolith; add {C}{C}{C} | Activate, Add mana | battlefield 2",
+  "    5. Kinnan, Bonder Prodigy triggers | Trigger | battlefield 2",
+  "    5. Add {C} | Add mana | battlefield 2",
+  "6. Activate Basalt Monolith, paying {3} | Activate | battlefield 2, stack 1",
+  "7. The Basalt Monolith ability resolves | Resolve | battlefield 2",
+  "    7. Untap Basalt Monolith | Untap | battlefield 2",
+]
+`;
+
+exports[`Neheb, the Eternal + Aggravated Assault > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2",
+  "1. The postcombat main phase begins |  | battlefield 2",
+  "    1. Neheb, the Eternal triggers | Trigger | battlefield 2, stack 1",
+  "2. The Neheb, the Eternal ability resolves | Resolve | battlefield 2",
+  "    2. Add {R}{R}{R}{R}{R} | Add mana | battlefield 2",
+  "3. Activate Aggravated Assault, paying {3}{R}{R} | Activate | battlefield 2, stack 1",
+  "4. The Aggravated Assault ability resolves | Resolve | battlefield 2",
+  "    4. Untap Neheb, the Eternal | Untap | battlefield 2",
+  "    4. Add an additional combat phase and postcombat main phase |  | battlefield 2",
+  "5. Repeats without limit |  | battlefield 2",
+  "6. The additional combat phase begins. The combo doesn't need an attack |  | battlefield 2",
+  "    6. The additional postcombat main phase begins |  | battlefield 2",
+  "    6. Neheb, the Eternal triggers | Trigger | battlefield 2, stack 1",
+  "7. The Neheb, the Eternal ability resolves | Resolve | battlefield 2",
+  "    7. Add {R}{R}{R}{R}{R} | Add mana | battlefield 2",
+  "8. Activate Aggravated Assault, paying {3}{R}{R} | Activate | battlefield 2, stack 1",
+  "9. The Aggravated Assault ability resolves | Resolve | battlefield 2",
+  "    9. Neheb is already untapped, so nothing changes |  | battlefield 2",
+  "    9. Add an additional combat phase and postcombat main phase |  | battlefield 2",
+]
+`;
+
+exports[`Peregrin Took + Nuka-Cola Vending Machine > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 5, library 30",
+  "1. Activate Peregrin Took; sacrifice Food ×3 | Activate, Sacrifice, Sacrifice, Sacrifice | battlefield 2, stack 1, library 30, graveyard 3",
+  "    1. Food leaves ×3 |  | battlefield 2, stack 1, library 30",
+  "2. Nuka-Cola Vending Machine triggers ×3 | Trigger, Trigger, Trigger | battlefield 2, stack 4, library 30",
+  "3. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 2, stack 3, library 30",
+  "    3. Create Treasure; create Food | Create, Create | battlefield 4, stack 3, library 30",
+  "    3. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 4, stack 2, library 30",
+  "    3. Create Treasure; create Food | Create, Create | battlefield 6, stack 2, library 30",
+  "    3. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 6, stack 1, library 30",
+  "    3. Create Treasure; create Food | Create, Create | battlefield 8, stack 1, library 30",
+  "4. The Peregrin Took ability resolves | Resolve | battlefield 8, library 30",
+  "    4. Draw 1 card | Draw | battlefield 8, hand 1, library 29",
+  "5. Repeats until your library is empty |  | battlefield 8, hand 1, library 29",
+  "6. Activate Peregrin Took; sacrifice Food ×3 | Activate, Sacrifice, Sacrifice, Sacrifice | battlefield 5, stack 1, hand 1, library 29, graveyard 3",
+  "    6. Food leaves ×3 |  | battlefield 5, stack 1, hand 1, library 29",
+  "7. Nuka-Cola Vending Machine triggers ×3 | Trigger, Trigger, Trigger | battlefield 5, stack 4, hand 1, library 29",
+  "8. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 5, stack 3, hand 1, library 29",
+  "    8. Create Treasure; create Food | Create, Create | battlefield 7, stack 3, hand 1, library 29",
+  "    8. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 7, stack 2, hand 1, library 29",
+  "    8. Create Treasure; create Food | Create, Create | battlefield 9, stack 2, hand 1, library 29",
+  "    8. The Nuka-Cola Vending Machine ability resolves | Resolve | battlefield 9, stack 1, hand 1, library 29",
+  "    8. Create Treasure; create Food | Create, Create | battlefield 11, stack 1, hand 1, library 29",
+  "9. The Peregrin Took ability resolves | Resolve | battlefield 11, hand 1, library 29",
+  "    9. Draw 1 card | Draw | battlefield 11, hand 2, library 28",
+]
+`;
+
+exports[`Sensei's Divining Top + Foundry Inspector + Mystic Forge > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 3, library 30",
+  "1. Activate Sensei's Divining Top | Activate | battlefield 3, stack 1, library 30",
+  "2. The Sensei's Divining Top ability resolves | Resolve | battlefield 3, library 30",
+  "    2. Draw 1 card | Draw | battlefield 3, hand 1, library 29",
+  "    2. Put on top of the library |  | battlefield 2, hand 1, library 30",
+  "3. Cast Sensei's Divining Top from the library | Cast | battlefield 2, stack 1, hand 1, library 29",
+  "4. Sensei's Divining Top resolves and enters the battlefield | Resolve | battlefield 3, hand 1, library 29",
+  "5. Repeats until your library is empty |  | battlefield 3, hand 1, library 29",
+  "6. Activate Sensei's Divining Top | Activate | battlefield 3, stack 1, hand 1, library 29",
+  "7. The Sensei's Divining Top ability resolves | Resolve | battlefield 3, hand 1, library 29",
+  "    7. Draw 1 card | Draw | battlefield 3, hand 2, library 28",
+  "    7. Put on top of the library |  | battlefield 2, hand 2, library 29",
+  "8. Cast Sensei's Divining Top from the library | Cast | battlefield 2, stack 1, hand 2, library 28",
+  "9. Sensei's Divining Top resolves and enters the battlefield | Resolve | battlefield 3, hand 2, library 28",
+]
+`;
+
+exports[`The Gitrog Monster + Dakmor Salvage > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 1, hand 8, library 30",
+  "1. The cleanup step begins |  | battlefield 1, hand 8, library 30",
+  "    1. Cleanup step: 8 cards in hand, maximum 7, so discard Dakmor Salvage | Discard | battlefield 1, hand 7, library 30, graveyard 1",
+  "2. The Gitrog Monster triggers | Trigger | battlefield 1, stack 1, hand 7, library 30, graveyard 1",
+  "3. The Gitrog Monster ability resolves | Resolve | battlefield 1, hand 7, library 30, graveyard 1",
+  "    3. Dredge 2 replaces the draw: mill two cards and return Dakmor Salvage instead | Dredge | battlefield 1, hand 7, library 30, graveyard 1",
+  "    3. Mill 2 cards | Mill | battlefield 1, hand 7, library 28, graveyard 3",
+  "    3. Return Dakmor Salvage to hand | Return | battlefield 1, hand 8, library 28, graveyard 2",
+  "    3. Because an ability triggered during cleanup, another cleanup step follows |  | battlefield 1, hand 8, library 28, graveyard 2",
+  "4. Another cleanup step begins. Repeats until your library has fewer than two cards |  | battlefield 1, hand 8, library 28, graveyard 2",
+  "5. The additional cleanup step begins |  | battlefield 1, hand 8, library 28, graveyard 2",
+  "    5. Cleanup step: 8 cards in hand, maximum 7, so discard Dakmor Salvage | Discard | battlefield 1, hand 7, library 28, graveyard 3",
+  "6. The Gitrog Monster triggers | Trigger | battlefield 1, stack 1, hand 7, library 28, graveyard 3",
+  "7. The Gitrog Monster ability resolves | Resolve | battlefield 1, hand 7, library 28, graveyard 3",
+  "    7. Dredge 2 replaces the draw: mill two cards and return Dakmor Salvage instead | Dredge | battlefield 1, hand 7, library 28, graveyard 3",
+  "    7. Mill 2 cards | Mill | battlefield 1, hand 7, library 26, graveyard 5",
+  "    7. Return Dakmor Salvage to hand | Return | battlefield 1, hand 8, library 26, graveyard 4",
+  "    7. Because an ability triggered during cleanup, another cleanup step follows |  | battlefield 1, hand 8, library 26, graveyard 4",
+]
+`;
+
+exports[`Toph, the First Metalbender + Candelabra of Tawnos + Gaea's Cradle > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 5",
+  "1. Activate Gaea's Cradle; add {G}{G}{G} | Activate, Add mana | battlefield 5",
+  "2. Activate Candelabra of Tawnos, paying {2} | Activate | battlefield 5, stack 1",
+  "3. The Candelabra of Tawnos ability resolves | Resolve | battlefield 5",
+  "    3. Toph makes Candelabra of Tawnos a land, so it can untap itself |  | battlefield 5",
+  "    3. Untap Gaea's Cradle; untap Candelabra of Tawnos | Untap, Untap | battlefield 5",
+  "4. Repeats without limit |  | battlefield 5",
+  "5. Activate Gaea's Cradle; add {G}{G}{G} | Activate, Add mana | battlefield 5",
+  "6. Activate Candelabra of Tawnos, paying {2} | Activate | battlefield 5, stack 1",
+  "7. The Candelabra of Tawnos ability resolves | Resolve | battlefield 5",
+  "    7. Toph makes Candelabra of Tawnos a land, so it can untap itself |  | battlefield 5",
+  "    7. Untap Gaea's Cradle; untap Candelabra of Tawnos | Untap, Untap | battlefield 5",
+]
+`;
+
+exports[`Underworld Breach + Lion's Eye Diamond + Brain Freeze > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 2, hand 2, library 30, graveyard 5, opponent library 30",
+  "1. Activate Lion's Eye Diamond; discard 2 cards; sacrifice Lion's Eye Diamond; add {U}{U}{U} | Activate, Discard, Sacrifice, Add mana | battlefield 1, library 30, graveyard 8, opponent library 30",
+  "2. Cast Lion's Eye Diamond from the graveyard; exile 3 cards from the graveyard | Cast, Exile | battlefield 1, stack 1, exile 3, library 30, graveyard 4, opponent library 30",
+  "3. Lion's Eye Diamond resolves and enters the battlefield | Resolve | battlefield 2, exile 3, library 30, graveyard 4, opponent library 30",
+  "4. Cast Brain Freeze from the graveyard, paying {1}{U}; exile 3 cards from the graveyard | Cast, Exile | battlefield 2, stack 1, exile 6, library 30, opponent library 30",
+  "5. Storm: 1 spell was cast before it, so it makes 1 copy | Trigger | battlefield 2, stack 2, exile 6, library 30, opponent library 30",
+  "6. The Brain Freeze ability resolves | Resolve | battlefield 2, stack 1, exile 6, library 30, opponent library 30",
+  "    6. This copy targets you | Create | battlefield 2, stack 2, exile 6, library 30, opponent library 30",
+  "7. Mill 3 cards | Mill | battlefield 2, stack 2, exile 6, library 27, graveyard 3, opponent library 30",
+  "    7. Brain Freeze leaves |  | battlefield 2, stack 1, exile 6, library 27, graveyard 3, opponent library 30",
+  "    7. Mill 3 cards | Mill | battlefield 2, stack 1, exile 6, library 24, graveyard 6, opponent library 30",
+  "    7. Brain Freeze resolves and goes to the graveyard | Resolve | battlefield 2, exile 6, library 24, graveyard 7, opponent library 30",
+  "8. Repeats until your library is empty |  | battlefield 2, exile 6, library 24, graveyard 7, opponent library 30",
+  "9. Activate Lion's Eye Diamond; sacrifice Lion's Eye Diamond; add {U}{U}{U} | Activate, Sacrifice, Add mana | battlefield 1, exile 6, library 24, graveyard 8, opponent library 30",
+  "10. Cast Lion's Eye Diamond from the graveyard; exile 3 cards from the graveyard | Cast, Exile | battlefield 1, stack 1, exile 9, library 24, graveyard 4, opponent library 30",
+  "11. Lion's Eye Diamond resolves and enters the battlefield | Resolve | battlefield 2, exile 9, library 24, graveyard 4, opponent library 30",
+  "12. Cast Brain Freeze from the graveyard, paying {1}{U}; exile 3 cards from the graveyard | Cast, Exile | battlefield 2, stack 1, exile 12, library 24, opponent library 30",
+  "13. Storm: 3 spells were cast before it, so it makes 3 copies | Trigger | battlefield 2, stack 2, exile 12, library 24, opponent library 30",
+  "14. The Brain Freeze ability resolves | Resolve | battlefield 2, stack 1, exile 12, library 24, opponent library 30",
+  "    14. This copy targets an opponent | Create | battlefield 2, stack 2, exile 12, library 24, opponent library 30",
+  "    14. This copy targets an opponent | Create | battlefield 2, stack 3, exile 12, library 24, opponent library 30",
+  "    14. This copy targets you | Create | battlefield 2, stack 4, exile 12, library 24, opponent library 30",
+  "15. Mill 3 cards | Mill | battlefield 2, stack 4, exile 12, library 21, graveyard 3, opponent library 30",
+  "    15. Brain Freeze leaves |  | battlefield 2, stack 3, exile 12, library 21, graveyard 3, opponent library 30",
+  "    15. Opponent mills 3 cards | Mill | battlefield 2, stack 3, exile 12, library 21, graveyard 3, opponent library 27, opponent graveyard 3",
+  "    15. Brain Freeze leaves |  | battlefield 2, stack 2, exile 12, library 21, graveyard 3, opponent library 27, opponent graveyard 3",
+  "    15. Opponent mills 3 cards | Mill | battlefield 2, stack 2, exile 12, library 21, graveyard 3, opponent library 24, opponent graveyard 6",
+  "    15. Brain Freeze leaves |  | battlefield 2, stack 1, exile 12, library 21, graveyard 3, opponent library 24, opponent graveyard 6",
+  "    15. Mill 3 cards | Mill | battlefield 2, stack 1, exile 12, library 18, graveyard 6, opponent library 24, opponent graveyard 6",
+  "    15. Brain Freeze resolves and goes to the graveyard | Resolve | battlefield 2, exile 12, library 18, graveyard 7, opponent library 24, opponent graveyard 6",
+]
+`;
+
+exports[`Warren Soultrader + Pitiless Plunderer + Reassembling Skeleton + Blood Artist > plays the same moves as before 1`] = `
+[
+  "0. Start |  | battlefield 4",
+  "1. Activate Warren Soultrader, paying 1 life; sacrifice Reassembling Skeleton | Activate, Sacrifice | battlefield 3, stack 1, graveyard 1",
+  "2. Reassembling Skeleton dies | Dies | battlefield 3, stack 1, graveyard 1",
+  "    2. Pitiless Plunderer triggers; Blood Artist triggers | Trigger, Trigger | battlefield 3, stack 3, graveyard 1",
+  "3. The Blood Artist ability resolves | Resolve | battlefield 3, stack 2, graveyard 1",
+  "    3. Opponent loses 1 life; you gain 1 life | −1 life, +1 life | battlefield 3, stack 2, graveyard 1",
+  "4. The Pitiless Plunderer ability resolves | Resolve | battlefield 3, stack 1, graveyard 1",
+  "    4. Create Treasure | Create | battlefield 4, stack 1, graveyard 1",
+  "5. The Warren Soultrader ability resolves | Resolve | battlefield 4, graveyard 1",
+  "    5. Create Treasure | Create | battlefield 5, graveyard 1",
+  "6. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 4, graveyard 2",
+  "    6. Treasure leaves |  | battlefield 4, graveyard 1",
+  "    6. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 3, graveyard 2",
+  "    6. Treasure leaves |  | battlefield 3, graveyard 1",
+  "7. Activate Reassembling Skeleton, paying {1}{B} | Activate | battlefield 3, stack 1, graveyard 1",
+  "8. The Reassembling Skeleton ability resolves | Resolve | battlefield 3, graveyard 1",
+  "    8. Return Reassembling Skeleton to the battlefield | Return | battlefield 4",
+  "9. Repeats until your opponent has no life left |  | battlefield 4",
+  "10. Activate Warren Soultrader, paying 1 life; sacrifice Reassembling Skeleton | Activate, Sacrifice | battlefield 3, stack 1, graveyard 1",
+  "11. Reassembling Skeleton dies | Dies | battlefield 3, stack 1, graveyard 1",
+  "    11. Pitiless Plunderer triggers; Blood Artist triggers | Trigger, Trigger | battlefield 3, stack 3, graveyard 1",
+  "12. The Blood Artist ability resolves | Resolve | battlefield 3, stack 2, graveyard 1",
+  "    12. Opponent loses 1 life; you gain 1 life | −1 life, +1 life | battlefield 3, stack 2, graveyard 1",
+  "13. The Pitiless Plunderer ability resolves | Resolve | battlefield 3, stack 1, graveyard 1",
+  "    13. Create Treasure | Create | battlefield 4, stack 1, graveyard 1",
+  "14. The Warren Soultrader ability resolves | Resolve | battlefield 4, graveyard 1",
+  "    14. Create Treasure | Create | battlefield 5, graveyard 1",
+  "15. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 4, graveyard 2",
+  "    15. Treasure leaves |  | battlefield 4, graveyard 1",
+  "    15. Activate Treasure; sacrifice Treasure; add {B} | Activate, Sacrifice, Add mana | battlefield 3, graveyard 2",
+  "    15. Treasure leaves |  | battlefield 3, graveyard 1",
+  "16. Activate Reassembling Skeleton, paying {1}{B} | Activate | battlefield 3, stack 1, graveyard 1",
+  "17. The Reassembling Skeleton ability resolves | Resolve | battlefield 3, graveyard 1",
+  "    17. Return Reassembling Skeleton to the battlefield | Return | battlefield 4",
+]
+`;

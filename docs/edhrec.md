@@ -90,8 +90,8 @@ thing was last fetched), `edhrec_salt`, `edhrec_articles`, `edhrec_article_cards
 2. **Combo core**: the cards the deck's combos depend on, and what losing the top one
    costs. **Your deck's salt**: its saltiest cards.
 3. **Cards to consider**: ones that complete combos, with what those combos do and
-   whether they're usual for this commander, or simply the best fit. Six at most, then a
-   link to Add 1 or EDHREC. Pasted decks get an Add button.
+   whether they're usual for this commander, or simply the best fit. Most played with this
+   commander first. Six at most, then a link to Add 1 or EDHREC. Pasted decks get an Add button.
 4. **Your own touch**: cards other decks with this commander don't usually run, split
    by whether a combo explains them. **Card types**: next to the average deck.
 5. **Articles from EDHREC**: four at most, each labelled as theirs and tied to the

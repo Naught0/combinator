@@ -23,6 +23,10 @@ import { SaltBadge } from "./SaltBadge";
 const SHOWN = 6;
 type View = "combos" | "fit";
 
+/** Most played with this commander first, and cards without a percentage last */
+const byShare = (a?: PlayedCard, b?: PlayedCard) =>
+  (b?.share ?? -1) - (a?.share ?? -1);
+
 const moreLink =
   "inline-flex h-9 w-fit items-center gap-2 self-center whitespace-nowrap rounded-full border border-zinc-700 bg-zinc-800/80 px-4 text-sm font-semibold text-zinc-200 transition-colors hover:border-matisse-400 hover:bg-matisse-600/20 hover:text-white hover:no-underline";
 
@@ -154,15 +158,16 @@ export function Upgrades({
       view === "combos"
         ? completers
             .map((c) => upgrade(c.name))
-            // of cards completing as many, the one that suits the deck best
             .sort(
               (a, b) =>
-                b.combos.length - a.combos.length ||
-                (b.played?.share ?? 0) - (a.played?.share ?? 0),
+                byShare(a.played, b.played) ||
+                b.combos.length - a.combos.length,
             )
         : played
             .filter((c) => !deck.has(cardKey(c.name)))
-            .sort((a, b) => (b.synergy ?? 0) - (a.synergy ?? 0))
+            .sort(
+              (a, b) => byShare(a, b) || (b.synergy ?? 0) - (a.synergy ?? 0),
+            )
             .map((c) => upgrade(c.name));
     return list
       .filter((c) => !skipSalty || c.salt === undefined)
@@ -175,7 +180,7 @@ export function Upgrades({
       aside={
         view === "combos"
           ? "One card that completes a combo you nearly have"
-          : "Played with this commander far more than elsewhere"
+          : "Most played with this commander"
       }
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">

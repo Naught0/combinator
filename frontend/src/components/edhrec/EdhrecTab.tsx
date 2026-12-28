@@ -34,12 +34,15 @@ export function EdhrecTab({
   deckData,
   included,
   almostIncluded,
+  checkingDeck = false,
 }: {
   deckData: DeckData;
   /** Combos in the deck */
   included: AlmostIncluded[];
   /** Combos the deck is one card short of */
   almostIncluded: AlmostIncluded[];
+  /** This is an older copy of the deck, which may not say who its commander is */
+  checkingDeck?: boolean;
 }) {
   const { cards } = deckData;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -69,6 +72,8 @@ export function EdhrecTab({
       .filter((name) => !leaders.has(cardKey(name)))
       .slice(0, FOCUS_CARDS);
   }, [pieces, commanders]);
+  // Not worth asking who the commander is while the deck may be about to tell us
+  const awaitingCommander = checkingDeck && commanders.length === 0;
   const deckKey = `${deckData.source}/${deckData.id}`;
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: queryKeys.edhrecDeck(deckKey, cardsKey, commanders, focus),
@@ -78,6 +83,7 @@ export function EdhrecTab({
         commanders,
         focus,
       ),
+    enabled: !awaitingCommander,
     // Changing the deck's cards keeps the old answer up until the new one comes
     placeholderData: (previous, query) =>
       query?.queryKey[2] === deckKey &&
@@ -96,7 +102,7 @@ export function EdhrecTab({
     params.set("commander", name);
     setSearchParams(params, { replace: true });
   };
-  const picker = !known && legends.length > 0 && (
+  const picker = !known && !checkingDeck && legends.length > 0 && (
     <Select
       value={commanders.length === 1 ? commanders[0] : ""}
       onValueChange={pick}
@@ -119,8 +125,8 @@ export function EdhrecTab({
     </Select>
   );
 
-  if (!data) {
-    if (isError)
+  if (!data || awaitingCommander) {
+    if (isError && !awaitingCommander)
       return (
         <Notice title="Couldn't load EDHREC data">
           <ActionButton

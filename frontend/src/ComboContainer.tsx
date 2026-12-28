@@ -25,6 +25,7 @@ export const ComboContainer = ({
     isError,
     error,
     isFetching,
+    isFetchedAfterMount,
     dataUpdatedAt,
   } = useQuery<DeckData, AxiosError>({
     queryKey: ["deck-data", { id: deckId, source }],
@@ -132,7 +133,12 @@ export const ComboContainer = ({
           actions={<SaveDeckButton source={source} deckId={deckId} />}
         />
       )}
-      {effectiveDeckData && <ComboTabs deckData={effectiveDeckData} />}
+      {effectiveDeckData && (
+        <ComboTabs
+          deckData={effectiveDeckData}
+          checkingDeck={isFetching && !isFetchedAfterMount}
+        />
+      )}
     </div>
   );
 };

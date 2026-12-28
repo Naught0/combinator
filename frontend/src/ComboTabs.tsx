@@ -42,10 +42,13 @@ import { hashList } from "./util/hash";
 export function ComboTabs({
   deckData,
   loadCombos = getStoredCombos,
+  checkingDeck,
 }: {
   deckData: DeckData;
   /** Gets the combos kept for a card list, by its hash */
   loadCombos?: (hash: string) => Promise<Results | null>;
+  /** `deckData` is an older copy, and the current one is on its way */
+  checkingDeck?: boolean;
 }) {
   const [searchParams] = useSearchParams();
   const format = deckData.meta?.format;
@@ -286,6 +289,7 @@ export function ComboTabs({
               deckData={deckData}
               included={legal.included}
               almostIncluded={legal.almostIncluded}
+              checkingDeck={checkingDeck}
             />
           )}
           {activeTab === "search" && deckData && (

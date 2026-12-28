@@ -16,10 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { Skeleton } from "../ui/skeleton";
 import { Articles } from "./Articles";
 import { ComboCore } from "./ComboCore";
 import { CommanderBanner } from "./CommanderBanner";
+import { EdhrecLoading } from "./EdhrecLoading";
 import { OwnTouch } from "./OwnTouch";
 import { SaltPanel } from "./SaltPanel";
 import { TypesPanel } from "./TypesPanel";
@@ -132,15 +132,7 @@ export function EdhrecTab({
           </ActionButton>
         </Notice>
       );
-    return (
-      <div role="status" aria-label="Loading" className="flex flex-col gap-4">
-        <Skeleton className="h-44 rounded-xl" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
-      </div>
-    );
+    return <EdhrecLoading commanders={commanders} cards={cards} />;
   }
 
   const { commander } = data;

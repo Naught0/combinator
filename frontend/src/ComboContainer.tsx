@@ -49,7 +49,8 @@ export const ComboContainer = ({
     if (!hash) return;
     const prev = lastSeen.current;
     if (prev && prev.id === deckId && prev.hash && prev.hash !== hash) {
-      toast.info("This deck changed. Updating its combos");
+      // Not always an edit: our own card lookup fixes change the hash too
+      toast.info("Loaded the latest card list. Updating combos");
     }
     lastSeen.current = { id: deckId, hash };
   }, [deckData?.hash, deckId]);

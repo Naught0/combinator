@@ -11,6 +11,9 @@ router = APIRouter(prefix="/api/me/history")
 
 Kind = Literal["deck", "user", "url"]
 MAX_PER_KIND = 50
+# Saved users share the table (see saved_users.py) but aren't history: never
+# list, cap or clear them here
+SAVED_USER = "saved_user"
 
 
 class HistoryEntry(BaseModel):
@@ -22,8 +25,8 @@ class HistoryEntry(BaseModel):
 
 @router.get("", dependencies=[Depends(require_db)])
 def list_history(kind: Optional[Kind] = None, user: dict = Depends(require_user)):
-    sql = "SELECT kind, value, title, source, visited_at FROM user_history WHERE user_id = ?"
-    params: tuple = (user["id"],)
+    sql = "SELECT kind, value, title, source, visited_at FROM user_history WHERE user_id = ? AND kind != ?"
+    params: tuple = (user["id"], SAVED_USER)
     if kind:
         sql += " AND kind = ?"
         params += (kind,)
@@ -71,8 +74,8 @@ def delete_history(
 ):
     if value is not None and kind is None:
         raise HTTPException(status_code=400, detail="value requires kind")
-    sql = "DELETE FROM user_history WHERE user_id = ?"
-    params: tuple = (user["id"],)
+    sql = "DELETE FROM user_history WHERE user_id = ? AND kind != ?"
+    params: tuple = (user["id"], SAVED_USER)
     if kind:
         sql += " AND kind = ?"
         params += (kind,)

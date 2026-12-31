@@ -54,11 +54,7 @@ export const DeckInfo = ({
     : [];
   const doShareUrl = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast.success("Copied link to clipboard", {
-      richColors: true,
-      dismissible: true,
-      closeButton: true,
-    });
+    toast.success("Copied link to clipboard");
   };
 
   return (

@@ -1,0 +1,163 @@
+/*
+ * Sonner adds its own styles to the page at runtime, after these, so the
+ * selectors here repeat its attributes to outrank them.
+ * Its toasts use ::before and ::after for swiping and hovering: leave those be.
+ */
+.app-toaster[data-sonner-toaster] {
+  font-family: inherit;
+}
+
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --accent: theme(colors.zinc.400);
+  gap: 12px;
+  padding: 12px;
+  font-size: 14px;
+  color: theme(colors.zinc.100);
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--accent) 35%, theme(colors.zinc.700));
+  /* opaque, or stacked toasts would show through each other */
+  background: radial-gradient(
+      circle at 28px 50%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 60%
+    ),
+    theme(colors.zinc.800);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 12px 32px -8px rgb(0 0 0 / 0.7);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="success"] {
+  --accent: theme(colors.fern.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="info"] {
+  --accent: theme(colors.matisse.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="warning"] {
+  --accent: theme(colors.amber.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="error"] {
+  --accent: theme(colors.red.400);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]:focus-visible {
+  box-shadow:
+    0 12px 32px -8px rgb(0 0 0 / 0.7),
+    0 0 0 2px theme(colors.zinc.300);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-icon] {
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 9999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-icon]
+  svg {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  animation: toast-icon-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms
+    backwards;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-content] {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-title] {
+  line-height: 1.4;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-description] {
+  font-size: 13px;
+  color: theme(colors.zinc.400);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  height: 30px;
+  padding: 0 12px;
+  margin: 0;
+  font-size: 13px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  transition: background-color 150ms;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* In line at the end, rather than hanging off the corner */
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button] {
+  position: static;
+  order: 1;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  transform: none;
+  border: none;
+  border-radius: 6px;
+  color: theme(colors.zinc.400);
+  background: transparent;
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]:hover {
+  color: theme(colors.zinc.100);
+  background: rgb(255 255 255 / 0.1);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  :is([data-button], [data-close-button]):focus-visible {
+  box-shadow: 0 0 0 2px theme(colors.zinc.300);
+}
+
+@keyframes toast-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toaster[data-sonner-toaster]
+    [data-sonner-toast][data-styled="true"]
+    [data-icon]
+    svg {
+    animation: none;
+  }
+}

@@ -158,8 +158,8 @@ export function Upgrades({
             .map((c) => upgrade(c.name))
             .sort(
               (a, b) =>
-                byShare(a.played, b.played) ||
-                b.combos.length - a.combos.length,
+                b.combos.length - a.combos.length ||
+                byShare(a.played, b.played),
             )
         : played
             .filter((c) => !deck.has(cardKey(c.name)))
@@ -177,7 +177,7 @@ export function Upgrades({
       title="Cards to consider"
       aside={
         view === "combos"
-          ? "One card that completes a combo you nearly have"
+          ? "Cards that complete the most combos you nearly have"
           : "Most played with this commander"
       }
     >

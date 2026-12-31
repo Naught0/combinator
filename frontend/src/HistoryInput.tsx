@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClockRotateLeft, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Input, type InputProps } from "./components/ui/input";
@@ -10,8 +10,8 @@ type HistoryInputProps = Omit<InputProps, "value" | "onChange"> & {
   history: string[];
   onRemove: (entry: string) => void;
   onClear: () => void;
-  /** Image shown at the left of the input */
-  icon?: string;
+  /** Shown at the left of the input; up to 20px wide */
+  icon?: ReactNode;
 };
 
 export function HistoryInput({
@@ -51,11 +51,9 @@ export function HistoryInput({
     >
       <div className="relative">
         {icon && (
-          <img
-            src={icon}
-            alt=""
-            className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 select-none rounded-sm"
-          />
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+            {icon}
+          </span>
         )}
         <Input
           type="search"

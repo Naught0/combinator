@@ -117,20 +117,38 @@
 .app-toaster[data-sonner-toaster]
   [data-sonner-toast][data-styled="true"]
   [data-close-button] {
-  position: static;
+  position: relative;
+  inset: auto;
   order: 1;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  margin-left: -6px;
+  width: 18px;
+  height: 18px;
+  margin-left: -2px;
   transform: none;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   color: theme(colors.zinc.400);
   background: transparent;
   transition:
     color 150ms,
     background-color 150ms;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]
+  svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* Small to look at, still easy to tap */
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]::after {
+  content: "";
+  position: absolute;
+  inset: -10px -10px -10px -5px;
 }
 
 .app-toaster[data-sonner-toaster]

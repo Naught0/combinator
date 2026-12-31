@@ -191,6 +191,10 @@ def update(user_id: int, id: str, content: Content) -> None:
 
 def delete(user_id: int, id: str) -> None:
     db.execute("DELETE FROM saved_decks WHERE user_id = ? AND id = ?", (user_id, id))
+    db.execute(
+        "DELETE FROM user_favorites WHERE user_id = ? AND kind = 'deck' AND value = ?",
+        (user_id, f"paste/{id}"),
+    )
 
 
 def get(user_id: int, id: str) -> Optional[dict]:

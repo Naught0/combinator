@@ -1,7 +1,6 @@
 export const queryKeys = {
   me: ["me"] as const,
   history: ["history"] as const,
-  favorites: ["favorites"] as const,
   moxfieldDecks: ["moxfield-decks"] as const,
   /** Without `fmt` it matches every format's status, for invalidation */
   moxfieldIndex: (userName: string, fmt?: string) =>

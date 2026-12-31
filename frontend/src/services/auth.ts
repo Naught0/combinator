@@ -29,7 +29,6 @@ export async function logout(queryClient: QueryClient): Promise<void> {
   await client.post(`${API_URL}/api/auth/logout`, {});
   queryClient.removeQueries({ queryKey: queryKeys.history });
   queryClient.removeQueries({ queryKey: queryKeys.savedDecks });
-  queryClient.removeQueries({ queryKey: queryKeys.favorites });
   await queryClient.invalidateQueries({ queryKey: queryKeys.me });
 }
 
@@ -37,5 +36,4 @@ export async function deleteAccount(queryClient: QueryClient): Promise<void> {
   await client.delete(`${API_URL}/api/auth/me`);
   queryClient.setQueryData(queryKeys.me, null);
   queryClient.removeQueries({ queryKey: queryKeys.savedDecks });
-  queryClient.removeQueries({ queryKey: queryKeys.favorites });
 }

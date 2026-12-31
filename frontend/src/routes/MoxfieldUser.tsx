@@ -9,7 +9,6 @@ import { useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { useParams, useSearchParams } from "react-router";
 import { Deck } from "@/Deck";
-import { FavoriteButton } from "@/components/FavoriteButton";
 import { Notice } from "@/components/Notice";
 import { DeckListPagination } from "@/UserDeck/DeckListPagination";
 import { useEffect, useState } from "react";
@@ -128,14 +127,9 @@ export function MoxfieldUser() {
   return (
     <div className="flex w-full max-w-screen-2xl flex-col gap-3 sm:gap-5">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <h1 className="min-w-0 break-words font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
-            {userName}&apos;s decks
-          </h1>
-          {userName && (
-            <FavoriteButton kind="user" value={userName} title={userName} />
-          )}
-        </div>
+        <h1 className="font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
+          {userName}&apos;s decks
+        </h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
           {data && (
             <>
@@ -182,7 +176,9 @@ export function MoxfieldUser() {
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
         loading={isLoading}
       >
-        {data?.data.map((deck) => <Deck key={deck.id} deck={deck} />)}
+        {data?.data.map((deck) => (
+          <Deck key={deck.id} deck={deck} />
+        ))}
       </UserDecksContainer>
       {error && (
         <DeckListMessage

@@ -6,6 +6,9 @@ import { Field } from "./Field";
 import { Form } from "./Form";
 import { TabContainer } from "./TabContainer";
 
+// Anything can be typed or pasted here, but links are never usernames
+const isLink = (value: string) => value.includes("/");
+
 export default function MoxfieldSearch() {
   const { userName } = useParams();
   const [value, setValue] = useState(userName ?? "");
@@ -17,7 +20,7 @@ export default function MoxfieldSearch() {
       <Form
         onSubmit={async (e) => {
           e.preventDefault();
-          history.add(value);
+          if (!isLink(value)) history.add(value);
           await navigate(`/user/moxfield/${value}`);
         }}
         disabled={value.length < 3}
@@ -30,7 +33,7 @@ export default function MoxfieldSearch() {
             placeholder="moxfield username"
             onValueChange={(v) => setValue(v.trim())}
             value={value}
-            history={history.items}
+            history={history.items.filter((item) => !isLink(item))}
             onRemove={history.remove}
             onClear={history.clear}
           />

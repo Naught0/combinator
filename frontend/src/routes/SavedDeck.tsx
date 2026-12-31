@@ -19,7 +19,7 @@ import { isHttpStatus } from "@/services/api";
 import { getLoginUrl } from "@/services/auth";
 import { getSavedDeckCombos } from "@/services/savedDecks";
 
-/** A pasted list from My Decks. Only its owner can open it. */
+/** A pasted list from Saved. Only its owner can open it. */
 export function SavedDeck() {
   const { id } = useParams<{ id: string }>();
   // A fresh editor per deck, so one deck's unsaved clicks can't reach another
@@ -97,7 +97,7 @@ function SavedDeckPage({ id }: { id?: string }) {
           className="inline-flex w-fit items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200"
         >
           <FontAwesomeIcon icon={faArrowLeft} />
-          My Decks
+          Saved
         </Link>
         {editing ? (
           <DeckEditPanel

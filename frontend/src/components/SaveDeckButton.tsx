@@ -11,7 +11,7 @@ import { errorDetail } from "@/services/api";
 import { getLoginUrl } from "@/services/auth";
 import { ActionButton } from "./ui/action-button";
 
-/** Saves a deck from a deck site to My Decks, or takes it back out. */
+/** Saves a deck from a deck site to Saved, or takes it back out. */
 export function SaveDeckButton({
   source,
   deckId,
@@ -42,8 +42,8 @@ export function SaveDeckButton({
       <ActionButton
         tone="saved"
         icon={faSaved}
-        aria-label="Saved. Remove from My Decks"
-        title="Remove from My Decks"
+        aria-label="Saved. Remove from Saved"
+        title="Remove from Saved"
         loading={remove.isPending}
         onClick={() => remove.mutate(savedId)}
       >

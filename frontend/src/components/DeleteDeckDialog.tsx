@@ -24,7 +24,7 @@ export function DeleteDeckDialog({
     <Dialog
       open={!!deck}
       onClose={onClose}
-      title={pasted ? "Delete deck?" : "Remove from My Decks?"}
+      title={pasted ? "Delete deck?" : "Remove from Saved?"}
     >
       {deck && (
         <>

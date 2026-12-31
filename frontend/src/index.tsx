@@ -33,8 +33,8 @@ const Account = lazy(() =>
   import("./routes/Account").then((m) => ({ default: m.Account })),
 );
 
-const MyDecks = lazy(() =>
-  import("./routes/MyDecks").then((m) => ({ default: m.MyDecks })),
+const Saved = lazy(() =>
+  import("./routes/Saved").then((m) => ({ default: m.Saved })),
 );
 const SavedDeck = lazy(() =>
   import("./routes/SavedDeck").then((m) => ({ default: m.SavedDeck })),
@@ -79,7 +79,7 @@ if (elem) {
               />
               <Route path="/deck/:source/:deckId" element={<DeckCombos />} />
               <Route path="/account" element={<Account />} />
-              <Route path="/my-decks" element={<MyDecks />} />
+              <Route path="/my-decks" element={<Saved />} />
               <Route path="/my-decks/:id" element={<SavedDeck />} />
               <Route path="/paste/:deckId" element={<PasteCombos />} />
               <Route path="/deck/*" element={<RedirectDeck />} />

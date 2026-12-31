@@ -17,7 +17,7 @@ import { TabContainer } from "./TabContainer";
 import { Loading } from "./Loading";
 import { parseCardList } from "./util/cardList";
 import { ActionButton } from "./components/ui/action-button";
-import { MyDecksLink } from "./components/MyDecksLink";
+import { SavedCard } from "./components/SavedCard";
 import { useMe } from "./hooks/useMe";
 import { getLoginUrl } from "./services/auth";
 
@@ -185,7 +185,7 @@ export function Search() {
             {getMessage(searchType)}
           </article>
         </div>
-        {!hasResults && <MyDecksLink />}
+        {!hasResults && <SavedCard />}
       </div>
 
       {searchType === SearchType.PASTE &&

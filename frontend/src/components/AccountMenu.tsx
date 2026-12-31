@@ -101,7 +101,7 @@ export function AccountMenu() {
                 className={itemClass}
                 onClick={() => setOpen(false)}
               >
-                My Decks
+                Saved
               </Link>
               <Link
                 to="/account"

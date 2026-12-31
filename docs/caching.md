@@ -79,10 +79,11 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 6. A deck never seen in this browser still waits on two requests in a row: the
    stored deck, then its stored combos.
 
-## Saved decks
+## Saved decks and people
 
-"My Decks" is the one private thing. It lives in the main database
-(`saved_decks`), not the cache, and only its owner can read it.
+"Saved" is the one private thing. It lives in the main database, not the cache,
+and only its owner can read it: decks in `saved_decks`, people as `saved_user`
+rows in `user_history`.
 
 - A linked deck keeps a summary (name, format, art, card names for search) as of
   the last save or resync. Opening it goes to the normal deck page, which is live.

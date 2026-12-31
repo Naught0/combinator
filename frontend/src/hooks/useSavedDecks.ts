@@ -112,7 +112,7 @@ export function useDeleteDeck() {
   return useMutation({
     mutationFn: deleteDeck,
     onSuccess: (_, id) => {
-      toast.success("Removed from My Decks");
+      toast.success("Removed from Saved");
       const deckKey = queryKeys.savedDeck(id);
       // Its own page may still be open: refetching would flash "not found"
       // before that page gets to leave

@@ -11,8 +11,10 @@ import { AddDeckDialog } from "@/components/DeckDialog";
 import { DeckTile } from "@/components/DeckTile";
 import { DeleteDeckDialog } from "@/components/DeleteDeckDialog";
 import { Notice } from "@/components/Notice";
+import { SavedPeople } from "@/components/SavedPeople";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useMe } from "@/hooks/useMe";
 import { useSavedDecks, useSyncDeck } from "@/hooks/useSavedDecks";
 import { Loading } from "@/Loading";
@@ -103,11 +105,9 @@ function SavedDeckTile({
             className={`${onArt} text-zinc-200 hover:bg-rose-950/90`}
             icon={pasted ? faTrash : faXmark}
             aria-label={
-              pasted
-                ? `Delete ${deck.name}`
-                : `Remove ${deck.name} from My Decks`
+              pasted ? `Delete ${deck.name}` : `Remove ${deck.name} from Saved`
             }
-            title={pasted ? "Delete" : "Remove from My Decks"}
+            title={pasted ? "Delete" : "Remove from Saved"}
             onClick={onDelete}
           />
         </>
@@ -116,7 +116,9 @@ function SavedDeckTile({
   );
 }
 
-export function MyDecks() {
+/** Everything the user has saved: decks, and people whose decks they follow. */
+export function Saved() {
+  const [searchParams] = useSearchParams();
   const { data: me, isLoading: meLoading, isError, refetch } = useMe();
   if (meLoading) return <Loading size="lg" />;
   if (isError)
@@ -129,16 +131,42 @@ export function MyDecks() {
     );
   if (!me)
     return (
-      <Notice title="Log in to save decks">
+      <Notice title="Log in to save decks and people">
         <p className="text-sm text-zinc-400 md:text-base">
-          Keep deck links and card lists in one place
+          Keep decks and the people who build them in one place
         </p>
         <Button size="sm" onClick={() => window.location.assign(getLoginUrl())}>
           Log in with Discord
         </Button>
       </Notice>
     );
-  return <SavedDeckList />;
+
+  // Each tab leaves the other's filters in the link
+  const people = searchParams.get("tab") === "people";
+  const linkTo = (tab: "decks" | "people") => {
+    const params = new URLSearchParams(searchParams);
+    if (tab === "people") params.set("tab", tab);
+    else params.delete("tab");
+    return `/my-decks?${params}`;
+  };
+  return (
+    <div className="flex w-full max-w-screen-2xl flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col gap-3">
+        <h1 className="font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
+          Saved
+        </h1>
+        <SegmentedControl
+          size="sm"
+          value={people ? "people" : "decks"}
+          items={[
+            { value: "decks", label: "Decks", to: linkTo("decks") },
+            { value: "people", label: "People", to: linkTo("people") },
+          ]}
+        />
+      </div>
+      {people ? <SavedPeople /> : <SavedDeckList />}
+    </div>
+  );
 }
 
 function SavedDeckList() {
@@ -159,16 +187,10 @@ function SavedDeckList() {
     <div className="flex w-full max-w-screen-2xl flex-col gap-3 sm:gap-5">
       {/* Same width as the filters below, so the button lines up with their edge */}
       <div className="flex w-full flex-wrap items-center justify-between gap-3 md:max-w-screen-md">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
-            My Decks
-          </h1>
-          {data && (
-            <p className="text-sm text-zinc-400">
-              {data.totalResults} deck{data.totalResults === 1 ? "" : "s"}
-            </p>
-          )}
-        </div>
+        <p className="text-sm text-zinc-400">
+          {data &&
+            `${data.totalResults} deck${data.totalResults === 1 ? "" : "s"}`}
+        </p>
         <ActionButton
           tone="primary"
           icon={faPlus}

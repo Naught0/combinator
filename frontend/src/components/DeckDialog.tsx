@@ -238,7 +238,7 @@ export function SaveListDialog({
   onSaved: (saved: SaveResult) => void;
 }) {
   return (
-    <Dialog {...props} title="Save to My Decks">
+    <Dialog {...props} title="Save deck">
       <ListForm initial={{ list }} onSaved={onSaved} />
     </Dialog>
   );

@@ -29,3 +29,6 @@ export const savedDeckPath = (deck: SavedDeckSummary) =>
   deck.source === "paste"
     ? `/my-decks/${deck.id}`
     : `/deck/${deck.source}/${encodeURIComponent(deck.deck_id)}`;
+
+export const userPath = (name: string) =>
+  `/user/moxfield/${encodeURIComponent(name)}`;

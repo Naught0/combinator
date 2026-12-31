@@ -10,6 +10,8 @@ type HistoryInputProps = Omit<InputProps, "value" | "onChange"> & {
   history: string[];
   onRemove: (entry: string) => void;
   onClear: () => void;
+  /** Image shown at the left of the input */
+  icon?: string;
 };
 
 export function HistoryInput({
@@ -18,6 +20,7 @@ export function HistoryInput({
   history,
   onRemove,
   onClear,
+  icon,
   className,
   ...inputProps
 }: HistoryInputProps) {
@@ -46,44 +49,56 @@ export function HistoryInput({
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <Input
-        type="search"
-        enterKeyHint="search"
-        {...inputProps}
-        className={cn(
-          "[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
-          className,
+      <div className="relative">
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 select-none rounded-sm"
+          />
         )}
-        role="combobox"
-        aria-expanded={visible}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-        value={value}
-        onChange={(e) => {
-          onValueChange(e.target.value);
-          setOpen(true);
-          setActive(-1);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") return setOpen(false);
-          if (!visible) {
-            if (e.key === "ArrowDown") setOpen(true);
-            return;
+        <Input
+          type="search"
+          enterKeyHint="search"
+          {...inputProps}
+          className={cn(
+            "[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+            icon && "pl-10",
+            className,
+          )}
+          role="combobox"
+          aria-expanded={visible}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            active >= 0 ? `${listId}-${active}` : undefined
           }
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setActive((a) => (a + 1) % options.length);
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((a) => (a <= 0 ? options.length - 1 : a - 1));
-          } else if (e.key === "Enter" && active >= 0) {
-            e.preventDefault();
-            select(options[active]);
-          }
-        }}
-      />
+          value={value}
+          onChange={(e) => {
+            onValueChange(e.target.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") return setOpen(false);
+            if (!visible) {
+              if (e.key === "ArrowDown") setOpen(true);
+              return;
+            }
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((a) => (a + 1) % options.length);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((a) => (a <= 0 ? options.length - 1 : a - 1));
+            } else if (e.key === "Enter" && active >= 0) {
+              e.preventDefault();
+              select(options[active]);
+            }
+          }}
+        />
+      </div>
       {visible && (
         <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-xl shadow-black/50">
           <ul

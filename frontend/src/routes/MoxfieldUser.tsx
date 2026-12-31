@@ -20,6 +20,7 @@ import {
 } from "@/UserDeck/hooks/useRemoveDefaultParams";
 import { formats } from "@/util/moxfield";
 import { Hyperlink } from "@/Hyperlink";
+import { SaveUserButton } from "@/components/SaveUserButton";
 import { IndexBanner } from "@/components/IndexBanner";
 import { defaultFormValues } from "@/UserDeckFilterForm";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -127,9 +128,12 @@ export function MoxfieldUser() {
   return (
     <div className="flex w-full max-w-screen-2xl flex-col gap-3 sm:gap-5">
       <div className="flex flex-col gap-1">
-        <h1 className="font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
-          {userName}&apos;s decks
-        </h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="min-w-0 break-words font-serif text-xl font-bold sm:text-3xl xl:text-4xl">
+            {userName}&apos;s decks
+          </h1>
+          {userName && <SaveUserButton name={userName} />}
+        </div>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
           {data && (
             <>
@@ -176,9 +180,7 @@ export function MoxfieldUser() {
         pageSize={parseInt(searchParams.get("pageSize") || "12")}
         loading={isLoading}
       >
-        {data?.data.map((deck) => (
-          <Deck key={deck.id} deck={deck} />
-        ))}
+        {data?.data.map((deck) => <Deck key={deck.id} deck={deck} />)}
       </UserDecksContainer>
       {error && (
         <DeckListMessage

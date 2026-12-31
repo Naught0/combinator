@@ -7,6 +7,7 @@ export const queryKeys = {
     fmt
       ? (["moxfield-index", userName.toLowerCase(), fmt] as const)
       : (["moxfield-index", userName.toLowerCase()] as const),
+  savedUsers: ["saved-users"] as const,
   savedDecks: ["saved-decks"] as const,
   savedDeckLists: ["saved-decks", "list"] as const,
   savedDeckList: (params: Record<string, string>) =>

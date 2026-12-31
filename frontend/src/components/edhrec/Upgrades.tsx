@@ -57,9 +57,7 @@ function UpgradeTile({
       <div className="relative w-20 shrink-0 bg-zinc-800 sm:w-24">
         <img
           src={
-            id
-              ? scryfallImage(id, "art_crop")
-              : cardNameToImageSrc(card.name, "art_crop")
+            id ? scryfallImage(id, "art") : cardNameToImageSrc(card.name, "art")
           }
           alt=""
           loading="lazy"

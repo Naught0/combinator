@@ -1,6 +1,6 @@
 export const cardNameToImageSrc = (
   cardName: string,
-  version: "normal" | "art_crop" = "normal",
+  version: "normal" | "art_crop" | "art" = "normal",
 ): string => {
   return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cardName)}&format=image&version=${version}`;
 };

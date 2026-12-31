@@ -56,5 +56,9 @@ export function countTypes(cards: DeckCard[]) {
 }
 
 /** Scryfall's picture of a card by its id, straight from their image host. */
-export const scryfallImage = (id: string, size: "normal" | "art_crop") =>
-  `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.jpg`;
+export const scryfallImage = (
+  id: string,
+  /** "art" is the same picture as "art_crop", as a lighter WebP */
+  size: "normal" | "art_crop" | "art",
+) =>
+  `https://cards.scryfall.io/${size}/front/${id[0]}/${id[1]}/${id}.${size === "art" ? "webp" : "jpg"}`;

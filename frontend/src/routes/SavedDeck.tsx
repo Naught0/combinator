@@ -6,6 +6,7 @@ import { ComboTabs } from "@/ComboTabs";
 import { EditDeckDialog } from "@/components/DeckDialog";
 import { DeckEditPanel } from "@/components/DeckEditPanel";
 import { DeleteDeckDialog } from "@/components/DeleteDeckDialog";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { Notice } from "@/components/Notice";
 import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
@@ -117,9 +118,16 @@ function SavedDeckPage({ id }: { id?: string }) {
             meta={deckData.meta!}
             cards={deckData.cards}
             actions={
-              <ActionButton icon={faPen} onClick={() => setEditing(true)}>
-                Edit deck
-              </ActionButton>
+              <>
+                <ActionButton icon={faPen} onClick={() => setEditing(true)}>
+                  Edit deck
+                </ActionButton>
+                <FavoriteButton
+                  kind="deck"
+                  value={`paste/${deck.id}`}
+                  title={deck.name}
+                />
+              </>
             }
           />
         )}

@@ -14,3 +14,23 @@ export const hoverPreviewsAtom = atomWithStorage<boolean>(
   "hoverPreviews",
   true,
 );
+
+/** Where a hovered card's preview shows, in reading order */
+export const PREVIEW_POSITIONS = [
+  "top-left",
+  "top",
+  "top-right",
+  "left",
+  "center",
+  "right",
+  "bottom-left",
+  "bottom",
+  "bottom-right",
+] as const;
+export type PreviewPosition = (typeof PREVIEW_POSITIONS)[number];
+export const DEFAULT_PREVIEW_POSITION: PreviewPosition = "top-right";
+
+export const previewPositionAtom = atomWithStorage<PreviewPosition>(
+  "previewPosition",
+  DEFAULT_PREVIEW_POSITION,
+);

@@ -8,11 +8,11 @@ const HIDE_DELAY = 100;
 interface CardPreview {
   name: string;
   image: string;
-  /** In the corner for a mouse, filling the screen for a tap */
-  mode: "corner" | "lightbox";
+  /** At the position picked in settings for a mouse, filling the screen for a tap */
+  mode: "floating" | "lightbox";
   /** The name or image it was opened from */
   trigger: Element;
-  /** What the corner preview should try not to cover */
+  /** What the floating preview should try not to cover */
   avoid: DOMRect;
 }
 
@@ -37,7 +37,7 @@ const hideOnUnmount = (el: HTMLElement | null) => () => {
   if (el && isOpenFrom(el)) hideCardPreview();
 };
 
-/** Spread on a card name or image to preview it: in the corner while a mouse
+/** Spread on a card name or image to preview it: off to the side while a mouse
  * hovers it (unless turned off in settings) or after a click, and full screen
  * after a tap. Put data-preview-group on a group of overlapping cards so the
  * preview keeps clear of them all, and stays put between them. */
@@ -64,8 +64,8 @@ export function cardPreviewProps(name: string, image?: string) {
       // With hovering off, this still keeps a clicked-open preview from closing
       if (!store.get(hoverPreviewsAtom) && !isOpenFrom(el)) return;
       window.clearTimeout(timer);
-      if (store.get(cardPreviewAtom)) show(el, "corner");
-      else timer = window.setTimeout(() => show(el, "corner"), SHOW_DELAY);
+      if (store.get(cardPreviewAtom)) show(el, "floating");
+      else timer = window.setTimeout(() => show(el, "floating"), SHOW_DELAY);
     },
     onPointerLeave: (e: React.PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -78,7 +78,7 @@ export function cardPreviewProps(name: string, image?: string) {
     onClick: (e: React.MouseEvent) => {
       if (lastPointerType !== "mouse") show(e.currentTarget, "lightbox");
       else if (isOpenFrom(e.currentTarget)) hideCardPreview();
-      else show(e.currentTarget, "corner");
+      else show(e.currentTarget, "floating");
     },
   };
 }

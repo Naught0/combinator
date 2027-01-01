@@ -2,28 +2,40 @@ import { useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { cardPreviewAtom, hideCardPreview } from "./cardPreview";
 import { cn } from "./lib/utils";
-import { cardPreviewSizeAtom, hoverPreviewsAtom } from "./settings";
+import {
+  cardPreviewSizeAtom,
+  hoverPreviewsAtom,
+  previewPositionAtom,
+  type PreviewPosition,
+} from "./settings";
 
 const CARD_RATIO = 488 / 680;
-// Matches the page's max-w-screen-2xl, so on an ultrawide screen the corner
-// is the content's, not the monitor's
+// Matches the page's max-w-screen-2xl, so on an ultrawide screen the sides
+// are the content's, not the monitor's
 const PAGE_MAX_PX = 1536;
 const MARGIN = 16;
 
 const cardClass =
   "block aspect-[488/680] w-full rounded-[4.75%_/_3.4%] bg-zinc-800 shadow-2xl shadow-black";
 
-/** The bottom right corner, or whichever covers the least of `avoid` */
-function pickCorner(avoid: DOMRect, size: number) {
+/** The chosen spot on the page. One at the side swaps to the other side when
+ * that covers less of `avoid`; the middle ones never move. */
+function placePreview(avoid: DOMRect, size: number, position: PreviewPosition) {
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const width = Math.min(size, vw / 2 - MARGIN, (vh - 2 * MARGIN) * CARD_RATIO);
   const height = width / CARD_RATIO;
   const gutter = Math.max(0, (vw - PAGE_MAX_PX) / 2) + MARGIN;
-  const right = vw - gutter - width;
-  const bottom = vh - MARGIN - height;
+  const leftSide = gutter;
+  const rightSide = vw - gutter - width;
 
-  const covered = ({ left, top }: { left: number; top: number }) =>
+  const top = position.startsWith("top")
+    ? MARGIN
+    : position.startsWith("bottom")
+      ? vh - MARGIN - height
+      : (vh - height) / 2;
+
+  const covered = (left: number) =>
     Math.max(
       0,
       Math.min(left + width, avoid.right) - Math.max(left, avoid.left),
@@ -32,13 +44,15 @@ function pickCorner(avoid: DOMRect, size: number) {
       0,
       Math.min(top + height, avoid.bottom) - Math.max(top, avoid.top),
     );
-  const corner = [
-    { left: right, top: bottom },
-    { left: gutter, top: bottom },
-    { left: right, top: MARGIN },
-    { left: gutter, top: MARGIN },
-  ].reduce((best, c) => (covered(c) < covered(best) ? c : best));
-  return { ...corner, width };
+  const unlessCovered = (left: number, other: number) =>
+    covered(other) < covered(left) ? other : left;
+
+  const left = position.endsWith("left")
+    ? unlessCovered(leftSide, rightSide)
+    : position.endsWith("right")
+      ? unlessCovered(rightSide, leftSide)
+      : (vw - width) / 2;
+  return { left, top, width };
 }
 
 // A popover and a modal both open in the browser's top layer, so they show
@@ -54,11 +68,12 @@ const openModal = (el: HTMLDialogElement | null) => {
 export function CardPreviewOverlay() {
   const preview = useAtomValue(cardPreviewAtom);
   const size = useAtomValue(cardPreviewSizeAtom);
+  const position = useAtomValue(previewPositionAtom);
   // Unused here, but a stored atom only loads its saved value once mounted,
   // and the triggers read this one straight from the store
   useAtomValue(hoverPreviewsAtom);
 
-  const trigger = preview?.mode === "corner" ? preview.trigger : undefined;
+  const trigger = preview?.mode === "floating" ? preview.trigger : undefined;
   useEffect(() => {
     if (!trigger) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -84,13 +99,13 @@ export function CardPreviewOverlay() {
     />
   );
 
-  if (preview.mode === "corner")
+  if (preview.mode === "floating")
     return (
       <div
         ref={openPopover}
         popover="manual"
         className="pointer-events-none inset-auto m-0 overflow-visible border-0 bg-transparent p-0"
-        style={pickCorner(preview.avoid, size)}
+        style={placePreview(preview.avoid, size, position)}
       >
         {image()}
       </div>

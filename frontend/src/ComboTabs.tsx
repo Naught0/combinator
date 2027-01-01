@@ -4,6 +4,8 @@ import { CardFilter, ViewMode } from "./CardFilter";
 import { Segment, SegmentedControl } from "./components/ui/segmented-control";
 import { Input } from "./components/ui/input";
 import { useFilteredCombos } from "./hooks/useComboData";
+import { CardFilterContext, useCardFilter } from "./hooks/useCardFilter";
+import { CardFilterChips } from "./components/CardFilterChips";
 import { Loading } from "./Loading";
 import { getComboData, getStoredCombos } from "./services";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -128,6 +130,7 @@ export function ComboTabs({
   const add1Count = countLegal(allCombos?.almostIncluded, showIllegal);
   const comboData =
     activeTab === "add-1" ? allCombos?.almostIncluded : allCombos?.included;
+  const cardFilter = useCardFilter(deckData.cards);
   const {
     filter,
     setFilter,
@@ -140,7 +143,9 @@ export function ComboTabs({
     format,
     showIllegal: activeTab === "add-1" && showIllegal,
     expandTemplates: activeTab === "add-1",
+    withCardNames: cardFilter.picked,
   });
+  const filtering = !!filter || cardFilter.picked.length > 0;
   const noCombos = !comboData?.length;
   const noFilteredCombos = filteredCombos.length < 1;
   const [searchViewMode, setSearchViewMode] = useState<ViewMode>(
@@ -263,16 +268,29 @@ export function ComboTabs({
             <ListControls />
           </div>
         )}
-        {(activeTab === "combos" || activeTab === "add-1") && searchInput}
+        {(activeTab === "combos" || activeTab === "add-1") && (
+          <>
+            {searchInput}
+            <CardFilterChips
+              picked={cardFilter.picked}
+              toggle={cardFilter.toggle}
+              clear={cardFilter.clear}
+              combos={filteredCombos}
+              cards={deckData.cards}
+            />
+          </>
+        )}
         <div className="flex flex-col gap-6">
           {activeTab === "combos" && (
-            <Combos
-              noCombos={noCombos}
-              filter={filter}
-              noFilteredCombos={noFilteredCombos}
-              deckData={deckData}
-              filteredCombos={filteredCombos}
-            />
+            <CardFilterContext.Provider value={cardFilter.context}>
+              <Combos
+                noCombos={noCombos}
+                filtering={filtering}
+                noFilteredCombos={noFilteredCombos}
+                deckData={deckData}
+                filteredCombos={filteredCombos}
+              />
+            </CardFilterContext.Provider>
           )}
 
           {activeTab === "add-1" && templateTruncatedAt != null && (
@@ -282,8 +300,16 @@ export function ComboTabs({
             </p>
           )}
           {activeTab === "add-1" && groupedByMissing && (
-            <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
+            <CardFilterContext.Provider value={cardFilter.context}>
+              <GroupedCombos data={groupedByMissing} cards={deckData.cards} />
+            </CardFilterContext.Provider>
           )}
+          {activeTab === "add-1" &&
+            filtering &&
+            !noCombos &&
+            noFilteredCombos && (
+              <h1 className="mt-6 text-2xl">No combos matching search</h1>
+            )}
           {activeTab === "edhrec" && showEdhrec && (
             <EdhrecTab
               deckData={deckData}

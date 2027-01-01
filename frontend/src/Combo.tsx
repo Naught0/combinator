@@ -8,6 +8,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { HoverableCard } from "./HoverableCard";
+import { FilterCardName } from "./components/FilterCardName";
 import { cn } from "./lib/utils";
 import { TemplateSlot } from "./TemplateSlot";
 import { filledTemplates, templateLabel } from "./templates";
@@ -48,8 +49,9 @@ function ComboCardHeading({
 }
 
 /** Card names joined with plus signs, shared by the combo card and the
- * dialog; names get hover previews only when hoverable. The dialog's is
- * smaller on small screens. */
+ * dialog; names get hover previews only when hoverable. On the combo card the
+ * deck's cards filter the list when clicked. The dialog's is smaller on small
+ * screens. */
 export function ComboTitle({
   missingCard,
   missingIsTemplate = false,
@@ -89,11 +91,19 @@ export function ComboTitle({
           {(idx !== 0 || !!missingCard) && (
             <FontAwesomeIcon icon={faPlus} className="text-zinc-400" />
           )}
-          <ComboCardHeading
-            card={c}
-            isHoverable={hoverable}
-            className={nameClass}
-          />
+          {inDialog ? (
+            <ComboCardHeading
+              card={c}
+              isHoverable={hoverable}
+              className={nameClass}
+            />
+          ) : (
+            <FilterCardName
+              card={c}
+              hoverable={hoverable}
+              className="font-serif text-xl font-bold"
+            />
+          )}
         </div>
       ))}
       {templates.map((t, idx) => (

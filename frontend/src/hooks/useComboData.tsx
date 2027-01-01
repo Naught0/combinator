@@ -6,6 +6,7 @@ import {
   type TemplateCards,
 } from "../services/scryfall";
 import { isIllegalInFormat } from "../DeckFormat";
+import { withCards } from "./useCardFilter";
 
 /** An Add-1 group: the one card to add, or a template slot ("Haste Enabler")
  * that names a kind of card when it can't be expanded into real ones. */
@@ -24,12 +25,15 @@ export const useFilteredCombos = ({
   format,
   showIllegal = false,
   expandTemplates = false,
+  withCardNames,
 }: {
   deckData: DeckData;
   combos: AlmostIncluded[];
   format?: string | null;
   showIllegal?: boolean;
   expandTemplates?: boolean;
+  /** Only combos that use every one of these cards */
+  withCardNames: string[];
 }) => {
   const [filter, setFilter] = useState("");
   // The input shows each keystroke at once; re-filtering and re-rendering
@@ -160,8 +164,9 @@ export const useFilteredCombos = ({
 
   const filteredCombos = useMemo(() => {
     const f = deferredFilter.toLowerCase();
-    if (!f) return legalCombos;
-    return legalCombos.filter((c) => {
+    const candidates = withCards(legalCombos, withCardNames);
+    if (!f) return candidates;
+    return candidates.filter((c) => {
       const inMeta = [c.description, c.otherPrerequisites].some((s) =>
         s?.toLowerCase().includes(f),
       );
@@ -182,7 +187,7 @@ export const useFilteredCombos = ({
 
       return inMeta || inCards || inProduces || inTemplate;
     });
-  }, [deferredFilter, legalCombos, templateOf, templateCards]);
+  }, [deferredFilter, legalCombos, withCardNames, templateOf, templateCards]);
 
   const groupedByMissing = useMemo(() => {
     if (!deckData?.cards || !filteredCombos) return;

@@ -12,13 +12,14 @@ import { ComboNavProvider } from "./ComboDialog";
 
 export function Combos({
   noCombos,
-  filter,
+  filtering,
   noFilteredCombos,
   deckData,
   filteredCombos,
 }: {
   noCombos: boolean;
-  filter: string;
+  /** Whether a search or picked cards narrow the combos down */
+  filtering: boolean;
   noFilteredCombos: boolean;
   deckData: DeckData;
   filteredCombos: AlmostIncluded[];
@@ -36,7 +37,7 @@ export function Combos({
           to your list
         </h1>
       )}
-      {!!filter && noFilteredCombos && (
+      {filtering && !noCombos && noFilteredCombos && (
         <h1 className="mt-6 text-2xl">No combos matching search</h1>
       )}
       {filteredCombos && layout === Layout.GRID && (

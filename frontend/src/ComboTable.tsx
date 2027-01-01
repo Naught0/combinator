@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { HoverableCard } from "./HoverableCard";
+import { FilterCardName } from "./components/FilterCardName";
 import { replaceManaSymbols } from "./manaFontMap";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
 import { cn } from "./lib/utils";
@@ -141,10 +142,9 @@ export function ComboListItem({
             )}
             {deckCards.map((c) => (
               <li key={c.id}>
-                <HoverableCard
-                  cardName={c.name}
-                  image={c.image}
-                  className="inline-flex items-center text-xs text-zinc-100 sm:text-sm"
+                <FilterCardName
+                  card={c}
+                  className="text-xs text-zinc-100 sm:text-sm"
                 />
               </li>
             ))}

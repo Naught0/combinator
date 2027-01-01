@@ -297,6 +297,7 @@ export function ComboTabs({
               viewMode={searchViewMode}
               setViewMode={setSearchViewMode}
               deckData={deckData}
+              combos={legal.included}
               filter={filter}
               searchInput={searchInput}
             />

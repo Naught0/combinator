@@ -4,13 +4,20 @@ import { HoverableCard } from "../HoverableCard";
 import { SegmentedControl } from "../components/ui/segmented-control";
 import { useDebounce } from "use-debounce";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faAlignLeft, faImage } from "@fortawesome/free-solid-svg-icons";
+import {
+  faAlignLeft,
+  faImage,
+  faInfinity,
+  faStar,
+} from "@fortawesome/free-solid-svg-icons";
 import { determineCardSuperType } from "@/util/mtg";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { useDeckEditorContext } from "@/hooks/useDeckEditor";
 import { cn } from "@/lib/utils";
-import { GameChangerBadge } from "@/components/GameChangerBadge";
-import { Switch } from "@/components/ui/switch";
+import { ComboPieceBadge, GameChangerBadge } from "@/components/CardBadges";
+import { FilterPill } from "@/components/ui/filter-pill";
+import { getComboInsights } from "@/util/comboInsights";
+import { cardKey } from "@/util/commander";
 import { DeckFormatContext, isCommanderFormat } from "@/DeckFormat";
 import {
   Select,
@@ -25,12 +32,15 @@ export type ViewMode = "image" | "text";
 export const CardFilter = ({
   filter,
   deckData,
+  combos,
   viewMode,
   setViewMode,
   searchInput,
 }: {
   filter: string;
   deckData: DeckData;
+  /** Combos in the deck, to mark their pieces */
+  combos: AlmostIncluded[];
   viewMode: ViewMode;
   setViewMode: (viewMode: ViewMode) => void;
   searchInput: ReactNode;
@@ -40,6 +50,17 @@ export const CardFilter = ({
   const [gcOnly, setGcOnly] = useState(false);
   const showGameChangers = isCommanderFormat(useContext(DeckFormatContext));
   const gcFilterActive = showGameChangers && gcOnly;
+  const [piecesOnly, setPiecesOnly] = useState(false);
+  const combosByCard = useMemo(
+    () =>
+      new Map(
+        getComboInsights(deckData.cards, combos, []).pieces.map((p) => [
+          cardKey(p.name),
+          p.combos.length,
+        ]),
+      ),
+    [deckData.cards, combos],
+  );
   const editor = useDeckEditorContext();
   const editing = !!editor?.editing;
   const containerClass =
@@ -68,6 +89,7 @@ export const CardFilter = ({
         )
           return false;
         if (gcFilterActive && !c.game_changer) return false;
+        if (piecesOnly && !combosByCard.has(cardKey(c.name))) return false;
         const f = debouncedFilter.toLowerCase();
         return (
           c.name.toLowerCase().includes(f) ||
@@ -75,7 +97,14 @@ export const CardFilter = ({
           c.type.toLowerCase().includes(f)
         );
       }),
-    [deckData, debouncedFilter, typeFilter, gcFilterActive],
+    [
+      deckData,
+      debouncedFilter,
+      typeFilter,
+      gcFilterActive,
+      piecesOnly,
+      combosByCard,
+    ],
   );
   const groupedCards = useMemo(() => {
     if (!filteredCards) return [];
@@ -96,6 +125,8 @@ export const CardFilter = ({
   }, [filteredCards]);
   // Hides a card as soon as it's taken out, before the save comes back
   const inDeck = (card: DeckCard) => !editor || editor.quantity(card.name) > 0;
+  const shownCount = (test: (card: DeckCard) => unknown) =>
+    deckData.cards.filter((c) => inDeck(c) && test(c)).length;
   return (
     <div className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -133,7 +164,7 @@ export const CardFilter = ({
             <p className="text-xs font-bold uppercase text-zinc-300">
               card type
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Select value={typeFilter} onValueChange={setTypeFilter}>
                 <SelectTrigger className="w-48 capitalize">
                   <SelectValue />
@@ -147,17 +178,34 @@ export const CardFilter = ({
                   ))}
                 </SelectContent>
               </Select>
+              <FilterPill
+                icon={faInfinity}
+                label="Combo pieces"
+                count={shownCount((c) => combosByCard.has(cardKey(c.name)))}
+                active={piecesOnly}
+                onChange={setPiecesOnly}
+                iconClassName="text-matisse-300"
+                activeClassName="border-matisse-400 bg-matisse-600/40 text-matisse-100 hover:border-matisse-300"
+              />
               {showGameChangers && (
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={gcOnly} onCheckedChange={setGcOnly} />
-                  Game Changers only
-                </label>
+                <FilterPill
+                  icon={faStar}
+                  label="Game Changers"
+                  count={shownCount((c) => c.game_changer)}
+                  active={gcOnly}
+                  onChange={setGcOnly}
+                  iconClassName="text-amber-200/90"
+                  activeClassName="border-amber-200/60 bg-amber-200/15 text-amber-100 hover:border-amber-200"
+                />
               )}
             </div>
           </div>
         </div>
         {searchInput}
       </div>
+      {groupedCards.length === 0 && (
+        <p className="text-zinc-400">No cards match these filters</p>
+      )}
       <div className="grid gap-6">
         {groupedCards.map(([supertype, cards]) => (
           <div key={supertype}>
@@ -189,6 +237,12 @@ export const CardFilter = ({
                         </span>
                       )}
                       <HoverableCard cardName={card.name} image={card.image} />
+                      {combosByCard.has(cardKey(card.name)) && (
+                        <ComboPieceBadge
+                          combos={combosByCard.get(cardKey(card.name)) ?? 0}
+                          className="ml-1.5 self-center"
+                        />
+                      )}
                       {showGameChangers && card.game_changer && (
                         <GameChangerBadge className="ml-1.5 self-center" />
                       )}
@@ -203,9 +257,17 @@ export const CardFilter = ({
                           className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-lg shadow-black/60"
                         />
                       )}
-                      {showGameChangers && card.game_changer && (
-                        <GameChangerBadge className="absolute right-2 top-2 h-7 w-7 text-sm" />
-                      )}
+                      <div className="absolute right-2 top-2 flex gap-1.5">
+                        {combosByCard.has(cardKey(card.name)) && (
+                          <ComboPieceBadge
+                            combos={combosByCard.get(cardKey(card.name)) ?? 0}
+                            className="h-7 w-7 bg-matisse-700 text-sm text-white shadow-md shadow-black/60"
+                          />
+                        )}
+                        {showGameChangers && card.game_changer && (
+                          <GameChangerBadge className="h-7 w-7 text-sm" />
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

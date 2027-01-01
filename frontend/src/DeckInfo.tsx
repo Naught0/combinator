@@ -13,7 +13,7 @@ import { Badge } from "./components/ui/badge";
 import { formats } from "./util/moxfield";
 import { isCommanderFormat } from "./DeckFormat";
 import { HoverableCard } from "./HoverableCard";
-import { GameChangerBadge } from "./components/GameChangerBadge";
+import { GameChangerBadge } from "./components/CardBadges";
 import {
   Tooltip,
   TooltipContent,

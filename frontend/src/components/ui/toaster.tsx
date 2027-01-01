@@ -1,19 +1,19 @@
 import { Toaster as Sonner } from "sonner";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faCheck,
-  faExclamation,
-  faInfo,
+  faCircleCheck,
+  faCircleExclamation,
+  faCircleInfo,
   faTriangleExclamation,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import "@/style/toaster.css";
 
 const icons = {
-  success: <FontAwesomeIcon icon={faCheck} />,
-  info: <FontAwesomeIcon icon={faInfo} />,
+  success: <FontAwesomeIcon icon={faCircleCheck} />,
+  info: <FontAwesomeIcon icon={faCircleInfo} />,
   warning: <FontAwesomeIcon icon={faTriangleExclamation} />,
-  error: <FontAwesomeIcon icon={faExclamation} />,
+  error: <FontAwesomeIcon icon={faCircleExclamation} />,
   close: <FontAwesomeIcon icon={faXmark} />,
 };
 

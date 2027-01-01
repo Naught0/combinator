@@ -35,7 +35,7 @@ const MAX_CARD_PX = 256;
 const MAX_FAN_PX = 480;
 
 /** The wide-screen layout: a tilted, overlapping row. More cards means smaller
- * ones rather than thinner slivers. */
+ * ones rather than thinner slivers. The hovered one comes to the front. */
 function CardFan({ cards }: { cards: DeckCard[] }) {
   const last = cards.length - 1;
   // In card widths: the last card shows whole, the others only in part
@@ -49,9 +49,12 @@ function CardFan({ cards }: { cards: DeckCard[] }) {
       style={{ maxWidth: Math.min(MAX_CARD_PX * span, MAX_FAN_PX) }}
     >
       {cards.map((card, i) => (
+        // Lets the mouse through, except on the strip below. That way the card
+        // in front never covers its neighbors' hover areas, and sliding across
+        // the fan goes from card to card.
         <div
           key={card.id}
-          className="group relative z-10 shrink-0"
+          className="group pointer-events-none relative z-10 shrink-0 hover:z-30"
           style={{
             width: `${width}%`,
             marginLeft: i > 0 ? `${-width * (1 - VISIBLE)}%` : undefined,
@@ -67,6 +70,10 @@ function CardFan({ cards }: { cards: DeckCard[] }) {
             alt={card.name}
           />
           <FindableCardName name={card.name} />
+          <div
+            className="pointer-events-auto absolute inset-y-0 left-0"
+            style={{ width: i < last ? `${VISIBLE * 100}%` : "100%" }}
+          />
         </div>
       ))}
     </div>

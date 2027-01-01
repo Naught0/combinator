@@ -189,7 +189,7 @@ function fanRows<T>(items: T[]): T[][] {
 }
 
 /** The combo's pieces as overlapping, tilted rows like the combo card's
- * stack, sized to fit the column */
+ * stack, sized to fit the column. The hovered one comes to the front. */
 function CardFan({
   cards,
   templates,
@@ -207,10 +207,7 @@ function CardFan({
       key: `template-${t.template.id}`,
       node: (
         // Card-shaped stand-in for "any card that fits"
-        <div
-          title="Any card that fits this description"
-          className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center"
-        >
+        <div className="flex aspect-[5/7] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-zinc-500 bg-zinc-900 p-3 text-center">
           <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
             Any card
           </span>
@@ -240,7 +237,12 @@ function CardFan({
             return (
               <div
                 key={piece.key}
-                className="relative shrink-0 rounded-2xl shadow-lg shadow-black/60"
+                title={
+                  piece.card ? undefined : "Any card that fits this description"
+                }
+                // Only the strip below takes the mouse, so the card in front
+                // never covers its neighbors' hover areas
+                className="pointer-events-none relative shrink-0 rounded-2xl shadow-lg shadow-black/60 hover:!z-30"
                 style={{
                   width: `${width}%`,
                   marginLeft: i > 0 ? `${-width * FAN_OVERLAP}%` : undefined,
@@ -252,6 +254,15 @@ function CardFan({
                   cardPreviewProps(piece.card.name, piece.card.image))}
               >
                 {piece.node}
+                <div
+                  className="pointer-events-auto absolute inset-y-0 left-0"
+                  style={{
+                    width:
+                      i < row.length - 1
+                        ? `${(1 - FAN_OVERLAP) * 100}%`
+                        : "100%",
+                  }}
+                />
               </div>
             );
           })}

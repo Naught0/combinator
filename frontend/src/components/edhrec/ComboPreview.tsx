@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ComboTitle } from "@/Combo";
 import { ComboDialog, MaximizeIcon } from "@/ComboDialog";
 import { useComboPieces } from "@/hooks/useComboPieces";
 import type { ComboNav } from "@/hooks/useComboDialog";
+import { comboName } from "@/util/comboInsights";
 
 function PreviewDialog({
   combo,
@@ -50,6 +51,7 @@ export function ComboPreview({
   cards: DeckCard[];
 }) {
   const [index, setIndex] = useState<number | null>(null);
+  const names = useMemo(() => combos.map(comboName), [combos]);
   const total = combos.length;
   const combo = index === null ? undefined : combos[index];
   const label = `+${total} ${total === 1 ? "combo" : "combos"}`;
@@ -78,6 +80,8 @@ export function ComboPreview({
               ? {
                   index,
                   total,
+                  names,
+                  onSelect: setIndex,
                   onPrev: () => setIndex((index - 1 + total) % total),
                   onNext: () => setIndex((index + 1) % total),
                 }

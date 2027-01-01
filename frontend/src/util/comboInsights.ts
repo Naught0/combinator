@@ -1,3 +1,5 @@
+import { manaSymbolsToText } from "../manaFontMap";
+import { filledTemplates, templateLabel } from "../templates";
 import { cardKey } from "./commander";
 
 /** A card and the combos it's a piece of. */
@@ -25,6 +27,13 @@ function collect(
   }
   return cards;
 }
+
+/** A combo by its pieces, as plain text: "Kiki-Jiki + Zealous Conscripts" */
+export const comboName = (combo: AlmostIncluded) =>
+  [
+    ...combo.uses.flatMap((u) => (u.card ? [u.card.name] : [])),
+    ...filledTemplates(combo).map((t) => manaSymbolsToText(templateLabel(t))),
+  ].join(" + ");
 
 export interface DeckComboInsights {
   /** The deck's cards by how many of its combos need them, most first */

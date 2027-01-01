@@ -29,16 +29,20 @@ export function createOpenComboStore() {
 
 type OpenComboStore = ReturnType<typeof createOpenComboStore>;
 
-/** A list's combo ids in order, and which one has its dialog open, so the
+/** A list's combo ids and names in order, and which one has its dialog open, so the
  * dialog can step to the previous or next combo in that list */
 export const ComboNavContext = createContext<{
   ids: string[];
+  names: string[];
   store: OpenComboStore;
 } | null>(null);
 
 export type ComboNav = {
   index: number;
   total: number;
+  /** Every combo in the list by name, to jump straight to one */
+  names: string[];
+  onSelect: (index: number) => void;
   onPrev?: () => void;
   onNext?: () => void;
 };
@@ -62,13 +66,15 @@ export function useComboDialog(id: string) {
       closeDialog: () => setLocalOpen(false),
       nav: undefined,
     };
-  const { ids, store } = ctx;
+  const { ids, names, store } = ctx;
   const index = ids.indexOf(id);
   const total = ids.length;
   // Wraps around: previous from the first goes to the last, and back
   const nav: ComboNav = {
     index,
     total,
+    names,
+    onSelect: (i) => store.set(ids[i]),
     onPrev: () => store.set(ids[(index - 1 + total) % total]),
     onNext: () => store.set(ids[(index + 1) % total]),
   };

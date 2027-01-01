@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowUpRightFromSquare,
+  faChevronDown,
   faChevronLeft,
   faChevronRight,
   faXmark,
@@ -20,6 +21,7 @@ import { CardStack } from "./CardStack";
 import { TemplateSlot } from "./TemplateSlot";
 import { templateLabel } from "./templates";
 import { cn } from "./lib/utils";
+import { comboName } from "./util/comboInsights";
 import { cardPreviewProps } from "./cardPreview";
 import {
   ComboNavContext,
@@ -141,7 +143,8 @@ export function ComboNavProvider({
 }) {
   const [store] = useState(createOpenComboStore);
   const ids = useMemo(() => combos.map((c) => c.id), [combos]);
-  const value = useMemo(() => ({ ids, store }), [ids, store]);
+  const names = useMemo(() => combos.map(comboName), [combos]);
+  const value = useMemo(() => ({ ids, names, store }), [ids, names, store]);
   return (
     <ComboNavContext.Provider value={value}>
       {children}
@@ -169,6 +172,36 @@ function NavButton({
     >
       <FontAwesomeIcon icon={icon} />
     </button>
+  );
+}
+
+/** The "3 / 16" between the arrows, which opens a list of every combo. A native
+ * select, laid invisibly over it: its menu shows above the modal and is easy
+ * to use on a phone. */
+function ComboSelect({ nav }: { nav: ComboNav }) {
+  return (
+    <div className="relative flex h-8 items-center gap-1 rounded-md border border-zinc-700 px-1.5 text-[11px] tabular-nums text-zinc-300 focus-within:ring-2 focus-within:ring-zinc-300 hover:border-zinc-500 hover:bg-zinc-800 hover:text-zinc-100 sm:gap-1.5 sm:px-2.5 sm:text-xs">
+      <span aria-hidden>
+        {nav.index + 1}
+        <span className="text-zinc-500"> / </span>
+        {nav.total}
+      </span>
+      <FontAwesomeIcon icon={faChevronDown} className="text-[10px]" />
+      <select
+        aria-label="Go to combo"
+        title="Go to combo"
+        value={nav.index}
+        onChange={(e) => nav.onSelect(Number(e.target.value))}
+        // 16px text, or iOS zooms in on focus
+        className="absolute inset-0 w-full cursor-pointer appearance-none text-base opacity-0"
+      >
+        {nav.names.map((name, i) => (
+          <option key={i} value={i} className="bg-zinc-900 text-zinc-100">
+            {i + 1}. {name}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -384,11 +417,7 @@ export function ComboDialog({
                   icon={faChevronLeft}
                   onClick={nav.onPrev}
                 />
-                <span className="min-w-[2.75rem] text-center text-[11px] tabular-nums text-zinc-400 sm:min-w-[3.5rem] sm:text-xs">
-                  {nav.index + 1}
-                  <span className="text-zinc-600"> / </span>
-                  {nav.total}
-                </span>
+                <ComboSelect nav={nav} />
                 <NavButton
                   label="Next combo"
                   icon={faChevronRight}

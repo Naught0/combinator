@@ -34,3 +34,15 @@ def test_tables_live_in_the_right_database():
 def test_indexes_exist():
     names = {r[1] for r in db.cache.fetch_all("PRAGMA index_list(deck_meta)")}
     assert "idx_deck_meta_owner" in names
+
+
+def test_settings_column_is_added_to_existing_users(tmp_path, monkeypatch):
+    db.main.reset()
+    monkeypatch.setattr(db, "LOCAL_DB_PATH", tmp_path / "old.sqlite")
+    migrations = db.main.migrations
+    monkeypatch.setattr(db.main, "migrations", migrations[:2])
+    db.main.init_schema()
+    db.execute("INSERT INTO users(discord_id, username) VALUES ('1', 'u')")
+    monkeypatch.setattr(db.main, "migrations", migrations)
+    db.main.init_schema()
+    assert db.fetch_all("SELECT username, settings_json FROM users") == [("u", None)]

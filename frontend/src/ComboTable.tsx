@@ -11,6 +11,7 @@ import { useComboPieces } from "./hooks/useComboPieces";
 import { ComboDialog, ComboNavProvider, MaximizeIcon } from "./ComboDialog";
 import { useComboDialog } from "./hooks/useComboDialog";
 import { FindableCardName } from "./CardImage";
+import { cardPreviewProps, hideCardPreview } from "./cardPreview";
 
 export function ComboTable({
   combos,
@@ -233,15 +234,19 @@ export function ComboListItem({
 
 /** The combo's cards fanned out like a hand: tilted around the middle card,
  * the outer ones dipping lower, overlapping more the more there are so they
- * always fit the column. The hovered one rises to the top. Clicking opens
- * the combo. */
+ * always fit the column. The hovered one rises to the top and previews.
+ * Clicking opens the combo. */
 function CardFan({ cards, onOpen }: { cards: DeckCard[]; onOpen: () => void }) {
   const middle = (cards.length - 1) / 2;
   return (
     <button
       type="button"
       aria-label="Expand combo"
-      onClick={onOpen}
+      data-preview-group
+      onClick={() => {
+        hideCardPreview();
+        onOpen();
+      }}
       // Room for the tilted corners and the dip of the outer cards
       className="flex w-full cursor-zoom-in px-2 pb-3 pt-2"
     >
@@ -253,6 +258,9 @@ function CardFan({ cards, onOpen }: { cards: DeckCard[]; onOpen: () => void }) {
           // most about half a card, and its image spills onto the next one
           <div
             key={c.id}
+            {...cardPreviewProps(c.name, c.image)}
+            // A click is the button's, to open the combo
+            onClick={undefined}
             className={cn(
               "relative origin-bottom transition-transform duration-150 hover:z-[5] hover:-translate-y-3",
               last ? "w-[104px] flex-none" : "min-w-0 max-w-[46px] flex-1",

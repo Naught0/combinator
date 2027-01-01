@@ -1,7 +1,5 @@
-import { useState } from "react";
-import useOnclickOutside from "react-cool-onclickoutside";
-import { useDebouncedCallback } from "use-debounce";
 import { FindableCardName } from "./CardImage";
+import { cardPreviewProps } from "./cardPreview";
 
 const getMarginTop = (index: number, totalCards: number) => {
   if (index === 0) return 0;
@@ -9,7 +7,7 @@ const getMarginTop = (index: number, totalCards: number) => {
 };
 
 /** One card of the phone layout: a column where each card tucks under the next,
- * and a tap raises it. */
+ * and a tap opens it full screen. */
 export default function StackableCard({
   card,
   index,
@@ -19,16 +17,11 @@ export default function StackableCard({
   index: number;
   totalCards: number;
 }) {
-  const [active, setActive] = useState(false);
-  const debouncedSetActive = useDebouncedCallback(setActive, 50);
-  const ref = useOnclickOutside(() => setActive(false));
-
   return (
     <div
-      className={`relative w-64 transition-all ${active ? "z-20 scale-125" : "z-10"}`}
+      className="relative z-10 w-64"
       style={{ marginTop: getMarginTop(index, totalCards) }}
-      onTouchEnd={() => debouncedSetActive((a) => !a)}
-      ref={ref}
+      {...cardPreviewProps(card.name, card.image)}
     >
       <img
         className="w-full rounded-2xl border border-zinc-700"

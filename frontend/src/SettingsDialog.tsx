@@ -145,7 +145,7 @@ export function SettingsDialog({
           <ToggleRow
             id="settingsHoverPreviews"
             label="Preview on hover"
-            description="When off, click or tap a card name to preview it"
+            description="When off, click or tap a card to preview it"
             checked={hoverPreviews}
             onChange={setHoverPreviews}
           />

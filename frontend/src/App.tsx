@@ -1,3 +1,4 @@
+import { CardPreviewOverlay } from "./CardPreviewOverlay";
 import { Footer } from "./Footer";
 import Nav from "./Nav";
 import { Suspense } from "react";
@@ -30,6 +31,7 @@ export const App = () => {
           <ScrollToTop />
         </div>
         <Footer />
+        <CardPreviewOverlay />
       </main>
     </TooltipProvider>
   );

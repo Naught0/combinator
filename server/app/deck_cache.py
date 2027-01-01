@@ -84,5 +84,14 @@ def load(source: str, deck_id: str) -> Optional[dict]:
     }
 
 
+def load_format(source: str, deck_id: str) -> Optional[str]:
+    row = db.cache.fetch_one(
+        "SELECT meta_json FROM deck_cache WHERE source = ? AND deck_id = ?",
+        (source, deck_id),
+        row=tuple[str],
+    )
+    return db.unpack_json(row[0]).get("format") if row else None
+
+
 def _card(c) -> dict:
     return c if isinstance(c, dict) else c.model_dump(mode="json")

@@ -9,6 +9,7 @@ from typing import Any, Callable, Optional, TypeVar, overload
 from pydantic import ConfigDict, TypeAdapter
 
 from app import const
+from app.legality import count_illegal, legal_count
 
 T = TypeVar("T", bound=tuple)
 
@@ -386,9 +387,47 @@ def _cache_m6(d: Database) -> None:
     )
 
 
+def _cache_m7(d: Database) -> None:
+    # How many of a snapshot's combos each format bans (see legality.py).
+    # `combo_count` here is every combo; in deck_meta it's those legal in the
+    # deck's format, as its page shows, so bring the counts stored so far in line.
+    d.ensure_column("deck_snapshots", "illegal_json", "TEXT")
+    for (hash,) in d.fetch_all("SELECT hash FROM deck_snapshots WHERE illegal_json IS NULL"):
+        # One at a time: together they can be too big to hold
+        row = d.fetch_one("SELECT combos_json FROM deck_snapshots WHERE hash = ?", (hash,))
+        try:
+            illegal = count_illegal(unpack_json(row[0]))
+        except Exception:
+            continue
+        d.execute("UPDATE deck_snapshots SET illegal_json = ? WHERE hash = ?", (illegal, hash))
+    decks = d.fetch_all(
+        "SELECT m.source, m.deck_id, m.combo_count, s.combo_count, s.illegal_json, c.meta_json "
+        "FROM deck_meta m JOIN deck_snapshots s ON s.hash = m.card_hash "
+        "JOIN deck_cache c ON c.source = m.source AND c.deck_id = m.deck_id"
+    )
+    for source, deck_id, stored, total, illegal, meta_json in decks:
+        try:
+            count = legal_count(total, illegal, unpack_json(meta_json).get("format"))
+        except Exception:
+            continue
+        if count != stored:
+            d.execute(
+                "UPDATE deck_meta SET combo_count = ? WHERE source = ? AND deck_id = ?",
+                (count, source, deck_id),
+            )
+
+
 # Append only: a migration that has run on any database must never be edited.
 MAIN_MIGRATIONS = [_main_m1, _main_m2, _main_m3]
-CACHE_MIGRATIONS = [_cache_m1, _cache_m2, _cache_m3, _cache_m4, _cache_m5, _cache_m6]
+CACHE_MIGRATIONS = [
+    _cache_m1,
+    _cache_m2,
+    _cache_m3,
+    _cache_m4,
+    _cache_m5,
+    _cache_m6,
+    _cache_m7,
+]
 
 main = Database(_connect_main, MAIN_MIGRATIONS)
 cache = Database(_connect_cache, CACHE_MIGRATIONS)

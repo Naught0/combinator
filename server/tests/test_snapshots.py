@@ -60,6 +60,48 @@ def test_snapshot_then_cached(client, combos_calls):
     assert row[0] == HASH and row[1] == 1 and row[2] is not None
 
 
+def with_combos(monkeypatch, *commander_legal):
+    """Have Commander Spellbook find a combo for each, legal in Commander or not"""
+    combo = RAW["included"][0]
+    included = [
+        {**combo, "id": str(i), "legalities": {"commander": legal, "pauperCommander": False}}
+        for i, legal in enumerate(commander_legal)
+    ]
+    monkeypatch.setattr(
+        snapshots, "fetch_combos", lambda p: {"included": included, "almostIncluded": []}
+    )
+
+
+def deck_in(format):
+    def load(source, deck_id):
+        deck = make_deck(source, deck_id)
+        deck.meta.format = format
+        return deck
+
+    return load
+
+
+@pytest.mark.parametrize(
+    "format, count", [("commander", 2), ("pauper_commander", 0), ("modern", 3), (None, 3)]
+)
+def test_counts_only_combos_legal_in_the_format(client, monkeypatch, format, count):
+    from app import deck_cache
+
+    with_combos(monkeypatch, True, False, True)
+    load = deck_in(format)
+    monkeypatch.setattr(decks_meta, "load_deck", load)
+    # once computed, then once from the stored snapshot and deck
+    for deck_id in ("x", "y"):
+        deck_cache.store(load("moxfield", deck_id))
+        r = post(client, deck_id, issue_token("moxfield", deck_id, HASH))
+        assert r.json()["combo_count"] == count
+    assert db.cache.fetch_all("SELECT combo_count FROM deck_meta") == [(count,), (count,)]
+    # every combo is still served; the page leaves out the illegal ones itself
+    assert len(client.get(f"/api/combos/{HASH}").json()["included"]) == 3
+    summary = client.get("/api/deck/moxfield/x/link-preview").json()["description"]
+    assert summary.endswith(f"{count or 'No'} combos")
+
+
 def test_forged_and_other_deck_rejected(client, combos_calls):
     sig = issue_token("moxfield", "x", HASH)
     assert post(client, "x", "bogus").status_code == 400

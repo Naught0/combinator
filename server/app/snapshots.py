@@ -1,10 +1,22 @@
 from datetime import datetime, timezone
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from app import db, deck_cache
+from app.legality import count_illegal, legal_count
 from app.models.api import Card, ComboSearchPayload, DeckResponse, Source
 from app.process import get_deck
 from app.spellbook import fetch_combos
+
+
+class SnapshotCounts(NamedTuple):
+    # Every combo, whatever the format
+    combo_count: int
+    game_changer_count: int
+    illegal_json: Optional[str]
+
+    def combos_in(self, format: Optional[str]) -> int:
+        """The combos legal in a format, which is how many a deck's page shows."""
+        return legal_count(self.combo_count, self.illegal_json, format)
 
 
 def load_deck(source: Source, deck_id: str) -> DeckResponse:
@@ -15,27 +27,27 @@ def load_deck(source: Source, deck_id: str) -> DeckResponse:
     return deck
 
 
-def build_snapshot(deck: DeckResponse) -> tuple[int, int]:
-    """Compute and store the snapshot for a server-fetched deck; returns (combos, game changers)."""
+def build_snapshot(deck: DeckResponse) -> SnapshotCounts:
+    """Compute and store the snapshot for a server-fetched deck."""
     results = fetch_combos(
         ComboSearchPayload(
             commanders=[],
             main=[Card(card=c.name, quantity=1) for c in deck.cards],
         )
     )
-    counts = (
-        len(results.get("included", [])),
-        sum(1 for c in deck.cards if c.game_changer),
+    counts = SnapshotCounts(
+        combo_count=len(results.get("included", [])),
+        game_changer_count=sum(1 for c in deck.cards if c.game_changer),
+        illegal_json=count_illegal(results),
     )
     db.cache.execute(
         "INSERT OR REPLACE INTO deck_snapshots (hash, cards_json, combos_json, "
-        "combo_count, game_changer_count) VALUES (?, ?, ?, ?, ?)",
+        "combo_count, game_changer_count, illegal_json) VALUES (?, ?, ?, ?, ?, ?)",
         (
             deck.hash,
             db.pack_json([c.model_dump(mode="json") for c in deck.cards]),
             db.pack_json(results),
-            counts[0],
-            counts[1],
+            *counts,
         ),
     )
     return counts
@@ -45,12 +57,15 @@ def link_deck_meta(
     source: str,
     deck_id: str,
     hash: str,
-    counts: tuple[int, int],
+    counts: SnapshotCounts,
     deck: Optional[DeckResponse] = None,
     source_updated_at: Optional[str] = None,
     owner: Optional[str] = None,
     fetched_at: Optional[datetime] = None,
-) -> None:
+) -> int:
+    """Record a deck's card list and counts; returns its combos legal in its format."""
+    format = deck.meta.format if deck else deck_cache.load_format(source, deck_id)
+    combo_count = counts.combos_in(format)
     db.cache.execute(
         "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count, "
         "game_changer_count, deck_name, source_updated_at, owner, updated_at, "
@@ -67,8 +82,8 @@ def link_deck_meta(
             source,
             deck_id,
             hash,
-            counts[0],
-            counts[1],
+            combo_count,
+            counts.game_changer_count,
             deck.meta.name if deck else None,
             source_updated_at,
             owner,
@@ -77,3 +92,4 @@ def link_deck_meta(
             else None,
         ),
     )
+    return combo_count

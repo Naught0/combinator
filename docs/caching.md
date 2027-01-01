@@ -37,7 +37,7 @@ Tables live in the cache database (`CACHE_DB_PATH`, `server/app/db.py`):
 | --- | --- |
 | `deck_cache` | a fetched deck (meta + cards), stored on every server fetch (deck page, scan, change check); least recently used eviction at 30k rows |
 | `deck_snapshots` | combos for a card list, keyed by its hash, stored as Commander Spellbook returned them and shaped like `POST /api/combo` when served. **Never deleted**: always ready to serve, replaced in place when a recheck finds new results |
-| `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts |
+| `deck_meta` | per deck: owner, Moxfield updated time, card hash, combo and game changer counts. The combo count is of those legal in the deck's format, like the deck page's; `deck_snapshots` counts them all and how many each format bans (`illegal_json`) |
 | `user_refresh` | when we last cheaply checked a user's decks for changes |
 | `deck_index_jobs` | the background scan of a user's decks |
 | `user_decks` | a user's deck list entries as Moxfield returned them (the catalog), filled by the scan and by the change check |

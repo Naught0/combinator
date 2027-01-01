@@ -19,7 +19,7 @@ from app.sources.moxfield.api import MoxfieldError
 from app.models.api import DeckResponse, Source
 from app.link_preview import deck_preview
 from app.models.commanders_spellbook import Results
-from app.snapshots import build_snapshot, link_deck_meta, load_deck
+from app.snapshots import SnapshotCounts, build_snapshot, link_deck_meta, load_deck
 
 router = APIRouter(prefix="/api")
 
@@ -120,9 +120,10 @@ def update_deck_meta(
     hash, issued = claim[2], claim[3]
 
     snap = db.cache.fetch_one(
-        "SELECT combo_count, game_changer_count FROM deck_snapshots WHERE hash = ?",
+        "SELECT combo_count, game_changer_count, illegal_json FROM deck_snapshots "
+        "WHERE hash = ?",
         (hash,),
-        row=tuple[int, int],
+        row=SnapshotCounts,
     )
     cached = snap is not None
     deck = None
@@ -145,10 +146,10 @@ def update_deck_meta(
 
     if cached and _superseded(source, deck_id, hash, issued):
         raise HTTPException(status_code=409, detail="Deck changed, reload it")
-    link_deck_meta(source, deck_id, hash, snap, deck, fetched_at=fetched_at)
+    combo_count = link_deck_meta(source, deck_id, hash, snap, deck, fetched_at=fetched_at)
     return {
-        "combo_count": snap[0],
-        "game_changer_count": snap[1],
+        "combo_count": combo_count,
+        "game_changer_count": snap.game_changer_count,
         "hash": hash,
         "cached": cached,
     }

@@ -46,3 +46,33 @@ def test_settings_column_is_added_to_existing_users(tmp_path, monkeypatch):
     monkeypatch.setattr(db.main, "migrations", migrations)
     db.main.init_schema()
     assert db.fetch_all("SELECT username, settings_json FROM users") == [("u", None)]
+
+
+def test_stored_combo_counts_are_corrected_for_the_format(tmp_path, monkeypatch):
+    db.cache.reset()
+    monkeypatch.setattr(db, "CACHE_DB_PATH", tmp_path / "old-cache.sqlite")
+    migrations = db.cache.migrations
+    monkeypatch.setattr(db.cache, "migrations", migrations[:6])
+    db.cache.init_schema()
+    combos = {"included": [{"legalities": {"commander": ok}} for ok in (True, False)] + [{}]}
+    for hash, packed in (("h", db.pack_json(combos)), ("broken", "x")):
+        db.cache.execute(
+            "INSERT INTO deck_snapshots (hash, cards_json, combos_json, combo_count, "
+            "game_changer_count) VALUES (?, 'x', ?, 3, 0)",
+            (hash, packed),
+        )
+    for id, hash, format in (("edh", "h", "commander"), ("none", "h", None), ("bad", "broken", "commander")):
+        db.cache.execute(
+            "INSERT INTO deck_meta (source, deck_id, card_hash, combo_count) "
+            "VALUES ('moxfield', ?, ?, 3)",
+            (id, hash),
+        )
+        db.cache.execute(
+            "INSERT INTO deck_cache (source, deck_id, hash, meta_json, cards_json) "
+            "VALUES ('moxfield', ?, ?, ?, 'x')",
+            (id, hash, db.pack_json({"format": format})),
+        )
+    monkeypatch.setattr(db.cache, "migrations", migrations)
+    db.cache.init_schema()
+    counts = dict(db.cache.fetch_all("SELECT deck_id, combo_count FROM deck_meta"))
+    assert counts == {"edh": 2, "none": 3, "bad": 3}

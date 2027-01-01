@@ -10,7 +10,7 @@ from app.card_list import card_key, parse_card_list, unmatched_names
 from app.deck_hash import card_hash
 from app.logs import logger
 from app.models.api import DeckMeta, DeckResponse, ScryfallCard, Source
-from app.snapshots import build_snapshot, load_deck
+from app.snapshots import SnapshotCounts, build_snapshot, load_deck
 from app.sources.scryfall.api import get_scryfall_cards
 from app.util import front_name, iso_utc, parse_utc
 
@@ -308,8 +308,14 @@ def search(
         sql += " AND (name LIKE ? ESCAPE '\\' OR card_names LIKE ? ESCAPE '\\')"
         params += [f"%{escaped}%"] * 2
     rows = db.fetch_all(sql, tuple(params), row=SummaryRow)
-    counts = _combo_counts({r.hash for r in rows})
-    decks = [{**_summary(r), "combo_count": counts.get(r.hash)} for r in rows]
+    counts = _snapshot_counts({r.hash for r in rows})
+    decks = [
+        {
+            **_summary(r),
+            "combo_count": counts[r.hash].combos_in(r.format) if r.hash in counts else None,
+        }
+        for r in rows
+    ]
 
     field = SORT_FIELDS[sort]
     key = (lambda d: d[field].casefold()) if field == "name" else (lambda d: d[field])
@@ -331,20 +337,27 @@ def search(
     }
 
 
-def _combo_counts(hashes: set[str]) -> dict[str, int]:
+class SnapshotRow(NamedTuple):
+    hash: str
+    combo_count: int
+    game_changer_count: int
+    illegal_json: Optional[str]
+
+
+def _snapshot_counts(hashes: set[str]) -> dict[str, SnapshotCounts]:
     if not hashes or not db.cache.available:
         return {}
     try:
         rows = db.cache.fetch_all(
-            "SELECT hash, combo_count FROM deck_snapshots "
+            "SELECT hash, combo_count, game_changer_count, illegal_json FROM deck_snapshots "
             f"WHERE hash IN ({','.join('?' for _ in hashes)})",
             tuple(hashes),
-            row=tuple[str, int],
+            row=SnapshotRow,
         )
     except Exception:
         logger.exception("Could not look up combo counts")
         return {}
-    return dict(rows)
+    return {r.hash: SnapshotCounts(*r[1:]) for r in rows}
 
 
 def ensure_snapshot(source: str, id: str, content: Content) -> None:
@@ -352,7 +365,7 @@ def ensure_snapshot(source: str, id: str, content: Content) -> None:
     if not db.cache.available or not content.cards:
         return
     try:
-        if content.hash in _combo_counts({content.hash}):
+        if content.hash in _snapshot_counts({content.hash}):
             return
         # combos are stored by card list, so the deck's identity isn't kept
         build_snapshot(

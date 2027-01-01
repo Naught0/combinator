@@ -188,9 +188,6 @@ importers:
 
   .:
     dependencies:
-      '@floating-ui/react-dom':
-        specifier: ^2.1.2
-        version: 2.1.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@fontsource-variable/ibm-plex-sans':
         specifier: ^5.2.8
         version: 5.2.8

@@ -2,10 +2,15 @@ import base64
 import json
 import threading
 import zlib
+from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, TypeVar, overload
+
+from pydantic import ConfigDict, TypeAdapter
 
 from app import const
+
+T = TypeVar("T", bound=tuple)
 
 IS_DEV = const.IS_DEV
 LOCAL_DB_PATH = Path(__file__).resolve().parent.parent / "local.sqlite"
@@ -23,6 +28,22 @@ def _is_stale_stream(error: Exception) -> bool:
     # never took effect and is safe to run again, even if it is a write.
     message = str(error).lower()
     return "stream not found" in message or "stream has expired" in message
+
+
+@lru_cache(maxsize=None)
+def _rows_adapter(row: Any) -> TypeAdapter:
+    # errors give the row and column number, but not the value, which may be private
+    return TypeAdapter(list[row], config=ConfigDict(hide_input_in_errors=True))
+
+
+def _typed(rows: list, columns: list[str], row: Any) -> list:
+    """Rows as `row`, raising if their values don't fit it."""
+    fields = list(getattr(row, "_fields", columns))
+    # Rows are matched by position, so catch a SELECT in a different order. Only a
+    # mistake in the code can cause that, so dev and the tests are where to look.
+    if IS_DEV and fields != columns:
+        raise TypeError(f"{row.__name__} has fields {fields}, but the query returns {columns}")
+    return _rows_adapter(row).validate_python(rows)
 
 
 class Database:
@@ -77,11 +98,29 @@ class Database:
 
         self._run(run)
 
-    def fetch_all(self, sql: str, params: tuple = ()) -> list[tuple]:
-        return self._run(lambda conn: list(conn.execute(sql, params).fetchall()))
+    @overload
+    def fetch_all(self, sql: str, params: tuple = ()) -> list[tuple[Any, ...]]: ...
+    @overload
+    def fetch_all(self, sql: str, params: tuple = (), *, row: type[T]) -> list[T]: ...
+    def fetch_all(self, sql: str, params: tuple = (), *, row: Any = None) -> list:
+        """Every row, typed and checked as `row`: a NamedTuple whose fields are the
+        selected columns in order, or a plain tuple type such as tuple[int]."""
 
-    def fetch_one(self, sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]:
-        rows = self.fetch_all(sql, params)
+        def run(conn):
+            cursor = conn.execute(sql, params)
+            rows = list(cursor.fetchall())
+            return rows, [c[0] for c in cursor.description or ()] if row else []
+
+        rows, columns = self._run(run)
+        return _typed(rows, columns, row) if row and rows else rows
+
+    @overload
+    def fetch_one(self, sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]: ...
+    @overload
+    def fetch_one(self, sql: str, params: tuple = (), *, row: type[T]) -> Optional[T]: ...
+    def fetch_one(self, sql: str, params: tuple = (), *, row: Any = None) -> Any:
+        """The first row, or None. See fetch_all for `row`."""
+        rows = self.fetch_all(sql, params, row=row)
         return rows[0] if rows else None
 
     def ensure_column(self, table: str, column: str, decl: str) -> None:
@@ -373,12 +412,8 @@ def execute(sql: str, params: tuple = ()) -> None:
     main.execute(sql, params)
 
 
-def fetch_all(sql: str, params: tuple = ()) -> list[tuple]:
-    return main.fetch_all(sql, params)
-
-
-def fetch_one(sql: str, params: tuple = ()) -> Optional[tuple[Any, ...]]:
-    return main.fetch_one(sql, params)
+fetch_all = main.fetch_all
+fetch_one = main.fetch_one
 
 
 def pack_json(value: Any) -> str:

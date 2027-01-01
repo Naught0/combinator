@@ -38,7 +38,9 @@ export function SegmentedControl<T extends string>({
       {items.map((item) => {
         const active = item.value === value;
         const itemClass = cn(
-          "inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 sm:flex-none [&_svg]:size-4 [&_svg]:shrink-0",
+          // No color transition: when one ends, the browser can show the old
+          // background for a frame, so the previous segment flashes
+          "inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 sm:flex-none [&_svg]:size-4 [&_svg]:shrink-0",
           size === "sm"
             ? "px-3 py-1 text-sm"
             : "px-4 py-2 text-sm sm:text-base",

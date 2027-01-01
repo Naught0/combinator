@@ -163,6 +163,7 @@ def _with_combo_counts(response: dict) -> dict:
             "SELECT deck_id, combo_count FROM deck_meta WHERE source = 'moxfield' "
             f"AND deck_id IN ({','.join('?' for _ in ids)})",
             tuple(ids),
+            row=tuple[str, Optional[int]],
         )
     except Exception:
         logger.exception("Could not look up combo counts")

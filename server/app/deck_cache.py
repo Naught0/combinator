@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from app import db
 from app.logs import logger
@@ -40,7 +40,7 @@ def forget(source: str, deck_id: str) -> None:
 
 def evict() -> None:
     """Least recently used rows go first once the table passes MAX_ROWS."""
-    row = db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache")
+    row = db.cache.fetch_one("SELECT COUNT(*) FROM deck_cache", row=tuple[int])
     if not row or row[0] <= MAX_ROWS:
         return
     db.cache.execute(
@@ -50,11 +50,19 @@ def evict() -> None:
     )
 
 
+class CachedDeck(NamedTuple):
+    hash: str
+    meta_json: str
+    cards_json: str
+    fetched_at: str
+
+
 def load(source: str, deck_id: str) -> Optional[dict]:
     row = db.cache.fetch_one(
         "SELECT hash, meta_json, cards_json, fetched_at FROM deck_cache "
         "WHERE source = ? AND deck_id = ?",
         (source, deck_id),
+        row=CachedDeck,
     )
     if not row:
         return None
@@ -69,10 +77,10 @@ def load(source: str, deck_id: str) -> Optional[dict]:
     return {
         "id": deck_id,
         "source": source,
-        "hash": row[0],
-        "meta": db.unpack_json(row[1]),
-        "cards": db.unpack_json(row[2]),
-        "fetched_at": row[3],
+        "hash": row.hash,
+        "meta": db.unpack_json(row.meta_json),
+        "cards": db.unpack_json(row.cards_json),
+        "fetched_at": row.fetched_at,
     }
 
 

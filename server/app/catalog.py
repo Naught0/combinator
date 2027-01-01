@@ -30,7 +30,7 @@ def forget_missing(owner: str, listed: set[str], fmt: Optional[str] = None) -> N
     if fmt:
         sql += " AND json_extract(list_json, '$.format') = ?"
         args += (fmt,)
-    rows = db.cache.fetch_all(sql, args)
+    rows = db.cache.fetch_all(sql, args, row=tuple[str])
     for (deck_id,) in rows:
         if deck_id not in listed:
             db.cache.execute(
@@ -43,6 +43,7 @@ def load(owner: str) -> list[MoxfieldDeck]:
     rows = db.cache.fetch_all(
         "SELECT list_json FROM user_decks WHERE source = 'moxfield' AND owner = ?",
         (owner,),
+        row=tuple[str],
     )
     decks = []
     for (raw,) in rows:
@@ -68,7 +69,9 @@ def mark_complete(owner: str, scope: str = "all") -> None:
 def has_catalog(owner: str, fmt: Optional[str] = None) -> bool:
     """True when the stored list can answer a query for `fmt` (None or "any" means
     every format). Stays true during later scans; the change check keeps it current."""
-    row = db.cache.fetch_one("SELECT scope FROM user_catalog WHERE owner = ?", (owner,))
+    row = db.cache.fetch_one(
+        "SELECT scope FROM user_catalog WHERE owner = ?", (owner,), row=tuple[str]
+    )
     if row is None:
         return False
     return row[0] == "all" or (row[0] == "commander" and fmt == "commander")

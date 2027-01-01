@@ -3,7 +3,7 @@
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from app import db, deck_cache
 from app.card_list import card_key, parse_card_list, unmatched_names
@@ -20,10 +20,42 @@ PASTE = "paste"
 REUSE_CACHED_FOR = timedelta(minutes=10)
 
 NOW = "strftime('%Y-%m-%d %H:%M:%f', 'now')"
-SUMMARY_COLUMNS = (
-    "id, source, deck_id, name, author, url, format, bracket, art, card_count, "
-    "hash, created_at, updated_at"
-)
+
+
+class SummaryRow(NamedTuple):
+    id: str
+    source: str
+    deck_id: str
+    name: str
+    author: Optional[str]
+    url: Optional[str]
+    format: Optional[str]
+    bracket: Optional[int]
+    art: Optional[str]
+    card_count: int
+    hash: str
+    created_at: str
+    updated_at: str
+
+
+class SavedDeckRow(NamedTuple):
+    """SummaryRow plus a pasted list. NamedTuples can't extend each other."""
+
+    id: str
+    source: str
+    deck_id: str
+    name: str
+    author: Optional[str]
+    url: Optional[str]
+    format: Optional[str]
+    bracket: Optional[int]
+    art: Optional[str]
+    card_count: int
+    hash: str
+    created_at: str
+    updated_at: str
+    list_text: Optional[str]
+    cards_json: Optional[str]
 
 
 @dataclass
@@ -154,7 +186,9 @@ CONTENT_COLUMNS = (
 
 
 def is_full(user_id: int) -> bool:
-    row = db.fetch_one("SELECT COUNT(*) FROM saved_decks WHERE user_id = ?", (user_id,))
+    row = db.fetch_one(
+        "SELECT COUNT(*) FROM saved_decks WHERE user_id = ?", (user_id,), row=tuple[int]
+    )
     return bool(row) and row[0] >= MAX_PER_USER
 
 
@@ -162,6 +196,7 @@ def find_linked(user_id: int, source: str, deck_id: str) -> Optional[str]:
     row = db.fetch_one(
         "SELECT id FROM saved_decks WHERE user_id = ? AND source = ? AND deck_id = ?",
         (user_id, source, deck_id),
+        row=tuple[str],
     )
     return row[0] if row else None
 
@@ -196,19 +231,22 @@ def delete(user_id: int, id: str) -> None:
 def get(user_id: int, id: str) -> Optional[dict]:
     """One saved deck, with its text and cards when it is a pasted list."""
     row = db.fetch_one(
-        f"SELECT {SUMMARY_COLUMNS}, list_text, cards_json FROM saved_decks "
+        f"SELECT {', '.join(SavedDeckRow._fields)} FROM saved_decks "
         "WHERE user_id = ? AND id = ?",
         (user_id, id),
+        row=SavedDeckRow,
     )
     if not row:
         return None
-    cards = db.unpack_json(row[14]) if row[14] else None
+    cards = db.unpack_json(row.cards_json) if row.cards_json else None
     return {
         **_summary(row),
-        "hash": row[10],
-        "list": row[13],
+        "hash": row.hash,
+        "list": row.list_text,
         "cards": cards,
-        "quantities": _quantities(row[13], cards) if row[13] is not None else None,
+        "quantities": (
+            _quantities(row.list_text, cards or []) if row.list_text is not None else None
+        ),
     }
 
 
@@ -220,20 +258,20 @@ def _quantities(text: str, cards: list[dict]) -> dict[str, int]:
     return {c["name"]: listed.get(card_key(c["name"]), 1) for c in cards}
 
 
-def _summary(row: tuple) -> dict:
+def _summary(row: SummaryRow | SavedDeckRow) -> dict:
     return {
-        "id": row[0],
-        "source": row[1],
-        "deck_id": row[2],
-        "name": row[3],
-        "author": row[4],
-        "url": row[5],
-        "format": row[6],
-        "bracket": row[7],
-        "art": row[8],
-        "card_count": row[9],
-        "created_at": iso_utc(row[11]),
-        "updated_at": iso_utc(row[12]),
+        "id": row.id,
+        "source": row.source,
+        "deck_id": row.deck_id,
+        "name": row.name,
+        "author": row.author,
+        "url": row.url,
+        "format": row.format,
+        "bracket": row.bracket,
+        "art": row.art,
+        "card_count": row.card_count,
+        "created_at": iso_utc(row.created_at),
+        "updated_at": iso_utc(row.updated_at),
     }
 
 
@@ -257,7 +295,7 @@ def search(
     size: int = 12,
 ) -> dict:
     """A page of the user's decks, in the envelope Moxfield's deck search uses."""
-    sql = f"SELECT {SUMMARY_COLUMNS} FROM saved_decks WHERE user_id = ?"
+    sql = f"SELECT {', '.join(SummaryRow._fields)} FROM saved_decks WHERE user_id = ?"
     params: list = [user_id]
     if fmt:
         sql += " AND format = ?"
@@ -269,9 +307,9 @@ def search(
         escaped = filter.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         sql += " AND (name LIKE ? ESCAPE '\\' OR card_names LIKE ? ESCAPE '\\')"
         params += [f"%{escaped}%"] * 2
-    rows = db.fetch_all(sql, tuple(params))
-    counts = _combo_counts({r[10] for r in rows})
-    decks = [{**_summary(r), "combo_count": counts.get(r[10])} for r in rows]
+    rows = db.fetch_all(sql, tuple(params), row=SummaryRow)
+    counts = _combo_counts({r.hash for r in rows})
+    decks = [{**_summary(r), "combo_count": counts.get(r.hash)} for r in rows]
 
     field = SORT_FIELDS[sort]
     key = (lambda d: d[field].casefold()) if field == "name" else (lambda d: d[field])
@@ -301,6 +339,7 @@ def _combo_counts(hashes: set[str]) -> dict[str, int]:
             "SELECT hash, combo_count FROM deck_snapshots "
             f"WHERE hash IN ({','.join('?' for _ in hashes)})",
             tuple(hashes),
+            row=tuple[str, int],
         )
     except Exception:
         logger.exception("Could not look up combo counts")
@@ -332,12 +371,12 @@ def ensure_snapshot(source: str, id: str, content: Content) -> None:
 def combos(deck: dict) -> dict:
     """A pasted deck's combos: the stored ones, or worked out and stored now."""
     sql = "SELECT combos_json FROM deck_snapshots WHERE hash = ?"
-    row = db.cache.fetch_one(sql, (deck["hash"],))
+    row = db.cache.fetch_one(sql, (deck["hash"],), row=tuple[str])
     if row is None:
         build_snapshot(
             DeckResponse.model_construct(
                 cards=[ScryfallCard(**c) for c in deck["cards"]], hash=deck["hash"]
             )
         )
-        row = db.cache.fetch_one(sql, (deck["hash"],))
+        row = db.cache.fetch_one(sql, (deck["hash"],), row=tuple[str])
     return db.unpack_json(row[0])

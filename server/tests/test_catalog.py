@@ -52,7 +52,7 @@ def test_commander_scan_lists_commander_only_and_keeps_other_decks(monkeypatch, 
 
     assert asked == ["commander"]
     assert stored_ids() == ["d1", "d3"]  # the modern deck is untouched
-    assert indexing.get_job("bob")["scope"] == "commander"
+    assert indexing.get_job("bob").scope == "commander"
     assert catalog.has_catalog("bob", "commander") and not catalog.has_catalog("bob")
 
 

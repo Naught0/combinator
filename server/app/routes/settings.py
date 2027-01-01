@@ -39,7 +39,11 @@ class Settings(BaseModel):
 
 @router.get("")
 def get_settings(user: dict = Depends(require_user)):
-    row = db.fetch_one("SELECT settings_json FROM users WHERE id = ?", (user["id"],))
+    row = db.fetch_one(
+        "SELECT settings_json FROM users WHERE id = ?",
+        (user["id"],),
+        row=tuple[Optional[str]],
+    )
     return json.loads(row[0]) if row and row[0] else {}
 
 

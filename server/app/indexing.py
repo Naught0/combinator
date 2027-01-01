@@ -3,7 +3,7 @@ import secrets
 import threading
 import time
 from datetime import datetime, timezone
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from app import catalog, db
 from app.logs import logger
@@ -30,30 +30,36 @@ MAX_RUNNING_JOBS = int(os.getenv("INDEX_MAX_RUNNING_JOBS", "0"))
 _acquire_lock = threading.Lock()
 
 
-JOB_COLS = (
-    "status",
-    "total",
-    "done",
-    "failed",
-    "started_at",
-    "heartbeat",
-    "locked_until",
-    "requested_by",
-    "scope",
-)
+class Job(NamedTuple):
+    status: str
+    total: int
+    done: int
+    failed: int
+    started_at: int
+    heartbeat: int
+    locked_until: int
+    requested_by: int
+    scope: str
+
+
+class RunningJob(NamedTuple):
+    user_name: str
+    total: int
+    done: int
+    failed: int
+
+
 SCOPES = ("all", "commander")
 
 
-def get_job(user_name: str) -> Optional[dict]:
-    row = db.cache.fetch_one(
-        f"SELECT {', '.join(JOB_COLS)} FROM deck_index_jobs WHERE user_name = ?",
+def get_job(user_name: str) -> Optional[Job]:
+    job = db.cache.fetch_one(
+        f"SELECT {', '.join(Job._fields)} FROM deck_index_jobs WHERE user_name = ?",
         (user_name,),
+        row=Job,
     )
-    if row is None:
-        return None
-    job = dict(zip(JOB_COLS, row))
-    if job["status"] == "running" and time.time() - job["heartbeat"] > STALE_HEARTBEAT_S:
-        job["status"] = "failed"
+    if job and job.status == "running" and time.time() - job.heartbeat > STALE_HEARTBEAT_S:
+        return job._replace(status="failed")
     return job
 
 
@@ -65,11 +71,11 @@ def is_fully_indexed(user_name: str) -> bool:
         return False
     return bool(
         job
-        and job["status"] == "done"
+        and job.status == "done"
         # counts are what combo sorting needs; a missing stored deck doesn't stop it
-        and _missing_snapshots(user_name, job["scope"]) == 0
-        and job["failed"] * 20 <= job["total"]
-        and time.time() - job["heartbeat"] < INDEX_VALID_S
+        and _missing_snapshots(user_name, job.scope) == 0
+        and job.failed * 20 <= job.total
+        and time.time() - job.heartbeat < INDEX_VALID_S
     )
 
 
@@ -91,6 +97,7 @@ def _missing_snapshots(user_name: str, scope: Optional[str] = None) -> int:
         "SELECT COUNT(*) FROM deck_meta m WHERE m.source = 'moxfield' AND m.owner = ? "
         "AND m.card_hash IS NULL AND m.index_error_at IS NULL" + _in_scope(scope),
         (user_name,),
+        row=tuple[int],
     )
     return row[0] if row else 0
 
@@ -103,6 +110,7 @@ def _missing_stored_decks(user_name: str, scope: Optional[str] = None) -> int:
         "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)"
         + _in_scope(scope),
         (user_name,),
+        row=tuple[int],
     )
     return row[0] if row else 0
 
@@ -112,17 +120,15 @@ def pending_count(user_name: str, scope: Optional[str] = None) -> int:
     return _missing_snapshots(user_name, scope) + _missing_stored_decks(user_name, scope)
 
 
-def running_job_for(user_id: int) -> Optional[dict]:
+def running_job_for(user_id: int) -> Optional[RunningJob]:
     """The scan this user started that is still alive, if any."""
-    row = db.cache.fetch_one(
+    return db.cache.fetch_one(
         "SELECT user_name, total, done, failed FROM deck_index_jobs "
         "WHERE status = 'running' AND requested_by = ? AND heartbeat > ? "
         "ORDER BY started_at DESC LIMIT 1",
         (user_id, int(time.time()) - STALE_HEARTBEAT_S),
+        row=RunningJob,
     )
-    if row is None:
-        return None
-    return {"user_name": row[0], "total": row[1], "done": row[2], "failed": row[3]}
 
 
 def unlock(user_name: str) -> None:
@@ -135,12 +141,12 @@ def unlock(user_name: str) -> None:
 
 
 def running_jobs() -> list[tuple[str, int]]:
-    rows = db.cache.fetch_all(
+    return db.cache.fetch_all(
         "SELECT user_name, requested_by FROM deck_index_jobs "
         "WHERE status = 'running' AND heartbeat > ?",
         (int(time.time()) - STALE_HEARTBEAT_S,),
+        row=tuple[str, int],
     )
-    return [(r[0], r[1]) for r in rows]
 
 
 def try_start(user_name: str, user_id: int, scope: str = "all") -> Optional[str]:
@@ -174,7 +180,9 @@ def try_start(user_name: str, user_id: int, scope: str = "all") -> Optional[str]
             ),
         )
         row = db.cache.fetch_one(
-            "SELECT token FROM deck_index_jobs WHERE user_name = ?", (user_name,)
+            "SELECT token FROM deck_index_jobs WHERE user_name = ?",
+            (user_name,),
+            row=tuple[str],
         )
     return token if row and row[0] == token else None
 
@@ -187,7 +195,7 @@ def resume_interrupted() -> list[str]:
     from writing, and finished decks are skipped as cached.
     """
     rows = db.cache.fetch_all(
-        "SELECT user_name FROM deck_index_jobs WHERE status = 'running'"
+        "SELECT user_name FROM deck_index_jobs WHERE status = 'running'", row=tuple[str]
     )
     resumed = []
     for (user_name,) in rows:
@@ -225,6 +233,7 @@ def _is_cached(deck_id: str, last_updated: str) -> bool:
         "AND m.deck_id = ? AND m.card_hash IS NOT NULL AND EXISTS "
         "(SELECT 1 FROM deck_cache c WHERE c.source = m.source AND c.deck_id = m.deck_id)",
         (deck_id,),
+        row=tuple[str],
     )
     if not row:
         return False
@@ -262,6 +271,7 @@ def forget_removed_decks(user_name: str, listed: set[str]) -> None:
     rows = db.cache.fetch_all(
         "SELECT deck_id FROM deck_meta WHERE source = 'moxfield' AND owner = ?",
         (user_name,),
+        row=tuple[str],
     )
     for (deck_id,) in rows:
         if deck_id not in listed:
@@ -292,7 +302,7 @@ def _run(user_name: str, token: str) -> None:
 def _run_crawl(user_name: str, token: str) -> None:
     try:
         job = get_job(user_name)
-        scope = (job or {}).get("scope") or "all"
+        scope = job.scope if job else "all"
         fmt = "commander" if scope == "commander" else None
         decks, complete = _list_decks(user_name, fmt)
         for d in decks:

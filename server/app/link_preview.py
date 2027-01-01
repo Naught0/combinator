@@ -1,11 +1,17 @@
 """What a shared deck link shows on Discord and the like, from stored data only."""
 
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from app import db
 from app.card_list import card_key
 from app.models.api import DeckMeta, ScryfallCard
 from app.saved_decks import cover_art
+
+
+class PreviewRow(NamedTuple):
+    meta_json: str
+    cards_json: str
+    combo_count: Optional[int]
 
 
 def deck_preview(source: str, deck_id: str) -> Optional[dict]:
@@ -18,16 +24,17 @@ def deck_preview(source: str, deck_id: str) -> Optional[dict]:
         "LEFT JOIN deck_snapshots s ON s.hash = d.hash "
         "WHERE d.source = ? AND d.deck_id = ?",
         (source, deck_id),
+        row=PreviewRow,
     )
     if not row:
         return None
-    meta = DeckMeta(**db.unpack_json(row[0]))
-    cards = [ScryfallCard(**c) for c in db.unpack_json(row[1])]
+    meta = DeckMeta(**db.unpack_json(row.meta_json))
+    cards = [ScryfallCard(**c) for c in db.unpack_json(row.cards_json)]
     name = meta.name.strip() or "Untitled deck"
     author = meta.author.strip()
     return {
         "title": f"{name} by {author}" if author else name,
-        "description": _summary(meta, row[2]),
+        "description": _summary(meta, row.combo_count),
         "image": _art(meta, cards),
     }
 

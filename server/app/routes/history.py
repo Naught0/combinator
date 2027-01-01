@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Literal, NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -14,6 +14,14 @@ MAX_PER_KIND = 50
 # Saved users share the table (see saved_users.py) but aren't history: never
 # list, cap or clear them here
 SAVED_USER = "saved_user"
+
+
+class HistoryRow(NamedTuple):
+    kind: Kind
+    value: str
+    title: Optional[str]
+    source: Optional[str]
+    visited_at: str
 
 
 class HistoryEntry(BaseModel):
@@ -33,18 +41,10 @@ def list_history(kind: Optional[Kind] = None, user: dict = Depends(require_user)
     sql += " ORDER BY visited_at DESC, rowid DESC"
     seen: dict[str, int] = {}
     out = []
-    for r in db.fetch_all(sql, params):
-        seen[r[0]] = seen.get(r[0], 0) + 1
-        if seen[r[0]] <= MAX_PER_KIND:
-            out.append(
-                {
-                    "kind": r[0],
-                    "value": r[1],
-                    "title": r[2],
-                    "source": r[3],
-                    "visited_at": iso_utc(r[4]),
-                }
-            )
+    for r in db.fetch_all(sql, params, row=HistoryRow):
+        seen[r.kind] = seen.get(r.kind, 0) + 1
+        if seen[r.kind] <= MAX_PER_KIND:
+            out.append({**r._asdict(), "visited_at": iso_utc(r.visited_at)})
     return out
 
 

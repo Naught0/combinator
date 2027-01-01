@@ -25,7 +25,9 @@ def _claim(user_name: str) -> tuple[bool, int]:
             (user_name,),
         )
         row = db.cache.fetch_one(
-            "SELECT checked_at FROM user_refresh WHERE user_name = ?", (user_name,)
+            "SELECT checked_at FROM user_refresh WHERE user_name = ?",
+            (user_name,),
+            row=tuple[int],
         )
         prev = row[0] if row else 0
         if now - prev < REFRESH_COOLDOWN_S:
@@ -82,6 +84,7 @@ def _refresh_user(user_name: str) -> dict:
                 "SELECT source_updated_at FROM deck_meta "
                 "WHERE source = 'moxfield' AND deck_id = ?",
                 (deck.public_id,),
+                row=tuple[Optional[str]],
             )
             if row is None:
                 db.cache.execute(
@@ -92,7 +95,7 @@ def _refresh_user(user_name: str) -> dict:
                 new += 1
                 continue
 
-            stored: Optional[str] = row[0]
+            stored = row[0]
             if stored == theirs:
                 current = True
             elif stored is None and _is_cached(deck.public_id, theirs):

@@ -1,5 +1,5 @@
 import time
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from fastapi import Depends, HTTPException, Request
 from itsdangerous import BadSignature, URLSafeSerializer
@@ -9,6 +9,15 @@ from app.logs import logger
 
 COOKIE_NAME = "session"
 SESSION_TTL = 60 * 60 * 24 * 30
+
+
+class SessionRow(NamedTuple):
+    id: int
+    username: str
+    avatar: Optional[str]
+    discord_id: str
+    expires_at: int
+    created_at: str
 
 
 def serializer(salt: str = "session") -> URLSafeSerializer:
@@ -31,18 +40,19 @@ def get_optional_user(request: Request) -> Optional[dict]:
             "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ? "
             "AND u.deleted_at IS NULL",
             (session_id,),
+            row=SessionRow,
         )
     except Exception:
         logger.exception("Session lookup failed; treating request as logged out")
         return None
-    if not row or row[4] < time.time():
+    if not row or row.expires_at < time.time():
         return None
     return {
-        "id": row[0],
-        "username": row[1],
-        "avatar": row[2],
-        "discord_id": row[3],
-        "created_at": row[5],
+        "id": row.id,
+        "username": row.username,
+        "avatar": row.avatar,
+        "discord_id": row.discord_id,
+        "created_at": row.created_at,
     }
 
 

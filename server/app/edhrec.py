@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from app import db
 from app.card_list import card_key
@@ -46,11 +46,33 @@ class Page:
         return time.time() - self.fetched_at > seconds
 
 
+class PageRow(NamedTuple):
+    data_json: Optional[str]
+    etag: Optional[str]
+    modified: Optional[str]
+    fetched_at: int
+
+
+class ArticleRow(NamedTuple):
+    url: str
+    title: str
+    author: Optional[str]
+    excerpt: Optional[str]
+    image: Optional[str]
+    published_at: str
+    card_key: str
+
+
 def _load(key: str) -> Optional[Page]:
     row = db.cache.fetch_one(
-        "SELECT data_json, etag, modified, fetched_at FROM edhrec_pages WHERE key = ?", (key,)
+        "SELECT data_json, etag, modified, fetched_at FROM edhrec_pages WHERE key = ?",
+        (key,),
+        row=PageRow,
     )
-    return Page(db.unpack_json(row[0]) if row[0] else None, *row[1:]) if row else None
+    if row is None:
+        return None
+    data = db.unpack_json(row.data_json) if row.data_json else None
+    return Page(data, row.etag, row.modified, row.fetched_at)
 
 
 def _store(key: str, data: Optional[dict], reply: client.Reply) -> None:
@@ -276,14 +298,15 @@ def _articles(
         for article in stored.data["articles"] if stored and stored.data else []:
             offer(article, name, 3)
     subjects = {card_key(n) for n in [*commanders, *focus]}
-    fields = ("url", "title", "author", "excerpt", "image", "published_at")
-    for key, *row in db.cache.fetch_all(
-        f"SELECT c.card_key, {', '.join('a.' + f for f in fields)} "
+    for row in db.cache.fetch_all(
+        "SELECT a.url, a.title, a.author, a.excerpt, a.image, a.published_at, c.card_key "
         "FROM edhrec_article_cards c JOIN edhrec_articles a ON a.url = c.url "
         f"WHERE c.card_key IN ({_marks(deck)})",
         tuple(deck),
+        row=ArticleRow,
     ):
-        article = dict(zip(fields, row))
+        article = row._asdict()
+        key = article.pop("card_key")
         if _names(article["title"], deck[key]):
             offer(article, deck[key], 1)
         elif key in subjects:
@@ -315,7 +338,9 @@ def for_deck(cards: list[str], commanders: list[str], focus: list[str]) -> dict[
             if (slug := parse.slug(n))
         ),
     ]
-    rows = db.cache.fetch_all("SELECT card_key, salt FROM edhrec_salt ORDER BY rank")
+    rows = db.cache.fetch_all(
+        "SELECT card_key, salt FROM edhrec_salt ORDER BY rank", row=tuple[str, float]
+    )
     scores = dict(rows)
     return {
         "commander_status": status,

@@ -42,7 +42,7 @@ def test_lock_run_skip_cached_restart(fake, user):
 
     indexing._run("bob", t1)
     job = indexing.get_job("bob")
-    assert (job["status"], job["done"], job["total"], job["failed"]) == ("done", 5, 5, 0)
+    assert (job.status, job.done, job.total, job.failed) == ("done", 5, 5, 0)
     assert len(fake) == 5
     assert indexing.is_fully_indexed("bob")
     # no cooldown by default: a finished scan can be started again right away
@@ -56,7 +56,7 @@ def test_lock_run_skip_cached_restart(fake, user):
 def test_stale_running_job_taken_over(fake, user):
     assert indexing.try_start("bob", 1)
     db.cache.execute("UPDATE deck_index_jobs SET heartbeat=0, locked_until=0 WHERE user_name='bob'")
-    assert indexing.get_job("bob")["status"] == "failed"
+    assert indexing.get_job("bob").status == "failed"
     assert indexing.try_start("bob", 2)
 
 
@@ -68,7 +68,7 @@ def test_failed_deck_counted(fake, monkeypatch, user):
     t = indexing.try_start("bob", 1)
     indexing._run("bob", t)
     job = indexing.get_job("bob")
-    assert job["failed"] == 5 and job["status"] == "done"
+    assert job.failed == 5 and job.status == "done"
     assert not indexing.is_fully_indexed("bob")
 
 
@@ -143,7 +143,7 @@ def test_interrupted_scan_resumes_and_skips_finished_decks(fake, user, monkeypat
 
     indexing._run(name, token)
     job = indexing.get_job("bob")
-    assert job["status"] == "done" and job["done"] == 5
+    assert job.status == "done" and job.done == 5
     assert fake == []  # nothing fetched again
 
 

@@ -18,6 +18,7 @@ def load(params: MoxfieldUserSearchParams) -> Optional[dict]:
         row = db.cache.fetch_one(
             "SELECT response_json, fetched_at FROM user_list_cache WHERE cache_key = ?",
             (key_for(params),),
+            row=tuple[str, str],
         )
     except Exception:
         logger.exception("Could not read stored deck list")
@@ -50,6 +51,7 @@ def knows_user(owner: str) -> bool:
             "SELECT 1 FROM user_list_cache WHERE owner = ? "
             "UNION SELECT 1 FROM user_decks WHERE owner = ? LIMIT 1",
             (owner, owner),
+            row=tuple[int],
         )
     except Exception:
         return False

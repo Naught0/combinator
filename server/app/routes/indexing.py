@@ -18,7 +18,7 @@ def my_index(user: dict = Depends(require_user)):
         job = indexing.running_job_for(user["id"]) if db.cache.available else None
     except Exception:
         job = None
-    return {"running": True, **job} if job else {"running": False}
+    return {"running": True, **job._asdict()} if job else {"running": False}
 
 
 def _status(user_name: str, fmt: Optional[str] = None) -> dict:
@@ -31,15 +31,15 @@ def _status(user_name: str, fmt: Optional[str] = None) -> dict:
     except Exception:
         job, pending = None, 0
     now = time.time()
-    locked = bool(job and job["locked_until"] > now)
+    locked = bool(job and job.locked_until > now)
     return {
-        "status": job["status"] if job else "none",
-        "total": job["total"] if job else 0,
-        "done": job["done"] if job else 0,
-        "failed": job["failed"] if job else 0,
+        "status": job.status if job else "none",
+        "total": job.total if job else 0,
+        "done": job.done if job else 0,
+        "failed": job.failed if job else 0,
         "pending": pending,
-        "locked_until": job["locked_until"] if locked else None,
-        "scope": job["scope"] if job else None,
+        "locked_until": job.locked_until if locked else None,
+        "scope": job.scope if job else None,
         "enabled": db.is_configured(),
     }
 

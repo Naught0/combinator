@@ -2,6 +2,7 @@ import re
 import threading
 import time
 from datetime import datetime, timezone
+from typing import NamedTuple, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -89,6 +90,7 @@ def _superseded(source: str, deck_id: str, hash: str, issued: datetime) -> bool:
     row = db.cache.fetch_one(
         "SELECT card_hash, updated_at FROM deck_meta WHERE source = ? AND deck_id = ?",
         (source, deck_id),
+        row=tuple[Optional[str], str],
     )
     if not row or row[0] == hash:
         return False
@@ -120,6 +122,7 @@ def update_deck_meta(
     snap = db.cache.fetch_one(
         "SELECT combo_count, game_changer_count FROM deck_snapshots WHERE hash = ?",
         (hash,),
+        row=tuple[int, int],
     )
     cached = snap is not None
     deck = None
@@ -203,10 +206,17 @@ def stored_combos(hash: str):
     row = db.cache.fetch_one(
         "SELECT combos_json FROM deck_snapshots WHERE hash = ?",
         (hash,),
+        row=tuple[str],
     )
     if not row:
         raise HTTPException(status_code=404, detail="No stored combos")
     return db.unpack_json(row[0])
+
+
+class DeckCounts(NamedTuple):
+    deck_id: str
+    combo_count: Optional[int]
+    game_changer_count: Optional[int]
 
 
 @router.get("/user/moxfield/{user_name}/meta")
@@ -219,9 +229,10 @@ def user_decks_meta(user_name: str, ids: list[str] = Query(default=[])):
         "SELECT deck_id, combo_count, game_changer_count FROM deck_meta "
         f"WHERE source = 'moxfield' AND deck_id IN ({placeholders})",
         tuple(ids),
+        row=DeckCounts,
     )
     return {
-        r[0]: {"combo_count": r[1], "game_changer_count": r[2]}
+        r.deck_id: {"combo_count": r.combo_count, "game_changer_count": r.game_changer_count}
         for r in rows
     }
 

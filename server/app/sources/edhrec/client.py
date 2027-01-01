@@ -42,7 +42,9 @@ _last_request = 0.0
 
 
 def get_state(key: str) -> int:
-    row = db.cache.fetch_one("SELECT value FROM edhrec_state WHERE key = ?", (key,))
+    row = db.cache.fetch_one(
+        "SELECT value FROM edhrec_state WHERE key = ?", (key,), row=tuple[int]
+    )
     return row[0] if row else 0
 
 

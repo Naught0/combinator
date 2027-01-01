@@ -25,6 +25,7 @@ def list_saved_users(user: dict = Depends(require_user)):
         "SELECT COALESCE(title, value), visited_at FROM user_history "
         "WHERE user_id = ? AND kind = ? ORDER BY visited_at DESC, rowid DESC",
         (user["id"], SAVED_USER),
+        row=tuple[str, str],
     )
     return [{"name": r[0], "saved_at": iso_utc(r[1])} for r in rows]
 
@@ -35,6 +36,7 @@ def save_user(body: SavedUser, user: dict = Depends(require_user)):
     others = db.fetch_one(
         "SELECT COUNT(*) FROM user_history WHERE user_id = ? AND kind = ? AND value != ?",
         (user["id"], SAVED_USER, key),
+        row=tuple[int],
     )
     if others and others[0] >= MAX_SAVED_USERS:
         raise HTTPException(

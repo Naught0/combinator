@@ -133,7 +133,9 @@ def discord_callback(
         return failed
 
     existing = db.fetch_one(
-        "SELECT deleted_at FROM users WHERE discord_id = ?", (me["id"],)
+        "SELECT deleted_at FROM users WHERE discord_id = ?",
+        (me["id"],),
+        row=tuple[Optional[str]],
     )
     if existing and existing[0]:
         resp = RedirectResponse(f"{const.FRONTEND_URL}/?login=deleted")
@@ -146,7 +148,9 @@ def discord_callback(
         "username = excluded.username, avatar = excluded.avatar",
         (me["id"], me.get("global_name") or me["username"], me.get("avatar")),
     )
-    row = db.fetch_one("SELECT id FROM users WHERE discord_id = ?", (me["id"],))
+    row = db.fetch_one(
+        "SELECT id FROM users WHERE discord_id = ?", (me["id"],), row=tuple[int]
+    )
     db.execute("DELETE FROM sessions WHERE expires_at < ?", (int(time.time()),))
     session_id = secrets.token_urlsafe(32)
     db.execute(

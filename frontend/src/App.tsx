@@ -8,11 +8,13 @@ import { ScrollToTop } from "./ScrollToTop";
 import { Toaster } from "./components/ui/toaster";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { useHistorySync } from "./hooks/useHistorySync";
+import { useSettingsSync } from "./hooks/useSettingsSync";
 import { useScrollToTopOnNavigate } from "./hooks/useScrollToTopOnNavigate";
 import { ScanProgressBar } from "./components/ScanProgressBar";
 
 export const App = () => {
   useHistorySync();
+  useSettingsSync();
   useScrollToTopOnNavigate();
   return (
     <TooltipProvider>

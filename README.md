@@ -12,51 +12,45 @@ Infinite combos, finite brain cells.
 
 ![The home page, asking for a Moxfield username, a deck link or a card list](docs/screenshots/home.webp)
 
-Give it a Magic deck and it shows you every combo in there, including the ones you
-didn't mean to build. Paste a link from Moxfield, Archidekt or MTGGoldfish, or just
-paste the card list.
+Returns all the combos in your Magic: The Gathering deck. Takes a Moxfield, Archidekt or
+MTGGoldfish link, or a pasted card list.
 
 ![A deck's combos, with the cards in each one fanned out](docs/screenshots/combos.webp)
 
-It also does a few other things:
-
-- **Add 1** lists the combos you're a single card away from.
-- Look up a Moxfield user to browse their decks. Log in with Discord and you can sort
-  them by number of combos.
-- Logging in also lets you save decks and people, and keeps your settings and history
-  on every device.
-- Commander decks get their bracket, their game changers, and an EDHREC tab with salt
-  scores and cards to consider.
+- **Add 1**: combos you're one card away from
+- Browse a Moxfield user's decks, sort by combo count (needs login)
+- Save decks and people (needs login)
+- Brackets, game changers, EDHREC suggestions and salt scores for Commander decks
 
 ![The EDHREC tab, with the deck's key combo cards, its salt and cards to consider](docs/screenshots/edhrec.webp)
 
 ## Running it locally
 
-You need Docker. Put this in `server/.env`:
+Needs Docker.
+
+`server/.env`:
 
 ```sh
 ENV=dev
 MOXFIELD_USER_AGENT="..."
 ```
 
-Moxfield only answers user agents it has approved, so ask them for one if you want
-Moxfield decks. The other sites work without it.
+Moxfield decks need a user agent approved by Moxfield.
 
-Then put this in `frontend/.env`:
+`frontend/.env`:
 
 ```sh
 VITE_API_URL=http://localhost:8000
 ```
 
-And start it:
+Run it:
 
 ```sh
 docker compose -f compose.dev.yml up --build
 ```
 
-The site is at `localhost:3000` and the API is at `localhost:8000`. Discord login needs
-a few more variables, all listed in [`.example-env`](.example-env). Leave the Turso ones
-empty and accounts go in a local SQLite file.
+Site: `localhost:3000`, API: `localhost:8000`. Discord login needs more variables, see
+[`.example-env`](.example-env).
 
 Server tests:
 
@@ -65,14 +59,17 @@ cd server
 uv run pytest
 ```
 
-The server is FastAPI and the frontend is React. [docs/caching.md](docs/caching.md)
-covers how decks and combos are stored, [docs/edhrec.md](docs/edhrec.md) covers the
-EDHREC tab, and [TODO.md](TODO.md) has what's left to do.
+Built with FastAPI and React. More in [docs/caching.md](docs/caching.md),
+[docs/edhrec.md](docs/edhrec.md) and [TODO.md](TODO.md).
 
-## Thanks
+## Depends on
 
-The combos come from [Commander Spellbook](https://commanderspellbook.com), which does
-the actual hard part. Card data and images are from [Scryfall](https://scryfall.com).
-Decks come from [Moxfield](https://moxfield.com), [Archidekt](https://archidekt.com) and
-[MTGGoldfish](https://www.mtggoldfish.com), and the salt is from
-[EDHREC](https://edhrec.com).
+- Combos: [Commander Spellbook](https://commanderspellbook.com)
+- Cards: [Scryfall](https://scryfall.com)
+- Decks: [Moxfield](https://moxfield.com), [Archidekt](https://archidekt.com), [MTGGoldfish](https://www.mtggoldfish.com)
+- Suggestions, salt scores, articles: [EDHREC](https://edhrec.com)
+
+## AI disclosure
+
+I built this by hand years ago. I had lots of feature ideas but no motivation to work on
+it for a long time. Now I use several open weight models and Claude to build new features.

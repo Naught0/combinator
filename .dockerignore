@@ -1,4 +1,5 @@
 **/.env
+**/.env.*
 **/*.sqlite
 **/*.sqlite-*
 **/__pycache__

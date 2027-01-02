@@ -10,10 +10,9 @@ export function SyncInput({
   ...props
 }: InputProps & { name: string; debounceMs?: number }) {
   const [value, setValue] = useState(
-    (new URLSearchParams(window.location.search).get(props.name) ??
-      props.defaultValue)
-      ? String(props.defaultValue)
-      : "",
+    () =>
+      new URLSearchParams(window.location.search).get(props.name) ??
+      (props.defaultValue != null ? String(props.defaultValue) : ""),
   );
   useSyncValueDebounced({ name: props.name, debounceMs, value });
 

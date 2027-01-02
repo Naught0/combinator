@@ -3,6 +3,10 @@ interface DeckMeta {
   author: string;
   url?: string;
   format?: string | null;
+  bracket?: number | null;
+  colors: string[];
+  /** Missing when the deck's source doesn't say */
+  commanders?: string[] | null;
 }
 
 type CardsWithImages = Record<string, string>;
@@ -13,6 +17,7 @@ interface DeckCard {
   image: string;
   oracle_text: string;
   type: string;
+  game_changer?: boolean;
 }
 
 type DeckSource = "moxfield" | "archidekt" | "mtggoldfish" | "paste";
@@ -21,6 +26,9 @@ interface DeckData {
   source: DeckSource;
   meta?: DeckMeta;
   cards: DeckCard[];
+  hash?: string | null;
+  sig?: string | null;
+  cached_at?: string;
 }
 
 interface CardResponse {

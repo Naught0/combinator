@@ -19,6 +19,9 @@ class DeckMeta(BaseModel):
     url: str
     colors: list[str]
     format: str | None = None
+    bracket: int | None = None
+    # None when the source doesn't say (or the stored copy is from before we asked)
+    commanders: list[str] | None = None
 
 
 Source = Literal["archidekt", "moxfield", "mtggoldfish"]
@@ -29,6 +32,8 @@ class Deck(BaseModel):
     id: str
     meta: DeckMeta
     cards: list[str]
+    hash: str | None = None
+    sig: str | None = None
 
 
 class CardSearchPayload(BaseModel):
@@ -41,6 +46,7 @@ class ScryfallCard(BaseModel):
     name: str
     image: str
     type: str
+    game_changer: bool = False
 
 
 class ScryfallCardResponse(BaseModel):

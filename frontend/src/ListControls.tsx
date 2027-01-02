@@ -1,29 +1,14 @@
-import { atomWithStorage } from "jotai/utils";
-import { useAtom } from "jotai";
-import { Layout, LayoutSelect } from "./LayoutSelect";
+import { LayoutSelect } from "./LayoutSelect";
+import { Layout } from "./layout";
+import {
+  useExpandAll,
+  useLayout,
+  useShowImages,
+  useShowListImages,
+} from "./hooks/useListControls";
 import { Switch } from "./components/ui/switch";
 import { Label } from "./components/ui/label";
 import { useAlwaysExpandSteps } from "./hooks/useStepsExpanded";
-
-export const expandAllAtom = atomWithStorage<boolean>("expandAll", false);
-export const showImagesAtom = atomWithStorage<boolean>("showImages", true);
-export const showIllegalAtom = atomWithStorage<boolean>("showIllegal", false);
-export const layoutAtom = atomWithStorage<Layout>("layout", Layout.GRID);
-
-function useExpandAll() {
-  const [expandAll, setExpandAll] = useAtom(expandAllAtom);
-  return { expandAll, setExpandAll };
-}
-
-function useShowImages() {
-  const [showImages, setShowImages] = useAtom(showImagesAtom);
-  return { showImages, setShowImages };
-}
-
-function useLayout() {
-  const [layout, setLayout] = useAtom(layoutAtom);
-  return { layout, setLayout };
-}
 
 function ToggleRow({
   id,
@@ -50,18 +35,28 @@ export function ListControls() {
   const { expandAll, setExpandAll } = useExpandAll();
   const { showImages, setShowImages } = useShowImages();
   const { alwaysExpandSteps, setAlwaysExpandSteps } = useAlwaysExpandSteps();
+  const { showListImages, setShowListImages } = useShowListImages();
   const { layout, setLayout } = useLayout();
 
+  // A fragment, so the controls wrap one by one in the parent row
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <>
       <LayoutSelect layout={layout} setLayout={setLayout} />
       {layout === Layout.LIST && (
-        <ToggleRow
-          id="alwaysExpandSteps"
-          label="Expand steps"
-          checked={alwaysExpandSteps}
-          onChange={setAlwaysExpandSteps}
-        />
+        <>
+          <ToggleRow
+            id="alwaysExpandSteps"
+            label="Expand steps"
+            checked={alwaysExpandSteps}
+            onChange={setAlwaysExpandSteps}
+          />
+          <ToggleRow
+            id="showListImages"
+            label="Card images"
+            checked={showListImages}
+            onChange={setShowListImages}
+          />
+        </>
       )}
       {layout === Layout.GRID && (
         <>
@@ -79,8 +74,6 @@ export function ListControls() {
           />
         </>
       )}
-    </div>
+    </>
   );
 }
-
-export { useExpandAll, useShowImages, useLayout };

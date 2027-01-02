@@ -59,6 +59,10 @@ class MoxfieldDeck(BaseModel):
     color_identity_percentages: ColorIdentityPercentages = Field(
         ..., alias="colorIdentityPercentages"
     )
+    bracket: Optional[int] = None
+    auto_bracket: Optional[int] = Field(None, alias="autoBracket")
+    combo_count: Optional[int] = None
+    game_changer_count: Optional[int] = None
 
 
 class UserDecksResponse(BaseModel):
@@ -67,6 +71,8 @@ class UserDecksResponse(BaseModel):
     total_results: int = Field(..., alias="totalResults")
     total_pages: int = Field(..., alias="totalPages")
     data: List[MoxfieldDeck]
+    considered: Optional[int] = None
+    total_available: Optional[int] = Field(None, alias="totalAvailable")
 
 
 class MoxfieldUserSearchParams(BaseModel):
@@ -79,6 +85,8 @@ class MoxfieldUserSearchParams(BaseModel):
     board: Optional[str] = Field(alias="board", default=None)
     filter: Optional[str] = Field(alias="filter", default=None)
     fmt: Optional[str] = Field(alias="fmt", default=None)
+    min_bracket: Optional[int] = Field(alias="minBracket", default=None)
+    max_bracket: Optional[int] = Field(alias="maxBracket", default=None)
 
     @field_serializer("author_user_names")
     def _user_names(self, value: list[str], *_, **__):

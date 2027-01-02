@@ -1,0 +1,153 @@
+/*
+ * Sonner adds its own styles to the page at runtime, after these, so the
+ * selectors here repeat its attributes to outrank them.
+ * Its toasts use ::before and ::after for swiping and hovering: leave those be.
+ */
+.app-toaster[data-sonner-toaster] {
+  font-family: inherit;
+}
+
+.app-toaster[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --accent: theme(colors.zinc.400);
+  gap: 12px;
+  padding: 12px;
+  font-size: 14px;
+  color: theme(colors.zinc.100);
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--accent) 50%, theme(colors.zinc.700));
+  /* opaque, or stacked toasts would show through each other */
+  background: theme(colors.zinc.800);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.6);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="success"] {
+  --accent: theme(colors.fern.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="info"] {
+  --accent: theme(colors.matisse.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="warning"] {
+  --accent: theme(colors.amber.400);
+}
+
+.app-toaster [data-sonner-toast][data-styled="true"][data-type="error"] {
+  --accent: theme(colors.red.400);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]:focus-visible {
+  box-shadow:
+    0 8px 24px -8px rgb(0 0 0 / 0.6),
+    0 0 0 2px theme(colors.zinc.300);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-icon] {
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  color: var(--accent);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-icon]
+  svg {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-content] {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-title] {
+  line-height: 1.4;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-description] {
+  font-size: 13px;
+  color: theme(colors.zinc.400);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  height: 30px;
+  padding: 0 12px;
+  margin: 0;
+  font-size: 13px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  transition: background-color 150ms;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-button]:hover {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* In line at the end, rather than hanging off the corner */
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button] {
+  position: relative;
+  inset: auto;
+  order: 1;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: -2px;
+  transform: none;
+  border: none;
+  border-radius: 4px;
+  color: theme(colors.zinc.400);
+  background: transparent;
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]
+  svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* Small to look at, still easy to tap */
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]::after {
+  content: "";
+  position: absolute;
+  inset: -10px -10px -10px -5px;
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]:hover {
+  color: theme(colors.zinc.100);
+  background: rgb(255 255 255 / 0.1);
+}
+
+.app-toaster[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  :is([data-button], [data-close-button]):focus-visible {
+  box-shadow: 0 0 0 2px theme(colors.zinc.300);
+}

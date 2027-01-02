@@ -31,7 +31,9 @@ def get_goldfish_deck(deck_id: str) -> Deck:
     author = soup.span.text[3:]
     title = soup.title.text.split("by ")[0]
     download_resp = requests.get(DOWNLOAD_URL.format(numeric_id)).text
-    cards = list(set([re.findall(r"\D+", x)[0].strip() for x in download_resp.split("\n") if x]))
+    cards = list(
+        dict.fromkeys(re.findall(r"\D+", x)[0].strip() for x in download_resp.split("\n") if x)
+    )
 
     return Deck(
         id=deck_id,

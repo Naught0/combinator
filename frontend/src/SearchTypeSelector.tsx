@@ -3,12 +3,8 @@ import { SegmentedControl } from "./components/ui/segmented-control";
 import { MoxfieldLogo } from "./components/MoxfieldLogo";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink, faList } from "@fortawesome/free-solid-svg-icons";
+import { SearchType } from "./searchType";
 
-export enum SearchType {
-  DECK = "DECK",
-  PASTE = "PASTE",
-  MOXFIELD_USER = "MOXFIELD_USER",
-}
 interface Props {
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;
@@ -20,7 +16,8 @@ export const SearchTypeSelector: FC<Props> = ({
 }) => {
   return (
     <SegmentedControl
-      className="mx-auto max-w-full flex-col rounded-3xl sm:flex-row sm:rounded-full"
+      stackOnMobile
+      className="mx-auto max-w-full"
       value={searchType}
       onChange={setSearchType}
       items={[

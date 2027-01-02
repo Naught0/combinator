@@ -15,12 +15,15 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   size = "md",
+  stackOnMobile = false,
   className,
 }: {
   items: Segment<T>[];
   value: T;
   onChange?: (value: T) => void;
   size?: "sm" | "md";
+  /** Stack the segments vertically below the sm breakpoint */
+  stackOnMobile?: boolean;
   className?: string;
 }) {
   return (
@@ -28,13 +31,16 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       className={cn(
         "flex w-full gap-1 rounded-full border border-zinc-700 bg-zinc-950/60 p-1 sm:w-fit",
+        stackOnMobile && "flex-col rounded-3xl sm:flex-row sm:rounded-full",
         className,
       )}
     >
       {items.map((item) => {
         const active = item.value === value;
         const itemClass = cn(
-          "inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 sm:flex-none [&_svg]:size-4 [&_svg]:shrink-0",
+          // No color transition: when one ends, the browser can show the old
+          // background for a frame, so the previous segment flashes
+          "inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 sm:flex-none [&_svg]:size-4 [&_svg]:shrink-0",
           size === "sm"
             ? "px-3 py-1 text-sm"
             : "px-4 py-2 text-sm sm:text-base",
@@ -64,7 +70,8 @@ export function SegmentedControl<T extends string>({
           <Link
             key={item.value}
             to={item.to}
-            replace
+            // Each tab gets a history entry; clicking the open one adds none
+            replace={active}
             role="tab"
             aria-selected={active}
             className={cn(itemClass, "no-underline hover:no-underline")}

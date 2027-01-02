@@ -1,27 +1,29 @@
-import { FC } from "react";
-import { Deck } from "../Deck";
+import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface Props {
-  decks?: Deck[];
+/** The grid deck tiles sit in, with placeholders while they load. */
+export function UserDecksContainer({
+  loading,
+  pageSize,
+  children,
+}: {
   loading?: boolean;
   pageSize: number;
-}
-
-export const UserDecksContainer: FC<Props> = ({ decks, loading, pageSize }) => {
+  children: ReactNode;
+}) {
   return (
-    <div className="wrap grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
-      {loading ? (
-        <Loading pageSize={pageSize} />
-      ) : (
-        decks?.map((deck) => <Deck key={deck.id} deck={deck} />)
-      )}
+    <div className="wrap grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-3 lg:grid-cols-3">
+      {loading
+        ? [...Array(pageSize).keys()].map((k) => (
+            // Fades in late, so a quick load doesn't flash placeholders
+            <div
+              key={k}
+              className="delay-300 duration-300 animate-in fade-in-0 fill-mode-both"
+            >
+              <Skeleton className="h-40 rounded-xl" />
+            </div>
+          ))
+        : children}
     </div>
   );
-};
-
-function Loading({ pageSize }: { pageSize: number }) {
-  return [...Array(pageSize).keys()].map((k) => (
-    <Skeleton key={k} className="flex min-h-32 w-full flex-1 rounded-xl" />
-  ));
 }

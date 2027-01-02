@@ -15,7 +15,9 @@ export const cardTypes: CardType[] = [
   "vanguard",
 ] as const;
 
-export function determineCardSuperType(typeLine: string) {
+export function determineCardSuperType(fullTypeLine: string) {
+  // a two-part card goes with its front
+  const typeLine = fullTypeLine.split("//")[0];
   for (const type of cardTypes) {
     if (typeLine.toLowerCase().includes(type)) {
       return type;

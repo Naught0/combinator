@@ -1,8 +1,34 @@
+import re
+from datetime import datetime, timezone
 from functools import reduce
 from typing import Any, Hashable
 
 from app.const import FORMAT_ALIASES
 from app.models.api import Source
+
+
+def parse_utc(value: str) -> datetime:
+    """Parse an ISO timestamp (trailing Z, offset or naive SQLite UTC) as an aware datetime."""
+    parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+USER_NAME_RE = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+
+
+def owner_key(name: str) -> str:
+    """Canonical form of a deck-site username for keys and lookups."""
+    return name.strip().lower()
+
+
+def front_name(name: str) -> str:
+    """The first half of a two-part card name, or the whole of any other."""
+    return name.split("//")[0].strip()
+
+
+def iso_utc(value: str) -> str:
+    """SQLite's UTC 'YYYY-MM-DD HH:MM:SS[.fff]' as an ISO string clients parse as UTC."""
+    return value.replace(" ", "T") + "Z"
 
 
 def chunk_array(lst: list, n: int):

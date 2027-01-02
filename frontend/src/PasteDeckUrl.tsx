@@ -7,6 +7,8 @@ import { deckUrlHistoryAtom, useInputHistory } from "./hooks/useInputHistory";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { parseDeckUrl } from "./services";
+import { deckUrlSource } from "./util/deckUrl";
+import { DeckSiteIcon } from "./components/DeckSiteIcon";
 import { AxiosError } from "axios";
 
 export function PasteDeckUrl() {
@@ -53,6 +55,7 @@ export function PasteDeckUrl() {
               if (submitted) setSubmittedUrl(null);
             }}
             value={value}
+            icon={<DeckSiteIcon source={deckUrlSource(value)} />}
             history={history.items}
             onRemove={history.remove}
             onClear={history.clear}

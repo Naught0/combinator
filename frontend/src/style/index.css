@@ -14,21 +14,17 @@ a {
   @apply cursor-pointer text-hit-pink-200 underline-offset-4 hover:underline;
 }
 
-ul.list,
-ol.list {
-  @apply pl-4;
+/* Lists are bare by default; add .list for bullets or numbers */
+ul.list {
+  @apply list-disc pl-4;
 }
 
-ul {
-  @apply list-disc;
+ol.list {
+  @apply list-decimal pl-4;
 }
 
 .list.space li {
   @apply mb-1.5;
-}
-
-ol {
-  @apply list-decimal;
 }
 
 @layer base {

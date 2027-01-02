@@ -5,13 +5,15 @@ import { faGear, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Label } from "./components/ui/label";
 import { Slider } from "./components/ui/slider";
 import { Switch } from "./components/ui/switch";
-import { Layout, LayoutSelect } from "./LayoutSelect";
+import { LayoutSelect } from "./LayoutSelect";
+import { Layout } from "./layout";
 import {
   expandAllAtom,
   layoutAtom,
   showIllegalAtom,
   showImagesAtom,
-} from "./ListControls";
+  showListImagesAtom,
+} from "./hooks/useListControls";
 import { alwaysExpandStepsAtom } from "./hooks/useStepsExpanded";
 import {
   deckUrlHistoryAtom,
@@ -20,10 +22,15 @@ import {
 } from "./hooks/useInputHistory";
 import { cardNameToImageSrc } from "./services/scryfall";
 import {
+  DEFAULT_PREVIEW_POSITION,
   DEFAULT_PREVIEW_SIZE,
   MAX_PREVIEW_SIZE,
   MIN_PREVIEW_SIZE,
+  PREVIEW_POSITIONS,
   cardPreviewSizeAtom,
+  hoverPreviewsAtom,
+  previewPositionAtom,
+  type PreviewPosition,
 } from "./settings";
 
 function Section({
@@ -71,6 +78,50 @@ function ToggleRow({
   );
 }
 
+/** A little screen with a spot to pick for each position */
+function PositionPicker({
+  value,
+  onChange,
+}: {
+  value: PreviewPosition;
+  onChange: (position: PreviewPosition) => void;
+}) {
+  return (
+    <fieldset className="flex items-center justify-between gap-4">
+      <legend className="sr-only">Preview position</legend>
+      <div aria-hidden className="flex flex-col gap-1">
+        <span className="text-base">Preview position</span>
+        <span className="text-sm capitalize text-zinc-400">
+          {value.replace("-", " ")}
+        </span>
+        <span className="text-xs text-zinc-400">
+          For a mouse; a tap fills the screen
+        </span>
+      </div>
+      <div className="grid shrink-0 grid-cols-3 gap-1 rounded-lg border border-zinc-700 bg-zinc-950/60 p-1">
+        {PREVIEW_POSITIONS.map((position) => (
+          <label
+            key={position}
+            title={position.replace("-", " ")}
+            className="group relative flex h-9 w-11 cursor-pointer items-center justify-center rounded hover:bg-zinc-700/60 has-[:checked]:bg-matisse-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-300"
+          >
+            <input
+              type="radio"
+              name="previewPosition"
+              value={position}
+              aria-label={position.replace("-", " ")}
+              checked={value === position}
+              onChange={() => onChange(position)}
+              className="sr-only"
+            />
+            <span className="h-5 w-3.5 rounded-sm bg-zinc-600 group-has-[:checked]:bg-zinc-50" />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function SettingsDialog({
   open,
   onClose,
@@ -80,8 +131,11 @@ export function SettingsDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [previewSize, setPreviewSize] = useAtom(cardPreviewSizeAtom);
+  const [hoverPreviews, setHoverPreviews] = useAtom(hoverPreviewsAtom);
+  const [previewPosition, setPreviewPosition] = useAtom(previewPositionAtom);
   const [layout, setLayout] = useAtom(layoutAtom);
   const [showImages, setShowImages] = useAtom(showImagesAtom);
+  const [showListImages, setShowListImages] = useAtom(showListImagesAtom);
   const [expandAll, setExpandAll] = useAtom(expandAllAtom);
   const [alwaysExpandSteps, setAlwaysExpandSteps] = useAtom(
     alwaysExpandStepsAtom,
@@ -99,8 +153,11 @@ export function SettingsDialog({
 
   const reset = () => {
     setPreviewSize(DEFAULT_PREVIEW_SIZE);
+    setHoverPreviews(true);
+    setPreviewPosition(DEFAULT_PREVIEW_POSITION);
     setLayout(Layout.GRID);
     setShowImages(true);
+    setShowListImages(false);
     setExpandAll(false);
     setAlwaysExpandSteps(false);
     setShowIllegal(false);
@@ -134,7 +191,18 @@ export function SettingsDialog({
           </button>
         </div>
 
-        <Section title="Hover previews">
+        <Section title="Card previews">
+          <ToggleRow
+            id="settingsHoverPreviews"
+            label="Preview on hover"
+            description="When off, click or tap a card to preview it"
+            checked={hoverPreviews}
+            onChange={setHoverPreviews}
+          />
+          <PositionPicker
+            value={previewPosition}
+            onChange={setPreviewPosition}
+          />
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <Label htmlFor="previewSize" className="text-base">
@@ -153,7 +221,7 @@ export function SettingsDialog({
           </div>
           <img
             src={cardNameToImageSrc("Sol Ring")}
-            alt="Hover preview at the selected size"
+            alt="Card preview at the selected size"
             className="mx-auto max-w-full rounded-2xl shadow-lg shadow-black/50"
             style={{ width: previewSize }}
           />
@@ -170,6 +238,13 @@ export function SettingsDialog({
             description="Show card art in the grid layout"
             checked={showImages}
             onChange={setShowImages}
+          />
+          <ToggleRow
+            id="settingsShowListImages"
+            label="Card images in list"
+            description="Show small card previews in the list layout"
+            checked={showListImages}
+            onChange={setShowListImages}
           />
           <ToggleRow
             id="settingsExpandAll"

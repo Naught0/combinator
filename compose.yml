@@ -7,6 +7,8 @@ services:
     env_file: .env
     environment:
       CACHE_DB_PATH: /data/cache.sqlite
+      # Set to 0 in .env to turn EDHREC off
+      EDHREC_ENABLED: ${EDHREC_ENABLED:-1}
       MALLOC_ARENA_MAX: "2"
     volumes:
       - combinator-cache:/data

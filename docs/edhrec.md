@@ -4,19 +4,18 @@ Adds an "EDHREC" tab to Commander decks. It isn't a copy of EDHREC: it uses thei
 to say something about *this* deck that neither site shows alone, mostly about its
 combos, and links to them for the rest.
 
-## Before this goes live: permission
+## Permission
 
 EDHREC has no official API. Their [terms](https://edhrec.com/terms) (read
 2026-12-23) forbid scripts that "generate automated searches, requests, or
 queries to the Site", and republishing the site's content without permission.
 `robots.txt` allows these pages, but robots rules don't override the terms.
 
-So it is **off in production by default** and on in dev. To turn it on, get an OK
-from EDHREC (the contact link is in their footer), then set:
-
-- `EDHREC_ENABLED=1`
-- `EDHREC_USER_AGENT` to something that names the site and a contact. The default
-  is generic.
+We chose to turn it on in production anyway (2027-01-01), as it credits EDHREC and
+sends people there. No OK from them is recorded here. `compose.yml` sets `EDHREC_ENABLED=1` there;
+the code's own default outside dev is still off. Set `EDHREC_USER_AGENT` in the
+server's `.env` to something that names the site and a contact, as the default is
+generic.
 
 `EDHREC_ENABLED=0` turns it off anywhere, at once: no requests, no tab.
 

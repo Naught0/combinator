@@ -10,19 +10,13 @@ Infinite combos, finite brain cells.
 
 </div>
 
-<!-- Uncomment once these files are in docs/screenshots
-
-![A deck's combos](docs/screenshots/combos.png)
-
-| Add 1 | Combo details | On a phone |
-| :---: | :---: | :---: |
-| ![Combos that are one card away](docs/screenshots/add-one.png) | ![A combo's cards and steps](docs/screenshots/combo.png) | ![The combo list on a phone](docs/screenshots/phone.png) |
-
--->
+![The home page, asking for a Moxfield username, a deck link or a card list](docs/screenshots/home.webp)
 
 Give it a Magic deck and it shows you every combo in there, including the ones you
 didn't mean to build. Paste a link from Moxfield, Archidekt or MTGGoldfish, or just
 paste the card list.
+
+![A deck's combos, with the cards in each one fanned out](docs/screenshots/combos.webp)
 
 It also does a few other things:
 
@@ -33,6 +27,8 @@ It also does a few other things:
   on every device.
 - Commander decks get their bracket, their game changers, and an EDHREC tab with salt
   scores and cards to consider.
+
+![The EDHREC tab, with the deck's key combo cards, its salt and cards to consider](docs/screenshots/edhrec.webp)
 
 ## Running it locally
 
